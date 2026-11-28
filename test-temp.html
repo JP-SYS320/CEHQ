@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Test Vigilance 3</title>
+<title>Test Vigilance 4</title>
 <style>
 body{background:#142230;color:#f0ede4;font-family:monospace;padding:14px;font-size:12px}
 h1{font-size:14px;color:#c9a84c}
@@ -12,7 +12,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;
 </style>
 </head>
 <body>
-<h1>Test Vigilance 3 - porte B en WMS</h1>
+<h1>Test Vigilance 4 - les debits de la porte B</h1>
 <pre id="out">Demarrage...</pre>
 
 <script>
@@ -21,95 +21,76 @@ var T0 = Date.now();
 function log(s){ out.textContent += "\n" + s; }
 window.onerror = function(m, f, l){ log("ERREUR ligne " + l + " : " + m); };
 
-var B = "https://geoegl.msp.gouv.qc.ca/apis/wss/vigilance.fcgi";
-var COUCHE = "stations_igo2_public";
-var BBOX = "44.5,-80,63,-57";
-var MES = ["010802","011003","020602","011509","011204","010902","021407","020404","021601","022003"];
+var URL_B = "https://geoegl.msp.gouv.qc.ca/apis/wss/vigilance.fcgi?service=wms&version=1.3.0" +
+  "&request=getfeatureinfo&layers=stations_igo2_public&query_layers=stations_igo2_public" +
+  "&styles=&crs=EPSG:4326&bbox=44.5,-80,63,-57&width=3&height=3&i=1&j=1" +
+  "&feature_count=3000&info_format=geojson";
 
-function obtenir(url){
-  return new Promise(function(done){
-    var ctrl = new AbortController();
-    var t0 = Date.now();
-    var tm = setTimeout(function(){ ctrl.abort(); }, 15000);
-    fetch(url, { cache: "no-store", signal: ctrl.signal })
-    .then(function(r){
-      var ct = r.headers.get("content-type") || "?";
-      return r.text().then(function(t){
-        clearTimeout(tm);
-        done({ ok: true, status: r.status, ct: ct, t: t, s: ((Date.now() - t0) / 1000).toFixed(1) });
-      });
-    })
-    .catch(function(e){ clearTimeout(tm); done({ ok: false, err: e.name + " - " + e.message }); });
-  });
-}
-function court(t, n){ return t.replace(/\s+/g, " ").substring(0, n); }
+var MES = [
+  ["010802","Bonaventure"], ["011003","Cascapedia"], ["020602","Dartmouth"],
+  ["011509","Matapedia"], ["011204","Nouvelle"], ["010902","Petite Cascapedia"],
+  ["021407","Sainte-Anne"], ["020404","York"], ["021601","Matane"],
+  ["022003","Rimouski"], ["060704","A Mars"], ["070204","Escoumins"],
+  ["060102","Petit Saguenay"], ["062803","Sainte-Marguerite"]
+];
 
-function formatsInfo(caps){
-  var m = caps.match(/<GetFeatureInfo>([\s\S]*?)<\/GetFeatureInfo>/);
-  if (!m) return [];
-  var o = [], r = /<Format>([^<]+)<\/Format>/g, x;
-  while ((x = r.exec(m[1])) !== null) o.push(x[1]);
-  return o;
+function ageH(raw){
+  if (!raw) return null;
+  var s = String(raw).trim();
+  if (!/Z$|[+-]\d{2}:?\d{2}$/.test(s)) s = s + "Z";
+  var d = new Date(s);
+  if (isNaN(d)) return null;
+  return (Date.now() - d.getTime()) / 3600000;
 }
 
-function choisir(fmts){
-  var pref = ["application/json", "application/geojson", "geojson", "text/plain", "text/html", "application/vnd.ogc.gml"];
-  for (var i = 0; i < pref.length; i++) {
-    for (var j = 0; j < fmts.length; j++) { if (fmts[j].toLowerCase().indexOf(pref[i]) === 0) return fmts[j]; }
+var ctrl = new AbortController();
+var tm = setTimeout(function(){ ctrl.abort(); }, 15000);
+var t0 = Date.now();
+fetch(URL_B, { cache: "no-store", signal: ctrl.signal })
+.then(function(r){
+  log("HTTP " + r.status + " | " + (r.headers.get("content-type") || "?"));
+  return r.json();
+})
+.then(function(j){
+  clearTimeout(tm);
+  log("reponse lue en " + ((Date.now() - t0) / 1000).toFixed(1) + " s");
+  var f = j.features || [];
+  log("stations dans la reponse : " + f.length);
+  if (!f.length) { log("AUCUNE station"); return; }
+
+  log("");
+  log("=== Champs disponibles (1re station) ===");
+  log(Object.keys(f[0].properties).join(", "));
+
+  var idx = {}, i, fraiches = 0;
+  for (i = 0; i < f.length; i++) {
+    var p = f[i].properties;
+    if (p && p.station) idx[String(p.station).trim()] = p;
+    var a = p ? ageH(p.dern_date_prise_valeur_utc) : null;
+    if (a !== null && a <= 6) fraiches++;
   }
-  return fmts[0];
-}
+  log("");
+  log("Quebec au complet : " + fraiches + " stations sur " + f.length + " ont une mesure de moins de 6 h");
 
-function rapport(t){
-  var trouves = 0, i;
+  log("");
+  log("=== Tes 14 rivieres ===");
+  var ok = 0;
   for (i = 0; i < MES.length; i++) {
-    var k = t.indexOf(MES[i]);
-    if (k < 0) { log("    " + MES[i] + " absente"); continue; }
-    trouves++;
-    log("    " + MES[i] + " : " + court(t.substring(k, k + 260), 260));
+    var q = idx[MES[i][0]];
+    if (!q) { log(MES[i][0] + " " + MES[i][1] + " : ABSENTE"); continue; }
+    var deb = parseFloat(q.dern_valeur_deb);
+    var h = ageH(q.dern_date_prise_valeur_utc);
+    var etat = (h === null) ? "date ?" : (h <= 6 ? "FRAICHE" : "vieille");
+    if (!isNaN(deb) && h !== null && h <= 6) ok++;
+    log(MES[i][0] + " " + MES[i][1] + " : " + (isNaN(deb) ? "debit ?" : deb + " m3/s") +
+        " | " + q.dern_date_prise_valeur_utc +
+        " | " + (h === null ? "?" : h.toFixed(1) + " h") + " | " + etat);
   }
-  log("  stations reperees : " + trouves + " sur " + MES.length);
-}
-
-log("=== 1. Description WMS de la porte B ===");
-obtenir(B + "?service=wms&version=1.3.0&request=getcapabilities").then(function(r){
-  if (!r.ok) { log("ECHEC " + r.err); return null; }
-  var f = formatsInfo(r.t);
-  log("HTTP " + r.status + " | formats GetFeatureInfo : " + (f.length ? f.join(", ") : "aucun"));
-  var b = r.t.indexOf("<Name>" + COUCHE + "</Name>");
-  log("couche " + COUCHE + " : " + (b >= 0 ? "presente" : "ABSENTE"));
-  return f;
-}).then(function(f){
   log("");
-  log("=== 2. GetMap (la couche se dessine-t-elle ?) ===");
-  return obtenir(B + "?service=wms&version=1.3.0&request=getmap&layers=" + COUCHE +
-      "&styles=&crs=EPSG:4326&bbox=" + BBOX + "&width=200&height=200&format=image/png")
-  .then(function(r){
-    if (!r.ok) { log("ECHEC " + r.err); return f; }
-    log("HTTP " + r.status + " | " + r.ct + " | " + r.t.length + " car. | " + r.s + " s");
-    if (r.ct.indexOf("image") === 0) log("OK : image recue, la couche fonctionne sur cette porte");
-    else log("pas une image : " + court(r.t, 260));
-    return f;
-  });
-}).then(function(f){
-  log("");
-  log("=== 3. GetFeatureInfo (les chiffres) ===");
-  if (!f || !f.length) { log("aucun format annonce, essai en text/plain"); f = ["text/plain"]; }
-  var fmt = choisir(f);
-  log("format essaye : " + fmt);
-  return obtenir(B + "?service=wms&version=1.3.0&request=getfeatureinfo&layers=" + COUCHE +
-      "&query_layers=" + COUCHE + "&styles=&crs=EPSG:4326&bbox=" + BBOX +
-      "&width=3&height=3&i=1&j=1&feature_count=3000&info_format=" + encodeURIComponent(fmt))
-  .then(function(r){
-    if (!r.ok) { log("ECHEC " + r.err); return; }
-    log("HTTP " + r.status + " | " + r.ct + " | " + r.t.length + " car. | " + r.s + " s");
-    log("debut : " + court(r.t, 300));
-    rapport(r.t);
-  });
-}).then(function(){
-  log("");
-  log("TERMINE en " + ((Date.now() - T0) / 1000).toFixed(0) + " s");
-});
+  log("RESULTAT : " + ok + " sur 14 utilisables (debit + mesure de moins de 6 h)");
+})
+.catch(function(e){ clearTimeout(tm); log("ECHEC " + e.name + " - " + e.message); })
+.then(function(){ log(""); log("TERMINE en " + ((Date.now() - T0) / 1000).toFixed(0) + " s"); });
 </script>
 </body>
 </html>
