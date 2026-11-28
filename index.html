@@ -715,7 +715,7 @@ if (localStorage.getItem('auth') === '1' || sessionStorage.getItem('auth') === '
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.66</div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.67</div>
 </footer>
 
 <script>
@@ -1234,6 +1234,24 @@ function hydraRecente(id) {
 function hydraNoter(id) {
   hydraT[id] = Date.now();
   safeSetItem('hydra_t', JSON.stringify(hydraT));
+}
+
+// v1.67 : SOURCES QUI ONT RÉPONDU « RIEN » — le validateur ne les relance pas.
+// Le validateur (+20 s, puis +35 s) relançait toute donnée absente, sans
+// distinguer une ERREUR (réseau, serveur) d'une réponse correcte mais VIDE :
+// pêcheurs hors saison (pages Manisoft et CGRMP vides en novembre), station sans
+// prévision CEHQ (Escoumins), sonde GINU retirée pour l'hiver. Ces relances
+// redemandaient deux fois une réponse qu'on avait déjà : ~15 à 20 appels
+// inutiles par ouverture.
+// Chaque fonction de récupération remet sa marque à zéro en commençant, et ne
+// la pose que si le serveur a répondu correctement sans rien d'exploitable.
+// Une erreur ne pose jamais la marque : elle reste relancée, comme avant.
+// Mémoire seulement : chaque chargement normal redemande tout une fois, et
+// retrouve donc la donnée dès que la source la publie.
+const SOURCE_VIDE = new Set();
+function marquerVide(cat, id, estVide) {
+  const k = cat + '_' + id;
+  if (estVide) SOURCE_VIDE.add(k); else SOURCE_VIDE.delete(k);
 }
 
 async function hydrateHistoryIfNeeded(stationId) {
@@ -1975,6 +1993,7 @@ async function fetchTides(s) {
 // Cache 15 min — la station publie aux 20 min, inutile de la marteler.
 async function fetchTempLicor(s) {
   if (!s.licor) return null;
+  marquerVide('templicor', s.id, false);   // v1.67
   const key = `licor_${s.id}_${todayStr}`;
   try {
     const cached = localStorage.getItem(key);
@@ -2016,7 +2035,8 @@ async function fetchTempLicor(s) {
     let json;
     try { json = await res.json(); } catch(e) { return null; }
     const recs = json && json.value && json.value.records;
-    if (!Array.isArray(recs) || !recs.length) return null;
+    // v1.67 : réponse correcte mais sans relevé (sonde retirée l'hiver) = vide.
+    if (!Array.isArray(recs) || !recs.length) { marquerVide('templicor', s.id, true); return null; }
 
     let eau = null, air = null, ts = null;
     recs.forEach(r => {
@@ -2028,6 +2048,9 @@ async function fetchTempLicor(s) {
       if (/water/i.test(lab))    { eau = v; ts = t; }
       else if (/air/i.test(lab)) { air = v; if (ts === null) ts = t; }
     });
+    // v1.67 : sans relevé d'EAU, le validateur relancerait (il surveille l'eau) :
+    // la source a pourtant répondu. Marque vide, mais on garde l'air s'il y est.
+    if (eau === null) marquerVide('templicor', s.id, true);
     if (eau === null && air === null) return null;
 
     const data = { eau, air, ts };
@@ -2203,6 +2226,7 @@ async function fetchMontaisons(stationId) {
 //   au lieu de cacher un état dégradé jusqu'à minuit.
 async function fetchPrevision(stationId) {
   if (stationId === 'MITIS' || stationId === 'PATAPEDIA') return null;
+  marquerVide('prevision', stationId, false);   // v1.67
   const key = `prev_${stationId}_${todayStr}`;
   const cached = localStorage.getItem(key);
   if (cached) {
@@ -2250,13 +2274,16 @@ async function fetchPrevision(stationId) {
     const tmout = setTimeout(() => ctrl.abort(), 8000);
     const res = await fetch(proxyUrl, { cache: 'no-store', signal: ctrl.signal });
     clearTimeout(tmout);
+    // v1.67 : 404 = le CEHQ n'a PAS de fichier de prévision pour cette station.
+    // C'est une réponse, pas une panne : vide. Les autres codes restent des erreurs.
+    if (res.status === 404) { marquerVide('prevision', stationId, true); return null; }
     if (!res.ok) return null;
     const json = await res.json();
 
     // Ne pas se fier à json.indStationPrevision qui peut être "N" même pour
     // des stations avec des prévisions valides. On se base uniquement sur
     // la présence de points valides dans le tableau prevision.
-    if (!Array.isArray(json.prevision) || !json.prevision.length) return null;
+    if (!Array.isArray(json.prevision) || !json.prevision.length) { marquerVide('prevision', stationId, true); return null; }
 
     // Cibler 4 points : J+1, J+2, J+3, J+4 à midi local
     // Format datePrevision : "YYYY-MM-DD HH:MM:SS" en heure locale Toronto
@@ -2280,7 +2307,7 @@ async function fetchPrevision(stationId) {
       return { ts, value: p.qMCS };
     });
 
-    if (!points.length) return null;
+    if (!points.length) { marquerVide('prevision', stationId, true); return null; }
 
     const result = targetDays.map(targetTs => {
       let bestPoint = null;
@@ -2296,6 +2323,9 @@ async function fetchPrevision(stationId) {
       return null;
     }).filter(p => p !== null);
 
+    // v1.67 : le validateur exige 2 points (assez pour une courbe). Moins que ça
+    // dans une réponse correcte = rien de plus à obtenir en relançant tout de suite.
+    if (result.length < 2) marquerVide('prevision', stationId, true);
     if (!result.length) return null;
     // v1.29 : on cache TOUS les résultats (1 à 4 points) pour les réutiliser
     // dans la session. Mais la lecture du cache (plus haut) ne se fie qu'aux
@@ -2398,6 +2428,7 @@ function jaugeTexte(n) {
 // Cache 1 h, comme les montaisons : la CGRMP publie les chiffres de la veille
 // dans le courant de l'avant-midi.
 async function fetchPatapedia() {
+  marquerVide('patapedia', 'PATAPEDIA', false);   // v1.67
   const key = `pata_${todayStr}`;
   try {
     const cached = localStorage.getItem(key);
@@ -2433,7 +2464,8 @@ async function fetchPatapedia() {
         tbl = t; idx = html.indexOf(t); break;
       }
     }
-    if (!tbl) return null;
+    // v1.67 : page reçue mais sans tableau Patapédia (hors saison) = vide.
+    if (!tbl) { marquerVide('patapedia', 'PATAPEDIA', true); return null; }
 
     const lignes = (tbl.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) || []).map(tr =>
       (tr.match(/<t[dh][^>]*>[\s\S]*?<\/t[dh]>/gi) || []).map(nett)
@@ -2462,7 +2494,7 @@ async function fetchPatapedia() {
                         a2026: c[2] || '—', a2025: c[3] || '—' });
       }
     });
-    if (!pecheurs && !secteurs.length) return null;
+    if (!pecheurs && !secteurs.length) { marquerVide('patapedia', 'PATAPEDIA', true); return null; }
 
     // Hauteur : en arrière depuis le début du tableau Patapédia.
     // On prend la DERNIÈRE ancre « HAUTEUR ... EAU » avant le tableau, pas la
@@ -2556,6 +2588,7 @@ async function fetchPatapedia() {
 
 // ─── Pêcheurs — Manisoft standard + scraping CGRMP (Matapédia) ───────────────
 async function fetchAnglers(s) {
+  marquerVide('anglers', s.id, false);   // v1.67
   // Matapédia — scraping CGRMP via Worker Cloudflare
   // Stratégie spéciale : CGRMP ne fournit que la valeur du jour courant.
   // On stocke chaque jour la valeur dans localStorage pour pouvoir afficher
@@ -2595,6 +2628,8 @@ async function fetchAnglers(s) {
         safeSetItem(histKey, JSON.stringify(historyData));
         return { today: todayCount, yesterday: yesterdayCount };
       }
+      // v1.67 : page CGRMP reçue mais sans chiffre de pêcheurs (hors saison) = vide.
+      marquerVide('anglers', s.id, true);
     } catch(e) {}
     return { today: null, yesterday: yesterdayCount };
   }
@@ -2614,7 +2649,8 @@ async function fetchAnglers(s) {
     if (!res.ok) return null;
     const html = await res.text();
     const nums = html.match(/>\s*(\d+)\s*</g);
-    if (!nums || nums.length < 2) return null;
+    // v1.67 : page Manisoft reçue mais sans les deux chiffres (hors saison) = vide.
+    if (!nums || nums.length < 2) { marquerVide('anglers', s.id, true); return null; }
     return {
       today:    nums[0].replace(/[><\s]/g, ''),
       tomorrow: nums[1].replace(/[><\s]/g, '')
@@ -3016,7 +3052,8 @@ async function retryMissingData(stationId, categories) {
 function runValidator() {
   let anyRetried = false;
   STATIONS.forEach(s => {
-    const missing = validateStationData(s.id);
+    // v1.67 : on retire ce que la source a déjà répondu ne pas avoir.
+    const missing = validateStationData(s.id).filter(c => !SOURCE_VIDE.has(c + '_' + s.id));
     if (missing.length === 0) return;
     // Cette station a des données manquantes
     const n = retryCount[s.id] || 0;
