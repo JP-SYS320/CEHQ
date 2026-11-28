@@ -715,7 +715,7 @@ if (localStorage.getItem('auth') === '1' || sessionStorage.getItem('auth') === '
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.63</div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.64</div>
 </footer>
 
 <script>
@@ -981,8 +981,44 @@ function getCSSVar(name) {
 }
 
 // ─── API MSP — un seul fetch partagé, indexé après réception ─────────────────
-const WFS_URL = 'https://geoegl.msp.gouv.qc.ca/apis/mapserver-vigilance/ws/vigilance.fcgi?service=wfs&version=1.1.0&request=getfeature&typename=stations_igo2_public&outputformat=geojson';
+// v1.64 : DEUX PORTES vers les mêmes données Vigilance.
+//   A = l'adresse officielle (WFS), celle documentée sur Données Québec.
+//   B = une seconde porte du même serveur (WMS GetFeatureInfo), non documentée,
+//       découverte le 28 nov. 2026 pendant une panne de A (« msPostGISLayerGetItems():
+//       Query error ») : B répondait 339 stations fraîches en ~1 s, sans proxy.
+// Même GeoJSON, mêmes champs (station, dern_valeur_deb, dern_date_prise_valeur_utc).
+// Seule différence : B écrit les dates « 2026/11/28 17:00:00 » (converties dans fetchDebit).
+// PORTE GAGNANTE RETENUE : la dernière porte qui a marché est essayée en premier
+// (clé msp_porte, hors de tous les préfixes purgés). Une panne ne coûte donc
+// qu'UNE tentative ratée, puis l'app va directement à la bonne porte, même
+// après fermeture. Si les deux échouent : erreur → secours CEHQ, comme avant.
+const MSP_PORTES = {
+  A: 'https://geoegl.msp.gouv.qc.ca/apis/mapserver-vigilance/ws/vigilance.fcgi?service=wfs&version=1.1.0&request=getfeature&typename=stations_igo2_public&outputformat=geojson',
+  B: 'https://geoegl.msp.gouv.qc.ca/apis/wss/vigilance.fcgi?service=wms&version=1.3.0&request=getfeatureinfo&layers=stations_igo2_public&query_layers=stations_igo2_public&styles=&crs=EPSG:4326&bbox=44.5,-80,63,-57&width=3&height=3&i=1&j=1&feature_count=3000&info_format=geojson'
+};
 let wfsCache = null, wfsCacheTime = 0, wfsIndex = null, wfsPending = null;
+
+// Un essai sur UNE porte. Lève une erreur si la porte ne donne pas une vraie
+// liste de stations (HTTP en erreur, XML d'exception, JSON vide, délai dépassé).
+async function fetchPorteMSP(url) {
+  const ctrl = new AbortController();
+  const tmout = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+    if (!res.ok) throw new Error('API MSP indisponible');
+    let data;
+    try {
+      data = await res.json();
+    } catch (jsonErr) {
+      throw new Error('Réponse MSP invalide (service temporairement indisponible)');
+    }
+    if (!data || !Array.isArray(data.features) || !data.features.length)
+      throw new Error('Réponse MSP vide');
+    return data;
+  } finally {
+    clearTimeout(tmout);
+  }
+}
 
 async function fetchAllStations() {
   const now = Date.now();
@@ -1001,34 +1037,37 @@ async function fetchAllStations() {
     // la main bien plus vite. Le timeout laisse le fetch rejeter normalement :
     // le finally libère wfsPending, wfsCache reste null, et le fallback CEHQ
     // prend le relais station par station.
-    const ctrl = new AbortController();
-    const tmout = setTimeout(() => ctrl.abort(), 10000);
+    // v1.21 : MSP renvoie parfois un HTTP 200 avec un corps non-JSON (page
+    // d'erreur HTML, XML de service WFS indisponible, réponse tronquée).
+    // fetchPorteMSP l'attrape pour un message lisible ; le finally libère
+    // wfsPending et wfsCache reste null → retry au prochain refresh.
+    // v1.64 : porte gagnante d'abord, l'autre en secours (voir MSP_PORTES).
+    let premiere = 'A';
+    try { if (localStorage.getItem('msp_porte') === 'B') premiere = 'B'; } catch(e) {}
+    const ordre = premiere === 'A' ? ['A', 'B'] : ['B', 'A'];
     try {
-      const res = await fetch(WFS_URL, { cache: 'no-store', signal: ctrl.signal });
-      clearTimeout(tmout);
-      if (!res.ok) throw new Error('API MSP indisponible');
-      // v1.21 : MSP renvoie parfois un HTTP 200 avec un corps non-JSON (page
-      // d'erreur HTML, XML de service WFS indisponible, réponse tronquée).
-      // Sans garde, res.json() lève « The string did not match the expected
-      // pattern » qui, via la promesse partagée wfsPending, se propage à TOUTES
-      // les stations en même temps. On l'attrape pour un message lisible ; le
-      // finally libère wfsPending et wfsCache reste null → retry au prochain refresh.
-      let wfsData;
-      try {
-        wfsData = await res.json();
-      } catch (jsonErr) {
-        throw new Error('Réponse MSP invalide (service temporairement indisponible)');
+      let wfsData = null, derniereErreur = null;
+      for (const porte of ordre) {
+        try {
+          wfsData = await fetchPorteMSP(MSP_PORTES[porte]);
+          console.log(`[CurrentRun] MSP (porte ${porte}) : ${wfsData.features.length} stations`);
+          if (porte !== premiere) { try { localStorage.setItem('msp_porte', porte); } catch(e) {} }
+          break;
+        } catch (err) {
+          derniereErreur = err;
+          console.warn(`[CurrentRun] MSP porte ${porte} en échec : ${err.message}`);
+        }
       }
+      if (!wfsData) throw derniereErreur || new Error('API MSP indisponible');
       wfsCache = wfsData;
       wfsCacheTime = Date.now();
       wfsIndex = Object.fromEntries(
         wfsCache.features
-          .filter(f => f.properties.station)
+          .filter(f => f.properties && f.properties.station)
           .map(f => [f.properties.station.toString().trim(), f])
       );
       return wfsCache;
     } finally {
-      clearTimeout(tmout);
       wfsPending = null;
     }
   })();
@@ -1335,7 +1374,11 @@ async function fetchDebit(stationId) {
     //   "2026-05-24T19:45:00+00:00"
     // On accepte tout ce qui ressemble à un ISO 8601 (date + 'T' + heure).
     // Si pas de timezone explicite (Z ou +/-HH:MM), on force Z (UTC).
-    const raw = String(p.dern_date_prise_valeur_utc).trim();
+    // v1.64 : la porte B écrit « 2026/11/28 17:00:00 » (barres obliques, espace,
+    // toujours en UTC). Safari ne lit pas ce format : on le ramène en ISO
+    // « 2026-11-28T17:00:00 » avant tout. Sans effet sur les formats de la porte A.
+    const raw = String(p.dern_date_prise_valeur_utc).trim()
+      .replace(/^(\d{4})\/(\d{2})\/(\d{2})[ T]/, '$1-$2-$3T');
     const hasTz = /Z$|[+-]\d{2}:?\d{2}$/.test(raw);
     isoUtc = hasTz ? raw : raw + 'Z';
     const utcDate = new Date(isoUtc);
