@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Test MSP Vigilance</title>
+<title>Test Vigilance 2</title>
 <style>
 body{background:#142230;color:#f0ede4;font-family:monospace;padding:14px;font-size:12px}
 h1{font-size:14px;color:#c9a84c}
@@ -12,7 +12,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;
 </style>
 </head>
 <body>
-<h1>Test MSP / Vigilance</h1>
+<h1>Test Vigilance 2 - autres portes</h1>
 <pre id="out">Demarrage...</pre>
 
 <script>
@@ -21,99 +21,116 @@ var T0 = Date.now();
 function log(s){ out.textContent += "\n" + s; }
 window.onerror = function(m, f, l){ log("ERREUR ligne " + l + " : " + m); };
 
-var OLD = "https://geoegl.msp.gouv.qc.ca";
-var NEW = "https://geoegl.securite.gouv.qc.ca";
-var PROXY = "https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=";
-var BASE = "/apis/mapserver-vigilance/ws/vigilance.fcgi?service=wfs&version=1.1.0";
-var WFS = BASE + "&request=getfeature&typename=stations_igo2_public&outputformat=geojson";
-var CAP = BASE + "&request=getcapabilities";
-
-var STATIONS = [
-  ["010802", "Bonaventure"], ["011003", "Cascapedia"], ["020602", "Dartmouth"],
-  ["011509", "Matapedia"], ["011204", "Nouvelle"], ["010902", "Petite Casc."],
-  ["021407", "Sainte-Anne"], ["020404", "York"], ["021601", "Matane"],
-  ["022003", "Rimouski"], ["060704", "A Mars"], ["070204", "Escoumins"],
-  ["060102", "Petit Saguenay"], ["062803", "Ste-Marguerite"]
+var H = "https://geoegl.msp.gouv.qc.ca";
+var PORTES = [
+  ["A. mapserver-vigilance (celle de l app)", H + "/apis/mapserver-vigilance/ws/vigilance.fcgi"],
+  ["B. wss/vigilance", H + "/apis/wss/vigilance.fcgi"],
+  ["C. adnInternetV2", H + "/ws/adnInternetV2.fcgi"]
 ];
+var MES = ["010802","011003","020602","011509","011204","010902","021407","020404","021601","022003"];
 
-function ageH(ms){ return ((Date.now() - ms) / 3600000); }
 function lireDate(raw){
   if (!raw) return NaN;
   var s = String(raw).trim();
   if (!/Z$|[+-]\d{2}:?\d{2}$/.test(s)) s = s + "Z";
   return Date.parse(s);
 }
-function pad(s, n){ s = String(s); while (s.length < n) s = s + " "; return s; }
 
-function analyserGeo(j){
-  var feats = j.features || [];
-  var idx = {}, plusRecent = -Infinity, i;
-  for (i = 0; i < feats.length; i++) {
-    var p = feats[i].properties || {};
-    var id = String(p.station || "").trim();
-    if (id) idx[id] = p;
-    var d = lireDate(p.dern_date_prise_valeur_utc);
-    if (d > plusRecent) plusRecent = d;
-  }
-  log("DONNEES VALIDES : " + feats.length + " stations recues");
-  if (isFinite(plusRecent)) {
-    log("mesure la plus recente du reseau : il y a " + ageH(plusRecent).toFixed(1) + " h");
-  } else {
-    log("aucune date de mesure lisible");
-  }
-  for (i = 0; i < STATIONS.length; i++) {
-    var q = idx[STATIONS[i][0]];
-    var nom = pad(STATIONS[i][0] + " " + STATIONS[i][1], 24);
-    if (!q) { log("  " + nom + "ABSENTE de la reponse"); continue; }
-    var dd = lireDate(q.dern_date_prise_valeur_utc);
-    log("  " + nom + "debit " + q.dern_valeur_deb + " | " +
-        (isFinite(dd) ? "il y a " + ageH(dd).toFixed(1) + " h" : "date illisible"));
-  }
-}
-
-function sonde(nom, url, geo){
+function obtenir(url){
   return new Promise(function(done){
     var ctrl = new AbortController();
     var t0 = Date.now();
     var tm = setTimeout(function(){ ctrl.abort(); }, 12000);
-    log("");
-    log("=== " + nom + " ===");
     fetch(url, { cache: "no-store", signal: ctrl.signal })
     .then(function(r){
-      var ct = r.headers.get("content-type") || "?";
-      log("HTTP " + r.status + " | " + ct + " | " + ((Date.now() - t0) / 1000).toFixed(1) + " s");
-      return r.text();
-    })
-    .then(function(t){
-      clearTimeout(tm);
-      log("taille : " + t.length + " caracteres");
-      var j = null;
-      try { j = JSON.parse(t); } catch (e) {}
-      if (geo && j && j.features) {
-        analyserGeo(j);
-      } else if (/WFS_Capabilities/.test(t)) {
-        log("OK : description du service recue (le service repond)");
-      } else {
-        log("debut : " + t.replace(/\s+/g, " ").substring(0, 260));
-      }
-      done();
+      return r.text().then(function(t){
+        clearTimeout(tm);
+        done({ ok: true, status: r.status, t: t, s: ((Date.now() - t0) / 1000).toFixed(1) });
+      });
     })
     .catch(function(e){
       clearTimeout(tm);
-      log("ECHEC : " + e.name + " - " + e.message +
-          (e.name === "TypeError" ? " (reseau, DNS ou CORS)" : ""));
-      done();
+      done({ ok: false, err: e.name + " - " + e.message });
     });
   });
 }
 
-sonde("1. ANCIEN serveur, direct (comme l app)", OLD + WFS, true)
-.then(function(){ return sonde("2. ANCIEN serveur, via le Worker", PROXY + encodeURIComponent(OLD + WFS), true); })
-.then(function(){ return sonde("3. NOUVEAU serveur (securite), direct", NEW + WFS, true); })
-.then(function(){ return sonde("4. NOUVEAU serveur, via le Worker", PROXY + encodeURIComponent(NEW + WFS), true); })
-.then(function(){ return sonde("5. ANCIEN : description du service, direct", OLD + CAP, false); })
-.then(function(){ return sonde("6. NOUVEAU : description du service, via le Worker", PROXY + encodeURIComponent(NEW + CAP), false); })
-.then(function(){ log(""); log("TERMINE en " + ((Date.now() - T0) / 1000).toFixed(0) + " s"); });
+function noms(t, re){
+  var m, o = [];
+  while ((m = re.exec(t)) !== null) { if (o.indexOf(m[1]) < 0) o.push(m[1]); }
+  return o;
+}
+
+function analyser(t){
+  var j = null;
+  try { j = JSON.parse(t); } catch (e) {}
+  if (!j || !j.features) {
+    log("      pas du GeoJSON : " + t.replace(/\s+/g, " ").substring(0, 200));
+    return;
+  }
+  var f = j.features;
+  log("      DONNEES : " + f.length + " entites");
+  if (!f.length) return;
+  var p0 = f[0].properties || {};
+  log("      champs : " + Object.keys(p0).join(", ").substring(0, 400));
+  var idx = {}, recent = -Infinity, i;
+  for (i = 0; i < f.length; i++) {
+    var p = f[i].properties || {};
+    var id = String(p.station || p.no_station || p.id_station || "").trim();
+    if (id) idx[id] = p;
+    var d = lireDate(p.dern_date_prise_valeur_utc);
+    if (d > recent) recent = d;
+  }
+  if (isFinite(recent)) log("      mesure la plus recente : il y a " + ((Date.now() - recent) / 3600000).toFixed(1) + " h");
+  for (i = 0; i < MES.length; i++) {
+    var q = idx[MES[i]];
+    if (!q) { log("        " + MES[i] + " absente"); continue; }
+    var dd = lireDate(q.dern_date_prise_valeur_utc);
+    log("        " + MES[i] + " debit " + q.dern_valeur_deb + " | " +
+        (isFinite(dd) ? "il y a " + ((Date.now() - dd) / 3600000).toFixed(1) + " h" : "date ?"));
+  }
+}
+
+function explorer(k){
+  if (k >= PORTES.length) {
+    log("");
+    log("TERMINE en " + ((Date.now() - T0) / 1000).toFixed(0) + " s");
+    return;
+  }
+  var nom = PORTES[k][0], base = PORTES[k][1];
+  log("");
+  log("=== " + nom + " ===");
+  obtenir(base + "?service=wfs&version=1.1.0&request=getcapabilities").then(function(r){
+    if (!r.ok) { log("  WFS : ECHEC " + r.err); return []; }
+    var types = noms(r.t, /<(?:\w+:)?FeatureType[\s>][\s\S]*?<(?:\w+:)?Name>([^<]+)</g);
+    log("  WFS : HTTP " + r.status + " (" + r.s + " s) | couches : " + (types.length ? types.join(", ") : "aucune"));
+    if (!types.length) log("    debut : " + r.t.replace(/\s+/g, " ").substring(0, 160));
+    return types.filter(function(x){ return /station/i.test(x); });
+  }).then(function(cibles){
+    var chaine = Promise.resolve();
+    cibles.forEach(function(tn){
+      chaine = chaine.then(function(){
+        return obtenir(base + "?service=wfs&version=1.1.0&request=getfeature&typename=" + tn + "&outputformat=geojson")
+        .then(function(r){
+          log("    GetFeature " + tn + " : " + (r.ok ? "HTTP " + r.status + " (" + r.s + " s), " + r.t.length + " car." : "ECHEC " + r.err));
+          if (r.ok) analyser(r.t);
+        });
+      });
+    });
+    return chaine;
+  }).then(function(){
+    if (k === 0) return;
+    return obtenir(base + "?service=wms&version=1.3.0&request=getcapabilities").then(function(r){
+      if (!r.ok) { log("  WMS : ECHEC " + r.err); return; }
+      var couches = noms(r.t, /<Layer[^>]*>\s*<Name>([^<]+)<\/Name>/g);
+      var utiles = couches.filter(function(x){ return /station|hydro|debit|niveau|crue/i.test(x); });
+      log("  WMS : HTTP " + r.status + " | " + couches.length + " couches, dont liees aux stations : " +
+          (utiles.length ? utiles.join(", ") : "aucune"));
+    });
+  }).then(function(){ explorer(k + 1); });
+}
+
+explorer(0);
 </script>
 </body>
 </html>
