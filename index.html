@@ -578,7 +578,7 @@
 // s'exécute au parsing de ce bloc-ci, donc avant que le bloc suivant soit lu,
 // et levait un ReferenceError. Chemin mort en pratique (il fallait une session
 // Safari d'avant mai 2026 encore vivante), mais l'ordre est maintenant correct.
-// `var` et non `const` : la fonction reste accessible depuis le bloc principal.
+// Déclaration de fonction : elle reste accessible depuis le bloc principal.
 function safeSetItem(key, value) {
   try {
     localStorage.setItem(key, value);
@@ -701,10 +701,11 @@ if (localStorage.getItem('auth') === '1' || sessionStorage.getItem('auth') === '
 <footer>
   <div style="margin-bottom:10px">SOURCES DE DONNÉES</div>
   <div style="font-size:0.5rem;line-height:1.7;color:var(--muted);letter-spacing:0.04em;text-transform:none">
-    Débits — Centre d'expertise hydrique du Québec (CEHQ)<br>
+    Débits — Centre d'expertise hydrique du Québec (CEHQ), via Vigilance — ministère de la Sécurité intérieure (CC BY 4.0)<br>
     Marées — Pêches et Océans Canada (IWLS / MPO)<br>
     Météo — Open-Meteo &amp; Environnement Canada (GEM)<br>
-    Pêcheurs — Manisoft / Zecs participantes<br>
+    Pêcheurs — Manisoft / Zecs participantes / CGRMP<br>
+    Hauteur d'eau Patapédia — CGRMP<br>
     Température de l'eau — GINU / RivTemp<br>
     Statistiques sportives — MFFP, gouvernement du Québec
   </div>
@@ -715,7 +716,7 @@ if (localStorage.getItem('auth') === '1' || sessionStorage.getItem('auth') === '
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.67</div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.68</div>
 </footer>
 
 <script>
@@ -816,15 +817,18 @@ function nextMoon(type) {
       return { label: `${d.getDate()} ${MOIS[d.getMonth()]}`, diff };
     }
   }
-  return { label: '—', diff: 0 };
+  // v1.68 : diff null (et non 0) après la dernière date du tableau, sinon
+  // l'affichage annonçait « — · auj. ».
+  return { label: '—', diff: null };
 }
 
 function updateMoon() {
   const n = nextMoon('new'), f = nextMoon('full');
   document.getElementById('nextNew').textContent      = n.label;
-  document.getElementById('nextNewDays').textContent  = n.diff === 0 ? '· auj.' : `· ${n.diff}j`;
+  const jours = d => d === null ? '' : d === 0 ? '· auj.' : `· ${d}j`;
+  document.getElementById('nextNewDays').textContent  = jours(n.diff);
   document.getElementById('nextFull').textContent     = f.label;
-  document.getElementById('nextFullDays').textContent = f.diff === 0 ? '· auj.' : `· ${f.diff}j`;
+  document.getElementById('nextFullDays').textContent = jours(f.diff);
 }
 
 // ─── Stations ────────────────────────────────────────────────────────────────
@@ -1254,6 +1258,39 @@ function marquerVide(cat, id, estVide) {
   if (estVide) SOURCE_VIDE.add(k); else SOURCE_VIDE.delete(k);
 }
 
+// v1.68 : PAGE LUE UNE SEULE FOIS POUR PLUSIEURS USAGES.
+// La page Statistiques de la CGRMP sert à DEUX cartes : pêcheurs de la Matapédia
+// et jauge + secteurs de la Patapédia. Elle était téléchargée deux fois à chaque
+// chargement, en même temps. pageWorker PARTAGE LA REQUÊTE EN COURS : les deux
+// cartes la demandent au même instant, une seule part sur le réseau.
+// Rien n'est gardé une fois la page reçue : « Actualiser » redemande donc
+// toujours une page neuve (un premier essai qui la gardait 60 s servait une
+// page périmée au bouton Actualiser — attrapé au banc d'essai). La Patapédia a
+// de toute façon son propre cache d'une heure (pata_).
+// Délai de 8 s actif jusqu'à la fin de la lecture du corps.
+const PAGES_EN_COURS = {};
+function pageWorker(url) {
+  if (PAGES_EN_COURS[url]) return PAGES_EN_COURS[url];
+  const p = (async () => {
+    const ctrl = new AbortController();
+    const tmout = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const res = await fetch(
+        `https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=${encodeURIComponent(url)}`,
+        { cache: 'no-store', signal: ctrl.signal }
+      );
+      if (!res.ok) return { ok: false, status: res.status, html: '' };
+      return { ok: true, status: res.status, html: await res.text() };
+    } finally {
+      clearTimeout(tmout);
+    }
+  })();
+  PAGES_EN_COURS[url] = p;
+  const fin = () => { if (PAGES_EN_COURS[url] === p) delete PAGES_EN_COURS[url]; };
+  p.then(fin, fin);
+  return p;
+}
+
 async function hydrateHistoryIfNeeded(stationId) {
   if (stationId === 'MITIS' || stationId === 'PATAPEDIA') return;
   if (HYDRATING.has(stationId)) return;
@@ -1307,13 +1344,19 @@ async function hydrateHistoryIfNeeded(stationId) {
     // ponctuellement, et un timeout court de 10s les coupait.
     // Le retry à 3 secondes d'écart donne une seconde chance sans
     // saturer le proxy/serveur.
+    // v1.68 : le délai de 20 s couvre maintenant la LECTURE du tableau, pas
+    // seulement l'arrivée des en-têtes (même correction qu'en v1.61 pour IWLS).
+    // Avant, un serveur qui envoyait le début puis se taisait bloquait la file
+    // d'hydratation — donc TOUTES les stations suivantes — jusqu'à ce que
+    // Safari abandonne de lui-même (~1 min).
     for (let attempt = 0; attempt < 2; attempt++) {
+      let tmout = null;
       try {
         const ctrl = new AbortController();
-        const tmout = setTimeout(() => ctrl.abort(), 20000);
+        tmout = setTimeout(() => ctrl.abort(), 20000);
         const res = await fetch(proxyUrl, { cache: 'no-store', signal: ctrl.signal });
-        clearTimeout(tmout);
         if (!res.ok || res.status >= 400) {
+          clearTimeout(tmout);
           if (attempt === 0) {
             await new Promise(r => setTimeout(r, 3000));
             continue;
@@ -1321,6 +1364,7 @@ async function hydrateHistoryIfNeeded(stationId) {
           return;
         }
         const text = await res.text();
+        clearTimeout(tmout);
         tableauRecu = true;
         if (text.length < 10000) {
           if (attempt === 0) {
@@ -1332,6 +1376,7 @@ async function hydrateHistoryIfNeeded(stationId) {
         html = text;
         break;
       } catch(e) {
+        clearTimeout(tmout);
         if (attempt === 0) {
           await new Promise(r => setTimeout(r, 3000));
           continue;
@@ -1803,8 +1848,10 @@ async function fetchWeatherDirect(s) {
       fetch(urlGem,  { cache: 'no-store', signal: ctrlGem.signal }).catch(() => null),
       fetch(urlProb, { cache: 'no-store', signal: ctrlProb.signal }).catch(() => null)
     ]);
-    clearTimeout(tmGem);
-    clearTimeout(tmProb);
+    // v1.68 : les délais restent actifs jusqu'à la fin de la LECTURE des deux
+    // réponses (res.json), et non plus jusqu'aux seuls en-têtes. La météo passe
+    // par une file sérialisée : un corps bloqué gelait la météo de TOUTES les
+    // cartes suivantes. Une lecture coupée lève dans le try/catch → valeur null.
 
     // Parse pluie 24h glissantes depuis GEM
     let rain = null;
@@ -1829,6 +1876,7 @@ async function fetchWeatherDirect(s) {
         if (count > 0) rain = Math.round(rainSum * 10) / 10;
       } catch(e) {}
     }
+    clearTimeout(tmGem);
 
     // Parse sunrise/sunset/probabilité depuis modèle par défaut
     let sunrise = null, sunset = null, rainProb = null;
@@ -1845,6 +1893,7 @@ async function fetchWeatherDirect(s) {
         }
       } catch(e) {}
     }
+    clearTimeout(tmProb);
 
     const result = { sunrise, sunset, rain, rainProb, _t: Date.now() };
     // On ne cache QUE si TOUTES les valeurs sont là. Sinon, on retournera
@@ -2029,11 +2078,12 @@ async function fetchTempLicor(s) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
-    clearTimeout(tmout);
-    if (!res.ok) return null;
+    // v1.68 : délai actif jusqu'à la fin de la lecture du corps (voir hydratation).
+    if (!res.ok) { clearTimeout(tmout); return null; }
 
     let json;
-    try { json = await res.json(); } catch(e) { return null; }
+    try { json = await res.json(); } catch(e) { clearTimeout(tmout); return null; }
+    clearTimeout(tmout);
     const recs = json && json.value && json.value.records;
     // v1.67 : réponse correcte mais sans relevé (sonde retirée l'hiver) = vide.
     if (!Array.isArray(recs) || !recs.length) { marquerVide('templicor', s.id, true); return null; }
@@ -2096,9 +2146,10 @@ async function fetchMontaisons(stationId) {
       `https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=${encodeURIComponent(url)}`,
       { cache: 'no-store', signal: controller.signal }
     );
-    clearTimeout(tmout);
-    if (!res.ok) return null;
+    // v1.68 : délai actif jusqu'à la fin de la lecture du corps (voir hydratation).
+    if (!res.ok) { clearTimeout(tmout); return null; }
     const html = await res.text();
+    clearTimeout(tmout);
 
     let data = null;
     if (stationId === '021601') {
@@ -2273,12 +2324,13 @@ async function fetchPrevision(stationId) {
     const ctrl = new AbortController();
     const tmout = setTimeout(() => ctrl.abort(), 8000);
     const res = await fetch(proxyUrl, { cache: 'no-store', signal: ctrl.signal });
-    clearTimeout(tmout);
+    // v1.68 : délai actif jusqu'à la fin de la lecture du corps (voir hydratation).
     // v1.67 : 404 = le CEHQ n'a PAS de fichier de prévision pour cette station.
     // C'est une réponse, pas une panne : vide. Les autres codes restent des erreurs.
-    if (res.status === 404) { marquerVide('prevision', stationId, true); return null; }
-    if (!res.ok) return null;
+    if (res.status === 404) { clearTimeout(tmout); marquerVide('prevision', stationId, true); return null; }
+    if (!res.ok) { clearTimeout(tmout); return null; }
     const json = await res.json();
+    clearTimeout(tmout);
 
     // Ne pas se fier à json.indStationPrevision qui peut être "N" même pour
     // des stations avec des prévisions valides. On se base uniquement sur
@@ -2441,15 +2493,10 @@ async function fetchPatapedia() {
     }
 
     const cible = 'https://rivierematapedia.com/peche-information/statistiques.html';
-    const ctrl = new AbortController();
-    const tmout = setTimeout(() => ctrl.abort(), 8000);
-    const res = await fetch(
-      `https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=${encodeURIComponent(cible)}`,
-      { cache: 'no-store', signal: ctrl.signal }
-    );
-    clearTimeout(tmout);
-    if (!res.ok) return null;
-    const html = await res.text();
+    // v1.68 : page partagée avec les pêcheurs de la Matapédia (voir pageWorker).
+    const page = await pageWorker(cible);
+    if (!page.ok) return null;
+    const html = page.html;
 
     const nett = x => x.replace(/<[^>]*>/g, ' ')
                        .replace(/&nbsp;/gi, ' ')
@@ -2604,15 +2651,10 @@ async function fetchAnglers(s) {
     const yesterdayCount = historyData[yStr] || null;
 
     try {
-      const controller = new AbortController();
-      const tmout = setTimeout(() => controller.abort(), 8000);
-      const res = await fetch(
-        `https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=${encodeURIComponent(s.anglersUrl)}`,
-        { cache: 'no-store', signal: controller.signal }
-      );
-      clearTimeout(tmout);
-      if (!res.ok) return { today: null, yesterday: yesterdayCount };
-      const html = await res.text();
+      // v1.68 : page partagée avec la carte de la Patapédia (voir pageWorker).
+      const page = await pageWorker(s.anglersUrl);
+      if (!page.ok) return { today: null, yesterday: yesterdayCount };
+      const html = page.html;
       const m = html.match(/PÊCHEURS[\s\S]*?rivière Matapédia[\s\S]*?<td[^>]*>\s*(\d+)\s*<\/td>/i);
       if (m) {
         const todayCount = m[1];
@@ -2645,9 +2687,10 @@ async function fetchAnglers(s) {
     const controller = new AbortController();
     const tmout = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
-    clearTimeout(tmout);
-    if (!res.ok) return null;
+    // v1.68 : délai actif jusqu'à la fin de la lecture du corps (voir hydratation).
+    if (!res.ok) { clearTimeout(tmout); return null; }
     const html = await res.text();
+    clearTimeout(tmout);
     const nums = html.match(/>\s*(\d+)\s*</g);
     // v1.67 : page Manisoft reçue mais sans les deux chiffres (hors saison) = vide.
     if (!nums || nums.length < 2) { marquerVide('anglers', s.id, true); return null; }
@@ -2813,9 +2856,14 @@ async function loadStation(stationId) {
   }
 
   if (s.cgrmp) {
+    // v1.68 : pataFini = la CGRMP a été interrogée sans rien rapporter (page
+    // sans tableau hors saison, ou erreur). Sans ce drapeau, la carte restait
+    // indéfiniment sur « ··· », l'affichage de CHARGEMENT, au lieu de « — ».
     fetchPatapedia().then(p => {
-      if (p) { state[stationId].pata = p; scheduleRender(stationId); }
-    }).catch(() => {});
+      if (p) state[stationId].pata = p;
+      state[stationId].pataFini = true;
+      scheduleRender(stationId);
+    }).catch(() => { state[stationId].pataFini = true; scheduleRender(stationId); });
   }
 
   if (s.licor) {
@@ -2888,10 +2936,14 @@ function refreshAll() {
     }
   };
 
-  // Timeout de 12s sur le fetch principal (débit) seulement — les secondaires continuent librement
+  // Timeout sur le fetch principal (débit) seulement — les secondaires continuent librement.
+  // v1.68 : 22 s au lieu de 12. Depuis la v1.64, le débit peut passer par DEUX
+  // portes MSP de 10 s chacune : avec 12 s, le bouton revenait à « Actualiser »
+  // pendant que les cartes chargeaient encore. 22 s couvre les deux portes.
+  // Sans effet en temps normal : le bouton revient dès que les débits sont là.
   Promise.race([
     Promise.all(STATIONS.map(s => loadStation(s.id))),
-    new Promise(r => setTimeout(r, 12000))
+    new Promise(r => setTimeout(r, 22000))
   ]).then(() => {
     finishWithMinDelay();
     // Programmer le validateur de complétude des données (v1.04).
@@ -3029,7 +3081,9 @@ async function retryMissingData(stationId, categories) {
         }
       } else if (cat === 'patapedia') {
         const p = await fetchPatapedia();
-        if (p) { state[stationId].pata = p; scheduleRender(stationId); }
+        if (p) state[stationId].pata = p;
+        state[stationId].pataFini = true;   // v1.68
+        scheduleRender(stationId);
       } else if (cat === 'templicor') {
         const t = await fetchTempLicor(s);
         if (t) {
@@ -3310,7 +3364,7 @@ function renderCard(stationId) {
   const debitEl = card.querySelector('.debit-value');
   if (stationId === 'PATAPEDIA') {
     const h = st.pata?.hauteur;
-    debitEl.textContent = h || (st.pata ? '—' : '···');
+    debitEl.textContent = h || (st.pata || st.pataFini ? '—' : '···');
     debitEl.style.color = h ? 'var(--debit-color)' : '#9ab5c7';
   } else if (st.status === 'loading') {
     debitEl.textContent = '···';
@@ -3375,7 +3429,8 @@ function renderCard(stationId) {
       if (st.pata.prec) t += ` · ${st.pata.prec.date} : ${st.pata.prec.txt} po`;
       msg.textContent = t;
     } else {
-      msg.textContent = 'Chargement...';
+      // v1.68 : CGRMP interrogée sans résultat → on le dit, au lieu de « Chargement... »
+      msg.textContent = st.pataFini ? 'Aucune donnée CGRMP pour le moment' : 'Chargement...';
     }
     msg.className = 'status-msg' + (st.pata ? ' ok' : '');
   } else if (horsService) {
@@ -3692,7 +3747,8 @@ const MONT_RIVIERES = {
         + 'prolonge au-dessus puisque la pente ne change pas dans le secteur '
         + '(3,2 m/km — comparable au tronçon <i>bas</i> de la Sainte-Anne, pas au '
         + 'haut). L\'écart affiché vient de l\'heure de départ, inconnue, bornée par '
-        + 'la capacité de nage du saumon : <b>1,70 à 2,40 km/h</b>.<br><br>Marées de <b>Carleton</b>, à ~30 km à l\'ouest : la '
+        + 'les vitesses de montaison observées par télémétrie (Penobscot : 0,04 à 2,4 km/h, '
+        + 'médiane 1,0) : <b>1,70 à 2,40 km/h</b>.<br><br>Marées de <b>Carleton</b>, à ~30 km à l\'ouest : la '
         + 'pleine mer y arrive une quinzaine de minutes après New Richmond. '
         + 'Distances mesurées depuis la Pointe Taylor, entrée de la baie.'
   },
@@ -4128,69 +4184,12 @@ try {
   toRemove.forEach(k => localStorage.removeItem(k));
 } catch(e) {}
 
-// Cleanup one-shot v1.28 : nouveau parser CEHQ unifié et blindé (gère les 2
-// topologies sans flag, capte les débits entiers ET décimaux, ignore le bruit
-// de la page). On re-purge une fois tous les hist_* pour que TOUTES les stations
-// se ré-hydratent proprement avec ce parser — éliminant aussi bien les anciens
-// pics (Dartmouth/Rimouski) que les trous (grosses rivières aux débits entiers).
-try {
-  if (localStorage.getItem('cleanup_v128_parser') !== 'done') {
-    const keysToRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('hist_')) keysToRemove.push(k);
-    }
-    keysToRemove.forEach(k => localStorage.removeItem(k));
-    safeSetItem('cleanup_v128_parser', 'done');
-  }
-} catch(e) {}
-
-// Cleanup one-shot v1.35 : nouveau parser Matane (cumulatif saison). L'ancien
-// parser matchait les lignes vides du tableau journalier et cachait un faux
-// {total:'0'} chaque jour. On purge une fois les caches montaisons_* pour que
-// Matane affiche le cumulatif réel dès le prochain refresh, sans attendre minuit.
-try {
-  if (localStorage.getItem('cleanup_v135_montaisons') !== 'done') {
-    const keysToRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('montaisons_')) keysToRemove.push(k);
-    }
-    keysToRemove.forEach(k => localStorage.removeItem(k));
-    safeSetItem('cleanup_v135_montaisons', 'done');
-  }
-} catch(e) {}
-
-// Cleanup one-shot v1.45 : purge des points MSP périmés déjà insérés dans les
-// historiques. Jusqu'en v1.44, fetchDebit empilait la mesure MSP même quand
-// elle était vieille de plusieurs jours (MSP figé au 10 août 2026), sans
-// re-trier — ces points faussaient la sparkline et les stats 24h, et se
-// retrouvaient en dernière position où le fallback les prenait pour la mesure
-// la plus récente. On retire tout point de plus de 30h et on re-trie.
-try {
-  if (localStorage.getItem('cleanup_v145_hist') !== 'done') {
-    const now = Date.now();
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || !k.startsWith('hist_')) continue;
-      try {
-        const hist = JSON.parse(localStorage.getItem(k) || '[]');
-        if (!Array.isArray(hist) || !hist.length) continue;
-        const cleaned = hist
-          .filter(e => {
-            if (!e || !e.ts) return false;
-            const t = new Date(e.ts).getTime();
-            return !isNaN(t) && (now - t) / 3600000 <= 30;
-          })
-          .sort((a, b) => new Date(a.ts) - new Date(b.ts));
-        if (cleaned.length !== hist.length) {
-          safeSetItem(k, JSON.stringify(cleaned));
-        }
-      } catch(e) {}
-    }
-    safeSetItem('cleanup_v145_hist', 'done');
-  }
-} catch(e) {}
+// v1.68 : les trois nettoyages ponctuels v1.28 (historiques), v1.35 (montaisons)
+// et v1.45 (points MSP périmés) ont été retirés. Ils avaient déjà tourné sur
+// tous les téléphones, et ce qu'ils corrigeaient se règle de toute façon seul :
+// une hydratation CEHQ complète (80+ mesures sur 20 h) remplace tout
+// l'historique, et les caches montaisons_ sont purgés chaque jour plus haut.
+// Les drapeaux cleanup_v1xx restés dans le stockage sont inoffensifs.
 
 // Pré-résoudre --debit-color au démarrage (évite getComputedStyle lors du
 // premier render qui pourrait forcer un layout sur Safari iOS).
