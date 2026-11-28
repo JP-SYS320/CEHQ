@@ -588,6 +588,19 @@ function safeSetItem(key, value) {
   }
 }
 
+// v1.69 : lecture et suppression qui ne lèvent JAMAIS, pendants de safeSetItem.
+// Avec le stockage bloqué (Safari « Bloquer tous les cookies »), getItem lève
+// une erreur. Dans la météo, les marées, la température, les montaisons et la
+// Patapédia, la lecture du cache était dans le même try que la requête réseau :
+// l'erreur faisait échouer TOUTE la fonction alors que le serveur répondait.
+// Stockage bloqué = simplement « pas de cache » : on va chercher en ligne.
+function lireStockage(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function retirerStockage(key) {
+  try { localStorage.removeItem(key); } catch (e) {}
+}
+
 function checkPassword() {
   const input = document.getElementById('pw-input');
   const error = document.getElementById('pw-error');
@@ -610,10 +623,18 @@ function checkPassword() {
   }
 }
 // Vérification persistante : on accepte aussi l'ancienne sessionStorage pour la transition
-if (localStorage.getItem('auth') === '1' || sessionStorage.getItem('auth') === '1') {
+// v1.69 : lecture protégée. Avec le stockage bloqué (Safari « Bloquer tous les
+// cookies »), getItem lève une erreur : elle interrompait ce bloc au démarrage.
+// On demande alors simplement le mot de passe, sans erreur.
+let authOk = false, authSession = false;
+try {
+  authSession = sessionStorage.getItem('auth') === '1';
+  authOk = localStorage.getItem('auth') === '1' || authSession;
+} catch (e) {}
+if (authOk) {
   document.getElementById('pw-screen').style.display = 'none';
   // Migration : si l'utilisateur avait sessionStorage, on migre vers localStorage
-  if (sessionStorage.getItem('auth') === '1') {
+  if (authSession) {
     safeSetItem('auth', '1');
   }
 } else {
@@ -716,7 +737,7 @@ if (localStorage.getItem('auth') === '1' || sessionStorage.getItem('auth') === '
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.68</div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.69</div>
 </footer>
 
 <script>
@@ -983,7 +1004,8 @@ const state = {};
 STATIONS.forEach(s => {
   // Pré-charger l'historique depuis localStorage pour que la sparkline soit dispo dès le premier render
   let histCache = [];
-  try { histCache = JSON.parse(localStorage.getItem(`hist_${s.id}`) || '[]'); } catch(e) {}
+  // v1.69 : seule une LISTE est acceptée — une autre valeur ferait planter le rendu (slice).
+  try { const o = JSON.parse(localStorage.getItem(`hist_${s.id}`) || '[]'); if (Array.isArray(o)) histCache = o; } catch(e) {}
   state[s.id] = { debit:null, trend:null, status:'idle', msg:'', expanded:false,
                   sunrise:null, sunset:null, var24h:null, max24h:null, min24h:null,
                   tides:null, anglers:null, montaisons:null, rain:null, rainProb:null,
@@ -1297,7 +1319,16 @@ async function hydrateHistoryIfNeeded(stationId) {
 
   let tableauRecu = false;   // v1.66 : vrai dès qu'une réponse CEHQ a été lue
   try {
-    const existing = JSON.parse(localStorage.getItem(`hist_${stationId}`) || '[]');
+    // v1.69 : historique ABÎMÉ (JSON illisible, ou autre chose qu'une liste) =
+    // historique vide. Avant, JSON.parse levait dans le try de cette fonction :
+    // l'hydratation échouait en silence à CHAQUE chargement, sans jamais réécrire
+    // la clé — sparkline vide pour toujours. Ici on repart à vide, l'hydratation
+    // CEHQ remplit puis réécrit l'historique proprement.
+    let existing = [];
+    try {
+      const o = JSON.parse(lireStockage(`hist_${stationId}`) || '[]');
+      if (Array.isArray(o)) existing = o.filter(e => e && typeof e.debit === 'number' && e.ts);
+    } catch (e) {}
     // Conditions pour ré-hydrater :
     // 1. Moins de 24 mesures (premier démarrage ou semi-rempli)
     // 2. La dernière mesure date de plus de 30 minutes (CEHQ publie aux ~15min)
@@ -1565,7 +1596,7 @@ async function fetchDebit(stationId) {
     // — évite JSON.parse + localStorage.getItem à chaque fetch
     let hist = state[stationId]._histCache;
     if (!hist || !hist.length) {
-      hist = JSON.parse(localStorage.getItem(`hist_${stationId}`) || '[]');
+      hist = JSON.parse(lireStockage(`hist_${stationId}`) || '[]');
     }
 
     // Migration : si les anciens timestamps étaient en format "YYYY-MM-DD HH:mm UTC", on les normalise en ISO UTC
@@ -1664,7 +1695,7 @@ function debitFallbackCEHQ(stationId) {
   try {
     let hist = state[stationId]?._histCache;
     if (!hist || !hist.length) {
-      hist = JSON.parse(localStorage.getItem(`hist_${stationId}`) || '[]');
+      hist = JSON.parse(lireStockage(`hist_${stationId}`) || '[]');
     }
     if (!Array.isArray(hist) || !hist.length) return null;
     // v1.45 : on choisit le point le plus RÉCENT par horodatage, au lieu de
@@ -1775,21 +1806,31 @@ function computeHistStats(stationId, currentDebit) {
   });
   const rawPool = last24.length >= 2 ? last24 : hist.slice(-96);
 
-  // Filtre outliers résiduels — ratio ×1.5 (resserré depuis ×2 en v1.10
-  // après bug Dartmouth où le niveau 29.5 passait dans MAX 24h).
-  let pool = rawPool;
-  if (rawPool.length >= 6) {
-    const sortedPool = [...rawPool.map(e => e.debit)].sort((a, b) => a - b);
-    const medianPool = sortedPool[Math.floor(sortedPool.length / 2)];
-    if (medianPool > 0) {
-      pool = rawPool.filter(e =>
-        e.debit <= medianPool * 1.5 && e.debit >= medianPool / 1.5
-      );
-      if (pool.length < 2) pool = rawPool;
-    }
-  }
+  // v1.69 : filtre de PIC ISOLÉ, à la place du filtre « ×1,5 autour de la médiane ».
+  // L'ancien filtre (v1.10, contre le niveau 29,5 que l'ancien lecteur CEHQ
+  // prenait pour le débit de la Dartmouth) retirait tout ce qui s'écartait de
+  // plus de 50 % de la médiane des 24 h — donc le SOMMET d'une vraie crue et le
+  // creux d'une vraie décrue. Simulé : York 4 → 8 m³/s, Max 24h affiché 6,0 ;
+  // pluie 10 → 25, Max 15,0 ; décrue 25 → 12, Min 12,4 — un Max plus bas que le
+  // débit affiché, au moment précis où il compte.
+  // Désormais, on ne retire qu'un point qui s'écarte de PLUS DE 50 % de SES DEUX
+  // VOISINS à la fois (pic ou creux d'une seule mesure). Une crue fait bouger
+  // des mesures consécutives : elle passe intacte. Le 29,5 isolé reste écarté.
+  // Les extrémités (aucun voisin d'un côté) sont gardées.
+  const chrono = [...rawPool].sort((a, b) => new Date(a.ts) - new Date(b.ts));
+  const pool = chrono.filter((e, k) => {
+    if (k === 0 || k === chrono.length - 1) return true;
+    const v = e.debit, p = chrono[k - 1].debit, n = chrono[k + 1].debit;
+    if (!(p > 0 && n > 0)) return true;
+    const pic   = v > Math.max(p, n) * 1.5;
+    const creux = v < Math.min(p, n) / 1.5;
+    return !(pic || creux);
+  });
 
+  // v1.69 : le débit AFFICHÉ compte toujours dans le Max et le Min — la carte ne
+  // peut plus montrer un Max plus bas (ou un Min plus haut) que le débit actuel.
   const vals = pool.map(e => e.debit);
+  if (currentDebit != null && !isNaN(currentDebit)) vals.push(currentDebit);
   max24h = Math.max(...vals);
   min24h = Math.min(...vals);
 
@@ -1810,9 +1851,14 @@ function computeHistStats(stationId, currentDebit) {
 async function fetchWeatherDirect(s) {
   const key = `weather_${s.id}_${todayStr}`;
   try {
-    const cached = localStorage.getItem(key);
+    const cached = lireStockage(key);
     if (cached) {
-      const parsed = JSON.parse(cached);
+      // v1.69 : un cache ABÎMÉ (JSON illisible) faisait lever JSON.parse dans le
+      // try principal : la fonction rendait null SANS effacer la clé, et la
+      // météo de la carte restait N/D toute la journée. Il est maintenant traité
+      // comme absent, effacé ci-dessous, et la météo est redemandée en ligne.
+      let parsed = null;
+      try { parsed = JSON.parse(cached); } catch (e) {}
       // Cache valide 30 min ET COMPLET (toutes les valeurs essentielles présentes).
       // Avant : on acceptait le cache si AU MOINS une valeur était présente.
       // Bug : si Open-Meteo rate-limite au démarrage (24 requêtes simultanées
@@ -1823,13 +1869,13 @@ async function fetchWeatherDirect(s) {
       //
       // Maintenant : on n'utilise le cache que si TOUS les champs sont là
       // (les 3 du daily + le rain). Sinon on refetch.
-      const isComplete = parsed.sunrise && parsed.sunset
+      const isComplete = parsed && parsed.sunrise && parsed.sunset
                       && parsed.rain !== null && parsed.rainProb !== null;
-      if (parsed._t && isComplete && (Date.now() - parsed._t) < 30 * 60 * 1000) {
+      if (isComplete && parsed._t && (Date.now() - parsed._t) < 30 * 60 * 1000) {
         return parsed;
       }
       // Cache partiel ou expiré → supprimé, on refetch
-      localStorage.removeItem(key);
+      retirerStockage(key);
     }
 
     const base = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}` +
@@ -1911,7 +1957,9 @@ const iwlsUuidCache = {};
 
 async function resolveIwlsUuid(code) {
   if (iwlsUuidCache[code]) return iwlsUuidCache[code];
-  const stored = localStorage.getItem(`iwls_uuid_${code}`);
+  // v1.69 : lecture protégée — stockage bloqué = on résout l'identifiant en ligne.
+  let stored = null;
+  try { stored = localStorage.getItem(`iwls_uuid_${code}`); } catch (e) {}
   if (stored) { iwlsUuidCache[code] = stored; return stored; }
   try {
     // v1.61 : garde de temps. Le timer reste actif jusqu'a la fin de la lecture
@@ -1948,8 +1996,17 @@ async function fetchTides(s) {
   // Cache valide pour la journée courante seulement (pas effacé au démarrage)
   const key = `tides_${s.id}_${todayStr}`;
   try {
-    const cached = localStorage.getItem(key);
-    if (cached) return JSON.parse(cached);
+    const cached = lireStockage(key);
+    if (cached) {
+      // v1.69 : cache ABÎMÉ = absent. Avant, JSON.parse levait, la fonction
+      // rendait { error: true } et la clé restait : « Erreur réseau » sur les
+      // marées toute la journée, même avec le réseau. Effacé, puis redemandé.
+      try {
+        const t = JSON.parse(cached);
+        if (t && (Array.isArray(t.today) || Array.isArray(t.tomorrow))) return t;
+      } catch (e) {}
+      retirerStockage(key);
+    }
 
     // Fenêtre : minuit aujourd'hui Toronto → minuit après-demain Toronto
     // On construit ces dates en heure locale (l'iPhone est sur America/Toronto)
@@ -2045,13 +2102,13 @@ async function fetchTempLicor(s) {
   marquerVide('templicor', s.id, false);   // v1.67
   const key = `licor_${s.id}_${todayStr}`;
   try {
-    const cached = localStorage.getItem(key);
+    const cached = lireStockage(key);
     if (cached) {
       try {
         const p = JSON.parse(cached);
         if (p && p._t && p.data && (Date.now() - p._t) < 15 * 60 * 1000) return p.data;
       } catch(e) {}
-      localStorage.removeItem(key);
+      retirerStockage(key);
     }
 
     const body = {
@@ -2114,7 +2171,7 @@ async function fetchTempLicor(s) {
 async function fetchMontaisons(stationId) {
   const key = `montaisons_${stationId}_${todayStr}`;
   try {
-    const cached = localStorage.getItem(key);
+    const cached = lireStockage(key);
     if (cached) {
       // v1.36 : cache 1h au lieu de toute la journée. Les ZEC mettent à jour
       // leurs compteurs EN COURS de journée (Matane publie les chiffres de la
@@ -2130,7 +2187,7 @@ async function fetchMontaisons(stationId) {
           return parsed.data;
         }
       } catch(e) {}
-      localStorage.removeItem(key);
+      retirerStockage(key);
     }
 
     const urls = {
@@ -2279,7 +2336,9 @@ async function fetchPrevision(stationId) {
   if (stationId === 'MITIS' || stationId === 'PATAPEDIA') return null;
   marquerVide('prevision', stationId, false);   // v1.67
   const key = `prev_${stationId}_${todayStr}`;
-  const cached = localStorage.getItem(key);
+  // v1.69 : lecture protégée — stockage bloqué = pas de cache, on va en ligne.
+  let cached = null;
+  try { cached = localStorage.getItem(key); } catch (e) {}
   if (cached) {
     try {
       const parsed = JSON.parse(cached);
@@ -2314,8 +2373,8 @@ async function fetchPrevision(stationId) {
         }
       }
       // Cache invalide → supprimé pour refetch
-      localStorage.removeItem(key);
-    } catch(e) { localStorage.removeItem(key); }
+      retirerStockage(key);
+    } catch(e) { try { localStorage.removeItem(key); } catch (_) {} }
   }
 
   try {
@@ -2483,13 +2542,13 @@ async function fetchPatapedia() {
   marquerVide('patapedia', 'PATAPEDIA', false);   // v1.67
   const key = `pata_${todayStr}`;
   try {
-    const cached = localStorage.getItem(key);
+    const cached = lireStockage(key);
     if (cached) {
       try {
         const p = JSON.parse(cached);
         if (p && p._t && p.data && (Date.now() - p._t) < 3600 * 1000) return p.data;
       } catch(e) {}
-      localStorage.removeItem(key);
+      retirerStockage(key);
     }
 
     const cible = 'https://rivierematapedia.com/peche-information/statistiques.html';
@@ -2643,7 +2702,15 @@ async function fetchAnglers(s) {
   if (s.anglersUrl) {
     // Récupérer la valeur d'hier depuis localStorage
     const histKey = `anglers_hist_${s.id}`;
-    const historyData = JSON.parse(localStorage.getItem(histKey) || '{}');
+    // v1.69 : lecture protégée. Avant, une valeur abîmée faisait lever JSON.parse
+    // à CHAQUE chargement : la tuile des pêcheurs de la Matapédia ne s'affichait
+    // plus jamais. Une valeur illisible repart maintenant à vide (et sera
+    // réécrite proprement au prochain relevé).
+    let historyData = {};
+    try {
+      const o = JSON.parse(localStorage.getItem(histKey) || '{}');
+      if (o && typeof o === 'object' && !Array.isArray(o)) historyData = o;
+    } catch (e) {}
     // Calculer la date d'hier en heure locale
     const now = new Date();
     const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
