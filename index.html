@@ -715,7 +715,7 @@ if (localStorage.getItem('auth') === '1' || sessionStorage.getItem('auth') === '
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.64</div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.65</div>
 </footer>
 
 <script>
@@ -756,6 +756,23 @@ const HORS_SERVICE_H = 24;
 function jourCourtFr(iso) {
   const d = new Date(iso);
   return isNaN(d) ? '—' : `${d.getDate()} ${MOIS[d.getMonth()]}`;
+}
+
+// v1.65 : plus aucune année écrite en dur dans les étiquettes. Jusqu'en v1.64,
+// « Total 2026 », « Montaisons saison 2026 », etc. étaient figés : dès juin 2027
+// les chiffres de 2027 se seraient affichés sous l'étiquette 2026.
+// L'année vient en priorité de la SOURCE elle-même (en-tête CGRMP « TOTAL 2027 »,
+// date publiée par la ZEC). anneeSaison() ne sert que d'attente avant réception :
+// la saison de saumon ouvre en juin, donc de janvier à mai les sites affichent
+// encore la saison précédente.
+function anneeSaison() {
+  const d = new Date();
+  return d.getMonth() >= 5 ? d.getFullYear() : d.getFullYear() - 1;
+}
+// Année à 4 chiffres trouvée dans un texte (« 11 juin 2027 », « 2027-06-11 »), ou null.
+function anneeDans(txt) {
+  const m = String(txt || '').match(/\b(20\d{2})\b/);
+  return m ? m[1] : null;
 }
 // v1.63 : tableau REGENERE. Phases calculees avec l'algorithme de Jean Meeus
 // (Astronomical Algorithms, chap. 49), validees sur les eclipses de 2026 et
@@ -998,6 +1015,30 @@ const MSP_PORTES = {
 };
 let wfsCache = null, wfsCacheTime = 0, wfsIndex = null, wfsPending = null;
 
+// v1.65 : lecture UNIQUE des dates MSP, partagée par fetchDebit et par le test
+// de fraîcheur des portes. Ramène « 2026/11/28 17:00:00 » (porte B) en ISO, et
+// force Z (UTC) quand aucun fuseau n'est écrit. Retourne une chaîne, ou null.
+function normDateMSP(raw) {
+  if (raw == null || raw === '') return null;
+  const s = String(raw).trim().replace(/^(\d{4})\/(\d{2})\/(\d{2})[ T]/, '$1-$2-$3T');
+  return /Z$|[+-]\d{2}:?\d{2}$/.test(s) ? s : s + 'Z';
+}
+
+// v1.65 : âge (heures) de la mesure la PLUS RÉCENTE de toute la réponse. Sur
+// ~340 stations publiées en continu, au moins une a moins de 6 h si le service
+// est vivant. Au-delà, la porte sert du FIGÉ (12 août 2026 : tout le Québec
+// bloqué sur le 10 août alors que le service répondait normalement).
+function ageMSP(data) {
+  let max = -Infinity;
+  for (const f of data.features) {
+    const iso = normDateMSP(f && f.properties && f.properties.dern_date_prise_valeur_utc);
+    if (!iso) continue;
+    const t = new Date(iso).getTime();
+    if (!isNaN(t) && t > max) max = t;
+  }
+  return max === -Infinity ? Infinity : (Date.now() - max) / 3600000;
+}
+
 // Un essai sur UNE porte. Lève une erreur si la porte ne donne pas une vraie
 // liste de stations (HTTP en erreur, XML d'exception, JSON vide, délai dépassé).
 async function fetchPorteMSP(url) {
@@ -1045,12 +1086,24 @@ async function fetchAllStations() {
     let premiere = 'A';
     try { if (localStorage.getItem('msp_porte') === 'B') premiere = 'B'; } catch(e) {}
     const ordre = premiere === 'A' ? ['A', 'B'] : ['B', 'A'];
+    // v1.65 : une porte qui répond mais sert du FIGÉ (mesure la plus récente
+    // > 6 h) ne compte pas comme gagnante : on essaie l'autre. Si les deux sont
+    // figées, on garde la moins vieille — même comportement qu'avant (fetchDebit
+    // bascule alors station par station sur le secours CEHQ, et à défaut affiche
+    // la valeur MSP avec son heure ancienne plutôt qu'un N/D).
     try {
-      let wfsData = null, derniereErreur = null;
+      let wfsData = null, derniereErreur = null, figee = null, ageFigee = Infinity;
       for (const porte of ordre) {
         try {
-          wfsData = await fetchPorteMSP(MSP_PORTES[porte]);
-          console.log(`[CurrentRun] MSP (porte ${porte}) : ${wfsData.features.length} stations`);
+          const d = await fetchPorteMSP(MSP_PORTES[porte]);
+          const age = ageMSP(d);
+          if (age > 6) {
+            console.warn(`[CurrentRun] MSP porte ${porte} figée : mesure la plus récente il y a ${age.toFixed(1)} h`);
+            if (age < ageFigee) { figee = d; ageFigee = age; }
+            continue;
+          }
+          wfsData = d;
+          console.log(`[CurrentRun] MSP (porte ${porte}) : ${d.features.length} stations`);
           if (porte !== premiere) { try { localStorage.setItem('msp_porte', porte); } catch(e) {} }
           break;
         } catch (err) {
@@ -1058,6 +1111,7 @@ async function fetchAllStations() {
           console.warn(`[CurrentRun] MSP porte ${porte} en échec : ${err.message}`);
         }
       }
+      if (!wfsData) wfsData = figee;
       if (!wfsData) throw derniereErreur || new Error('API MSP indisponible');
       wfsCache = wfsData;
       wfsCacheTime = Date.now();
@@ -1377,10 +1431,8 @@ async function fetchDebit(stationId) {
     // v1.64 : la porte B écrit « 2026/11/28 17:00:00 » (barres obliques, espace,
     // toujours en UTC). Safari ne lit pas ce format : on le ramène en ISO
     // « 2026-11-28T17:00:00 » avant tout. Sans effet sur les formats de la porte A.
-    const raw = String(p.dern_date_prise_valeur_utc).trim()
-      .replace(/^(\d{4})\/(\d{2})\/(\d{2})[ T]/, '$1-$2-$3T');
-    const hasTz = /Z$|[+-]\d{2}:?\d{2}$/.test(raw);
-    isoUtc = hasTz ? raw : raw + 'Z';
+    // v1.65 : logique déplacée dans normDateMSP, partagée avec le test de fraîcheur.
+    isoUtc = normDateMSP(p.dern_date_prise_valeur_utc);
     const utcDate = new Date(isoUtc);
     if (!isNaN(utcDate)) {
       // Re-générer un ISO canonique (avec Z final, sans millisecondes parasites)
@@ -2352,12 +2404,19 @@ async function fetchPatapedia() {
       (tr.match(/<t[dh][^>]*>[\s\S]*?<\/t[dh]>/gi) || []).map(nett)
     );
 
-    let date = '', pecheurs = null;
+    let date = '', pecheurs = null, annees = null;
     const secteurs = [];
     lignes.forEach(c => {
       if (!c.length) return;
       // Ligne d'en-tête : ["2026","18 août","TOTAL 2026","TOTAL 2025"]
-      if (/^\d{4}$/.test(c[0]) && c[1]) { date = c[1]; return; }
+      // v1.65 : on y lit aussi les ANNÉES des deux colonnes de totaux, pour que
+      // les étiquettes suivent la CGRMP (c[0] est toujours l'année en cours).
+      if (/^\d{4}$/.test(c[0]) && c[1]) {
+        date = c[1];
+        const cur = anneeDans(c[2]) || c[0];
+        annees = { cur, prev: anneeDans(c[3]) || String(+cur - 1) };
+        return;
+      }
       if (/P[EÊ]CHEURS/i.test(c[0])) {
         pecheurs = { auj: c[1] || '—', a2026: c[2] || '—', a2025: c[3] || '—' };
         return;
@@ -2394,7 +2453,7 @@ async function fetchPatapedia() {
       if (brut && brut.length <= 20) hauteur = brut;
     }
 
-    const data = { date, hauteur, pecheurs, secteurs };
+    const data = { date, hauteur, pecheurs, secteurs, annees };
 
     // v1.60 : normaliser la valeur affichée AVANT toute autre logique, et sans
     // dépendre de la date. Si on le faisait seulement dans le bloc d'historique
@@ -3343,6 +3402,20 @@ function renderCard(stationId) {
   if (pEl) {
     const p = st.pata;
     const g = (o, k) => (o && o[k] != null && o[k] !== '') ? o[k] : '—';
+    // v1.65 : étiquettes d'années lues dans l'en-tête CGRMP (data.annees). Avant
+    // réception, ou avec un cache écrit par une version antérieure (sans
+    // annees), on garde l'attente posée par buildCards.
+    // NB : les clés a2026 / a2025 et les classes .dv-pata-2026 / -2025 sont des
+    // noms INTERNES de colonnes (« total saison en cours » / « saison
+    // précédente »), conservés pour rester compatibles avec les caches existants.
+    // Ce qui s'affiche à l'écran vient de data.annees.
+    if (p?.annees) {
+      const lb = (sel, txt) => { const e = card.querySelector(sel); if (e) e.textContent = txt; };
+      lb('.lb-pata-tcur',  `Total ${p.annees.cur}`);
+      lb('.lb-pata-tprev', `Total ${p.annees.prev}`);
+      lb('.lb-pata-cur',   p.annees.cur);
+      lb('.lb-pata-prev',  p.annees.prev);
+    }
     card.querySelector('.dv-pata-auj').textContent   = g(p?.pecheurs, 'auj');
     card.querySelector('.dv-pata-2026').textContent  = g(p?.pecheurs, 'a2026');
     card.querySelector('.dv-pata-2025').textContent  = g(p?.pecheurs, 'a2025');
@@ -3407,7 +3480,7 @@ function renderCard(stationId) {
 
   // Montaisons
   // Tant que rien n'est rentré (0/0/0 ou pas de réponse), on garde le label
-  // "Saison 2026 — en attente". Dès qu'au moins 1 saumon est compté (total > 0),
+  // "Saison AAAA — en attente". Dès qu'au moins 1 saumon est compté (total > 0),
   // on remplace par la date de la mise à jour du site source.
   const montGrands = card.querySelector('.dv-mont-grands');
   if (montGrands) {
@@ -3417,9 +3490,16 @@ function renderCard(stationId) {
     card.querySelector('.dv-mont-grands').textContent  = m ? m.grands  : '0';
     card.querySelector('.dv-mont-grilses').textContent = m ? m.grilses : '0';
     card.querySelector('.dv-mont-total').textContent   = m ? m.total   : '0';
+    // v1.65 : année de la saison. Avec des chiffres : celle de la date publiée
+    // par la ZEC, sinon l'attente anneeSaison(). Sans chiffres (« en attente ») :
+    // l'année civile, c'est-à-dire la saison qui s'en vient ou qui a commencé.
+    // Le titre et la mention utilisent la MÊME année, jamais deux différentes.
+    const annee = hasData ? (anneeDans(m.date) || anneeSaison()) : new Date().getFullYear();
+    const montTitre = card.querySelector('.dv-mont-titre');
+    if (montTitre) montTitre.textContent = `Montaisons saison ${annee}`;
     card.querySelector('.dv-mont-date').textContent    = hasData
       ? (m.date ? `En date du ${m.date}` : 'Cumulatif saison')
-      : 'Saison 2026 — en attente';
+      : `Saison ${annee} — en attente`;
   }
 
   // Pêcheurs
@@ -3843,12 +3923,12 @@ function buildCards() {
             </div>
             <div class="d-divider-v"></div>
             <div class="d-col">
-              <div class="d-sublabel">Total 2026</div>
+              <div class="d-sublabel lb-pata-tcur">Total ${anneeSaison()}</div>
               <div class="dv-pata-2026 d-value-accent" style="font-size:1.4rem;margin-top:3px">—</div>
             </div>
             <div class="d-divider-v"></div>
             <div class="d-col">
-              <div class="d-sublabel">Total 2025</div>
+              <div class="d-sublabel lb-pata-tprev">Total ${anneeSaison() - 1}</div>
               <div class="dv-pata-2025 d-value" style="font-size:1.4rem;margin-top:3px;color:var(--muted)">—</div>
             </div>
           </div>
@@ -3862,8 +3942,8 @@ function buildCards() {
                       border-bottom:1px solid rgba(201,168,76,0.25)">
             <span style="width:60px;flex-shrink:0"></span>
             <span class="d-sublabel" style="flex:1;text-align:center">Auj.</span>
-            <span class="d-sublabel" style="width:52px;text-align:right">2026</span>
-            <span class="d-sublabel" style="width:46px;text-align:right">2025</span>
+            <span class="d-sublabel lb-pata-cur" style="width:52px;text-align:right">${anneeSaison()}</span>
+            <span class="d-sublabel lb-pata-prev" style="width:46px;text-align:right">${anneeSaison() - 1}</span>
           </div>
           <div class="dv-pata-secteurs" style="margin-top:2px"></div>
         </div>` : ''}
@@ -3899,7 +3979,7 @@ function buildCards() {
         <div class="detail-item dv-montaisons" style="margin-top:6px">
           <div class="d-section-head">
             <div class="d-icon">🐟</div>
-            <div class="d-section-title">Montaisons saison 2026</div>
+            <div class="d-section-title dv-mont-titre">Montaisons saison ${anneeSaison()}</div>
           </div>
           <div class="d-row">
             <div class="d-col">
