@@ -3,94 +3,119 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Test Vigilance 4</title>
+<title>Test Sparkline 1</title>
 <style>
 body{background:#142230;color:#f0ede4;font-family:monospace;padding:14px;font-size:12px}
 h1{font-size:14px;color:#c9a84c}
-pre{white-space:pre-wrap;word-break:break-all;font-size:11px;
-    background:#1b2d3e;padding:9px;border-radius:6px}
+pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#1b2d3e;padding:9px;border-radius:6px}
 </style>
 </head>
 <body>
-<h1>Test Vigilance 4 - les debits de la porte B</h1>
+<h1>Test Sparkline 1 - lecteur CEHQ sur donnees reelles</h1>
 <pre id="out">Demarrage...</pre>
-
 <script>
 var out = document.getElementById("out");
 var T0 = Date.now();
 function log(s){ out.textContent += "\n" + s; }
 window.onerror = function(m, f, l){ log("ERREUR ligne " + l + " : " + m); };
 
-var URL_B = "https://geoegl.msp.gouv.qc.ca/apis/wss/vigilance.fcgi?service=wms&version=1.3.0" +
-  "&request=getfeatureinfo&layers=stations_igo2_public&query_layers=stations_igo2_public" +
-  "&styles=&crs=EPSG:4326&bbox=44.5,-80,63,-57&width=3&height=3&i=1&j=1" +
-  "&feature_count=3000&info_format=geojson";
+var STATIONS = [["010802","Bonaventure"],["011003","Cascapedia"],["020602","Dartmouth"],["011509","Matapedia"],
+  ["011204","Nouvelle"],["010902","Petite Cascapedia"],["021407","Sainte-Anne"],["020404","York"],["021601","Matane"],
+  ["022003","Rimouski"],["060704","A Mars"],["070204","Escoumins"],["060102","Petit Saguenay"],["062803","Sainte-Marguerite"]];
+var PORTE_B = "https://geoegl.msp.gouv.qc.ca/apis/wss/vigilance.fcgi?service=wms&version=1.3.0&request=getfeatureinfo" +
+  "&layers=stations_igo2_public&query_layers=stations_igo2_public&styles=&crs=EPSG:4326&bbox=44.5,-80,63,-57" +
+  "&width=3&height=3&i=1&j=1&feature_count=3000&info_format=geojson";
+var WORKER = "https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=";
 
-var MES = [
-  ["010802","Bonaventure"], ["011003","Cascapedia"], ["020602","Dartmouth"],
-  ["011509","Matapedia"], ["011204","Nouvelle"], ["010902","Petite Cascapedia"],
-  ["021407","Sainte-Anne"], ["020404","York"], ["021601","Matane"],
-  ["022003","Rimouski"], ["060704","A Mars"], ["070204","Escoumins"],
-  ["060102","Petit Saguenay"], ["062803","Sainte-Marguerite"]
-];
-
-function ageH(raw){
-  if (!raw) return null;
-  var s = String(raw).trim();
-  if (!/Z$|[+-]\d{2}:?\d{2}$/.test(s)) s = s + "Z";
-  var d = new Date(s);
-  if (isNaN(d)) return null;
-  return (Date.now() - d.getTime()) / 3600000;
+function obtenir(url, ms){
+  return new Promise(function(done){
+    var c = new AbortController(); var tm = setTimeout(function(){ c.abort(); }, ms);
+    fetch(url, { cache: "no-store", signal: c.signal }).then(function(r){
+      return r.text().then(function(t){ clearTimeout(tm); done({ ok: r.ok, status: r.status, t: t }); });
+    }).catch(function(e){ clearTimeout(tm); done({ ok: false, status: 0, t: "", err: e.name }); });
+  });
 }
-
-var ctrl = new AbortController();
-var tm = setTimeout(function(){ ctrl.abort(); }, 15000);
-var t0 = Date.now();
-fetch(URL_B, { cache: "no-store", signal: ctrl.signal })
-.then(function(r){
-  log("HTTP " + r.status + " | " + (r.headers.get("content-type") || "?"));
-  return r.json();
-})
-.then(function(j){
-  clearTimeout(tm);
-  log("reponse lue en " + ((Date.now() - t0) / 1000).toFixed(1) + " s");
-  var f = j.features || [];
-  log("stations dans la reponse : " + f.length);
-  if (!f.length) { log("AUCUNE station"); return; }
-
-  log("");
-  log("=== Champs disponibles (1re station) ===");
-  log(Object.keys(f[0].properties).join(", "));
-
-  var idx = {}, i, fraiches = 0;
-  for (i = 0; i < f.length; i++) {
-    var p = f[i].properties;
-    if (p && p.station) idx[String(p.station).trim()] = p;
-    var a = p ? ageH(p.dern_date_prise_valeur_utc) : null;
-    if (a !== null && a <= 6) fraiches++;
+function heureLocale(ms){
+  var p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(ms));
+  var g = function(k){ for (var i = 0; i < p.length; i++) if (p[i].type === k) return p[i].value; return ""; };
+  return g("day") + "/" + g("month") + " " + g("hour") + ":" + g("minute");
+}
+// ---- MEME LECTEUR QUE L APP (hydrateHistoryIfNeeded, v1.69) ----
+function lireTableau(html){
+  var clean = html.replace(/&nbsp;/gi, " ").replace(/&#160;/g, " ").replace(/&#xa0;/gi, " ").replace(/<[^>]*>/g, " ");
+  var re = /(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}):\d{2}/g, m, mt = [];
+  while ((m = re.exec(clean)) !== null) mt.push({ d: m[1], h: m[2], s: m.index, e: m.index + m[0].length });
+  var lignes = [];
+  for (var i = 0; i < mt.length; i++) {
+    var fin = (i + 1 < mt.length) ? mt[i + 1].s : clean.length;
+    var seg = clean.substring(mt[i].e, fin);
+    var sq = seg.match(/^[\s\d.,*]*/); sq = sq ? sq[0] : "";
+    var nums = [], r2 = /(\d+(?:[,.]\d+)?)/g, x;
+    while ((x = r2.exec(sq)) !== null) nums.push(parseFloat(x[1].replace(",", ".")));
+    var deb = nums.length ? nums[nums.length - 1] : NaN;
+    if (isNaN(deb) || deb < 0 || deb > 10000) continue;
+    var a = mt[i].d.split("-"), b = mt[i].h.split(":");
+    var utc = Date.UTC(+a[0], +a[1] - 1, +a[2], +b[0] + 5, +b[1], 0);
+    lignes.push({ t: utc, v: deb, n: nums.length, etoile: sq.indexOf("*") >= 0 });
   }
-  log("");
-  log("Quebec au complet : " + fraiches + " stations sur " + f.length + " ont une mesure de moins de 6 h");
+  return lignes;
+}
+function mediane(a){ var s = a.slice().sort(function(x, y){ return x - y; }); return s.length ? s[Math.floor(s.length / 2)] : null; }
 
-  log("");
-  log("=== Tes 14 rivieres ===");
-  var ok = 0;
-  for (i = 0; i < MES.length; i++) {
-    var q = idx[MES[i][0]];
-    if (!q) { log(MES[i][0] + " " + MES[i][1] + " : ABSENTE"); continue; }
-    var deb = parseFloat(q.dern_valeur_deb);
-    var h = ageH(q.dern_date_prise_valeur_utc);
-    var etat = (h === null) ? "date ?" : (h <= 6 ? "FRAICHE" : "vieille");
-    if (!isNaN(deb) && h !== null && h <= 6) ok++;
-    log(MES[i][0] + " " + MES[i][1] + " : " + (isNaN(deb) ? "debit ?" : deb + " m3/s") +
-        " | " + q.dern_date_prise_valeur_utc +
-        " | " + (h === null ? "?" : h.toFixed(1) + " h") + " | " + etat);
+var msp = {}, bilan = { ok: 0, ecart: 0, vide: 0, echec: 0 };
+log("=== 1. Vigilance (porte B) ===");
+obtenir(PORTE_B, 15000).then(function(r){
+  if (!r.ok) { log("ECHEC Vigilance HTTP " + r.status + " " + (r.err || "")); return; }
+  try {
+    var j = JSON.parse(r.t);
+    j.features.forEach(function(f){ var p = f.properties; if (p && p.station) msp[String(p.station).trim()] = p; });
+    log(j.features.length + " stations recues");
+  } catch (e) { log("Reponse Vigilance illisible"); }
+}).then(function(){
+  log(""); log("=== 2. Tableau CEHQ de chaque station, lu par le lecteur de l app ===");
+  var k = 0;
+  function suivante(){
+    if (k >= STATIONS.length) return Promise.resolve();
+    var id = STATIONS[k][0], nom = STATIONS[k][1]; k++;
+    var cehq = "https://www.cehq.gouv.qc.ca/suivihydro/tableau.asp?NoStation=" + id + "%20%20%20%20";
+    return obtenir(WORKER + encodeURIComponent(cehq), 25000).then(function(r){
+      log(""); log("-- " + id + " " + nom + " --");
+      if (!r.ok) { bilan.echec++; log("  ECHEC tableau HTTP " + r.status + " " + (r.err || "")); return; }
+      var L = lireTableau(r.t);
+      if (!L.length) { bilan.vide++; log("  tableau recu (" + r.t.length + " car.) mais AUCUNE ligne lue"); return; }
+      L.sort(function(a, b){ return a.t - b.t; });
+      var fen = L.filter(function(e){ var h = (Date.now() - e.t) / 3600000; return h >= -2 && h <= 30; });
+      var ecarts = []; for (var i = 1; i < L.length; i++) ecarts.push((L[i].t - L[i - 1].t) / 60000);
+      var cols = {}; L.forEach(function(e){ cols[e.n] = (cols[e.n] || 0) + 1; });
+      var der = L[L.length - 1];
+      log("  lignes lues : " + L.length + " (dont " + fen.length + " dans les 30 h gardees par l app)");
+      log("  nombres par ligne : " + JSON.stringify(cols) + " | lignes avec asterisque : " + L.filter(function(e){ return e.etoile; }).length + " sur " + L.length);
+      log("  intervalle : median " + mediane(ecarts) + " min, max " + Math.max.apply(null, ecarts) + " min");
+      log("  derniere ligne CEHQ : " + heureLocale(der.t) + " -> " + der.v + " m3/s (il y a " + ((Date.now() - der.t) / 60000).toFixed(0) + " min)");
+      var p = msp[id];
+      if (p && p.dern_date_prise_valeur_utc && p.dern_valeur_deb != null) {
+        var s = String(p.dern_date_prise_valeur_utc).trim().replace(/^(\d{4})\/(\d{2})\/(\d{2})[ T]/, "$1-$2-$3T");
+        if (!/Z$|[+-]\d{2}:?\d{2}$/.test(s)) s += "Z";
+        var tm = new Date(s).getTime(), vm = parseFloat(p.dern_valeur_deb);
+        var pareil = null; for (var q = 0; q < L.length; q++) if (L[q].t === tm) pareil = L[q];
+        log("  Vigilance : " + heureLocale(tm) + " -> " + vm + " m3/s");
+        if (pareil && Math.abs(pareil.v - vm) < 0.011) { bilan.ok++; log("  CONCORDE : meme instant dans le tableau, meme valeur (" + pareil.v + ")"); }
+        else if (pareil) { bilan.ecart++; log("  ECART DE VALEUR au meme instant : CEHQ " + pareil.v + " / Vigilance " + vm); }
+        else { bilan.ecart++; log("  instant Vigilance absent du tableau (decalage " + ((tm - der.t) / 60000).toFixed(0) + " min avec la derniere ligne)"); }
+      } else { bilan.vide++; log("  Vigilance : aucune mesure pour cette station"); }
+      var v24 = fen.slice(-24).map(function(e){ return e.v; });
+      var dist = {}; v24.forEach(function(v){ dist[v] = 1; });
+      log("  24 barres : " + v24.join(" "));
+      log("  valeurs distinctes : " + Object.keys(dist).length);
+    }).then(suivante);
   }
-  log("");
-  log("RESULTAT : " + ok + " sur 14 utilisables (debit + mesure de moins de 6 h)");
-})
-.catch(function(e){ clearTimeout(tm); log("ECHEC " + e.name + " - " + e.message); })
-.then(function(){ log(""); log("TERMINE en " + ((Date.now() - T0) / 1000).toFixed(0) + " s"); });
+  return suivante();
+}).then(function(){
+  log(""); log("=== BILAN ===");
+  log("concordent : " + bilan.ok + " | ecarts : " + bilan.ecart + " | sans donnees : " + bilan.vide + " | echecs : " + bilan.echec);
+  log("TERMINE en " + ((Date.now() - T0) / 1000).toFixed(0) + " s");
+});
 </script>
 </body>
 </html>
