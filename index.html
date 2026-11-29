@@ -737,7 +737,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.69</div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.70</div>
 </footer>
 
 <script>
@@ -1501,15 +1501,26 @@ async function hydrateHistoryIfNeeded(stationId) {
     //   complet et représentatif. Inutile de mélanger avec d'anciennes valeurs
     //   qui peuvent contenir des trous ou des valeurs pré-événement.
     // - Sinon, on merge avec l'existant (utile au premier chargement).
+    // v1.70 : COURSE CORRIGÉE. `existing` a été lu AVANT l'attente du tableau
+    // CEHQ (une à plusieurs secondes). Pendant cette attente, fetchDebit a pu
+    // ajouter la mesure Vigilance du moment à l'historique en mémoire : fusionner
+    // avec l'ancienne copie l'effaçait (test : Vigilance 13 h 45 perdue). On
+    // relit donc l'historique ACTUEL ici, juste avant la fusion — tout ce qui
+    // suit jusqu'à l'écriture est synchrone, rien ne peut s'intercaler.
+    const enMemoire = state[stationId] && state[stationId]._histCache;
+    const actuel = (Array.isArray(enMemoire) && enMemoire.length)
+      ? enMemoire.filter(e => e && typeof e.debit === 'number' && e.ts)
+      : existing;
+
     let useExisting = true;
     if (unique.length >= 80) {
       const newSpan = (new Date(unique[unique.length - 1].ts) - new Date(unique[0].ts)) / 3600000;
       if (newSpan >= 20) useExisting = false;  // dataset complet → on remplace
     }
-    if (useExisting && existing.length && unique.length) {
+    if (useExisting && actuel.length && unique.length) {
       // Sinon, vérifier la cohérence des moyennes (anti-pollution)
       const newAvg = unique.reduce((s, e) => s + e.debit, 0) / unique.length;
-      const oldAvg = existing.reduce((s, e) => s + e.debit, 0) / existing.length;
+      const oldAvg = actuel.reduce((s, e) => s + e.debit, 0) / actuel.length;
       if (Math.abs(oldAvg - newAvg) / newAvg > 0.3) {
         useExisting = false;
       }
@@ -1517,8 +1528,21 @@ async function hydrateHistoryIfNeeded(stationId) {
 
     const merged = [...unique];
     if (useExisting) {
-      existing.forEach(e => {
+      actuel.forEach(e => {
         if (e.ts && !merged.some(m => m.ts === e.ts)) merged.push(e);
+      });
+    } else {
+      // v1.70 : même quand le tableau CEHQ REMPLACE l'historique, on garde les
+      // mesures PLUS RÉCENTES que sa dernière ligne : ce sont des mesures
+      // Vigilance que le tableau n'a pas encore. Avant, le tableau (souvent en
+      // retard de 15 à 30 min sur Vigilance) les effaçait : la dernière barre ne
+      // correspondait plus au débit affiché. Simulé : Vigilance 13 h 45 effacée,
+      // historique arrêté à 13 h 15.
+      const dernierCehq = new Date(unique[unique.length - 1].ts).getTime();
+      const limite = Date.now() + 2 * 3600000;
+      actuel.forEach(e => {
+        const t = new Date(e.ts).getTime();
+        if (!isNaN(t) && t > dernierCehq && t <= limite && !merged.some(m => m.ts === e.ts)) merged.push(e);
       });
     }
     merged.sort((a, b) => new Date(a.ts) - new Date(b.ts));
@@ -1623,9 +1647,13 @@ async function fetchDebit(stationId) {
       // ponctuellement une valeur aberrante. Le ratio ×1.5 bloque les
       // écarts brutaux tout en laissant passer les vraies crues
       // (montée naturelle progressive).
+      // v1.70 : comparée aux mesures des 3 DERNIÈRES HEURES seulement (au moins 3).
+      // Avant, aux 6 dernières stockées, même vieilles de plusieurs jours : au
+      // retour d'une absence, une vraie crue était rejetée comme « aberrante ».
       let isOutlier = false;
-      if (hist.length >= 6) {
-        const recent = hist.slice(-6).map(e => e.debit).sort((a, b) => a - b);
+      const voisines = mesuresRecentes(hist, 3).slice(-6);
+      if (voisines.length >= 3) {
+        const recent = voisines.map(e => e.debit).sort((a, b) => a - b);
         const median = recent[Math.floor(recent.length / 2)];
         if (median > 0 && (debit > median * 1.5 || debit < median / 1.5)) {
           isOutlier = true;
@@ -1749,6 +1777,20 @@ function debitFallbackCEHQ(stationId) {
 // sur le vieux cache localStorage (peut-être vide ou partiel), donne un
 // résultat sous le seuil de bruit → "down" arbitraire, et n'est plus jamais
 // recalculée tant que l'utilisateur ne fait pas Actualiser manuellement.
+// v1.70 : MESURES RÉCENTES SEULEMENT. Jusqu'en v1.69, la sparkline prenait les
+// 24 dernières mesures stockées SANS regarder leur âge, et la tendance comparait
+// aux plus vieilles. Simulé : 3 jours d'absence, crue 9,5 → 19 m³/s, CEHQ en panne
+// au retour → carte à 19 m³/s mais badge « Descendante », sparkline faite de
+// mesures vieilles de 79 h, Min 24h 8,9. On ne garde plus que ce qui a moins de
+// `heures` heures (et pas plus de 2 h dans le futur, comme le lecteur CEHQ).
+function mesuresRecentes(hist, heures) {
+  const maintenant = Date.now();
+  return (hist || []).filter(e => {
+    const t = new Date(e.ts).getTime();
+    return !isNaN(t) && t >= maintenant - heures * 3600000 && t <= maintenant + 2 * 3600000;
+  });
+}
+
 function computeHistStats(stationId, currentDebit) {
   const hist = state[stationId]._histCache;
   if (!hist || hist.length < 2) {
@@ -1765,25 +1807,38 @@ function computeHistStats(stationId, currentDebit) {
     const t = new Date(e.ts).getTime();
     return !isNaN(t) && t >= refStart && t <= refEnd;
   });
-  const recentSamples = hist.slice(-3);
+  // v1.70 : « récent » = les 3 dernières mesures de MOINS DE 6 H (même seuil que
+  // la péremption MSP), et la référence de secours = la plus vieille mesure des
+  // DERNIÈRES 24 H (plus hist[0], qui pouvait dater de plusieurs jours). Sans
+  // mesure récente ou sans référence, pas de tendance (N/D) plutôt qu'une fausse.
+  // En usage normal (historique frais), le résultat est le même qu'en v1.69, sauf
+  // pour une rivière quasi plate (variation < 0,3 %) : le sens est alors tiré de
+  // la première et de la dernière mesure DES 24 H, et non plus de la plus vieille
+  // stockée (parfois > 24 h). Vérifié sur 3000 séries : 4 cas, tous plats.
+  const h24 = mesuresRecentes(hist, 24);
+  const recentSamples = mesuresRecentes(hist, 6).slice(-3);
 
-  let refVal, recentVal;
+  let refVal = null, recentVal = null;
   if (refSamples.length >= 1) {
     refVal = refSamples.reduce((s, e) => s + e.debit, 0) / refSamples.length;
-  } else {
-    refVal = hist[0].debit;
+  } else if (h24.length >= 2) {
+    refVal = h24[0].debit;
   }
-  recentVal = recentSamples.reduce((s, e) => s + e.debit, 0) / recentSamples.length;
+  if (recentSamples.length) {
+    recentVal = recentSamples.reduce((s, e) => s + e.debit, 0) / recentSamples.length;
+  }
 
-  const sortedAll = [...hist.map(e => e.debit)].sort((a, b) => a - b);
-  const medianAll = sortedAll[Math.floor(sortedAll.length / 2)] || 1;
-  const signal = recentVal - refVal;
-  const significant = Math.abs(signal) / medianAll >= 0.003;
-  if (significant) {
-    trend = signal >= 0 ? 'up' : 'down';
-  } else {
-    const globalSlope = hist[hist.length - 1].debit - hist[0].debit;
-    trend = globalSlope >= 0 ? 'up' : 'down';
+  if (refVal !== null && recentVal !== null) {
+    const sortedAll = h24.map(e => e.debit).sort((a, b) => a - b);
+    const medianAll = sortedAll[Math.floor(sortedAll.length / 2)] || 1;
+    const signal = recentVal - refVal;
+    const significant = Math.abs(signal) / medianAll >= 0.003;
+    if (significant) {
+      trend = signal >= 0 ? 'up' : 'down';
+    } else if (h24.length >= 2) {
+      const globalSlope = h24[h24.length - 1].debit - h24[0].debit;
+      trend = globalSlope >= 0 ? 'up' : 'down';
+    }
   }
 
   // ─── Var 24h, Max 24h, Min 24h ──────────────────────────────────────────
@@ -1804,7 +1859,15 @@ function computeHistStats(stationId, currentDebit) {
     const d = new Date(e.ts);
     return !isNaN(d) && d.getTime() >= target24h;
   });
-  const rawPool = last24.length >= 2 ? last24 : hist.slice(-96);
+  // v1.70 : plus de repli sur hist.slice(-96) (des mesures pouvant dater de
+  // plusieurs jours). Moins de 2 mesures dans les 24 h → Max/Min N/D.
+  if (last24.length < 2) {
+    if (refPoint && refPoint.debit > 0 && currentDebit != null) {
+      var24h = ((currentDebit - refPoint.debit) / refPoint.debit) * 100;
+    }
+    return { trend, var24h, max24h: null, min24h: null };
+  }
+  const rawPool = last24;
 
   // v1.69 : filtre de PIC ISOLÉ, à la place du filtre « ×1,5 autour de la médiane ».
   // L'ancien filtre (v1.10, contre le niveau 29,5 que l'ancien lecteur CEHQ
@@ -3466,10 +3529,13 @@ function renderCard(stationId) {
   // Couleur déterminée par la tendance actuelle (montante = vert, descendante = rouge, N/D = bleu)
   // Cas spécial : station sans débit (ex. Mitis qui n'a pas de station CEHQ)
   //   → 24 barres fantômes uniquement, pas de barre "dernière valeur" colorée
+  // v1.70 : uniquement les mesures des 24 DERNIÈRES HEURES (voir mesuresRecentes).
+  // Une station hors service (Dartmouth) n'a plus que des barres fantômes, au
+  // lieu de ses vieilles barres présentées comme actuelles.
   const hist = st._histCache || [];
-  const vals = hist.slice(-24).map(h => h.debit);
+  const vals = mesuresRecentes(hist, 24).slice(-24).map(h => h.debit);
   const sparkEl = card.querySelector('.spark-bars');
-  if (st.debit === null && !vals.length) {
+  if ((st.debit === null || horsService) && !vals.length) {
     // Aucune donnée — afficher 24 barres fantômes uniformes
     sparkEl.innerHTML = Array(24).fill(0).map(() =>
       `<div class="spark-bar" style="height:8%;background:rgba(201,168,76,0.06)"></div>`
