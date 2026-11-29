@@ -737,7 +737,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.70</div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.71</div>
 </footer>
 
 <script>
@@ -1700,7 +1700,12 @@ async function fetchDebit(stationId) {
   if (isoUtc) {
     if (mspAgeH > 6) {
       const fb = debitFallbackCEHQ(stationId);
-      if (fb) return fb;
+      // v1.71 : le secours ne sert que s'il est PLUS RÉCENT que la mesure
+      // Vigilance. Avant, il passait toujours devant : Vigilance figée depuis
+      // 8 h (14,2 m³/s) + CEHQ en panne → la carte affichait la dernière mesure
+      // CEHQ, vieille de 3 jours (9,5), en « Hors service ».
+      const fbT = fb && fb._iso ? new Date(fb._iso).getTime() : NaN;
+      if (fb && !isNaN(fbT) && fbT > new Date(isoUtc).getTime()) return fb;
       // Pas de secours CEHQ disponible : on retourne quand même la valeur
       // MSP périmée plutôt que de planter — mieux qu'un N/D total, et
       // l'utilisateur voit l'heure de mesure ancienne dans "Mesure : ...".
@@ -2018,13 +2023,18 @@ async function fetchWeatherDirect(s) {
 // ─── Marées IWLS — UUID résolu une seule fois, mis en cache permanent ─────────
 const iwlsUuidCache = {};
 
+// v1.71 : retourne l'identifiant, ou null si IWLS répond qu'il n'existe AUCUNE
+// station pour ce code. Une ERREUR (réseau coupé, délai, réponse HTTP en
+// erreur) n'est plus confondue avec « pas de station » : elle remonte à
+// fetchTides, qui affiche « Erreur réseau » et laisse le validateur réessayer.
+// Avant, la carte affichait « N/D » (« pas de marées ici ») sans jamais relancer.
 async function resolveIwlsUuid(code) {
   if (iwlsUuidCache[code]) return iwlsUuidCache[code];
   // v1.69 : lecture protégée — stockage bloqué = on résout l'identifiant en ligne.
   let stored = null;
   try { stored = localStorage.getItem(`iwls_uuid_${code}`); } catch (e) {}
   if (stored) { iwlsUuidCache[code] = stored; return stored; }
-  try {
+  {
     // v1.61 : garde de temps. Le timer reste actif jusqu'a la fin de la lecture
     // du corps (res.json), pas seulement jusqu'aux en-tetes : un serveur qui
     // repond puis cesse d'envoyer pendrait sinon indefiniment.
@@ -2033,7 +2043,7 @@ async function resolveIwlsUuid(code) {
     let data;
     try {
       const res = await fetch(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations?code=${code}`, { cache: 'no-store', signal: ctrl.signal });
-      if (!res.ok) return null;
+      if (!res.ok) throw new Error('IWLS ' + res.status);
       data = await res.json();
     } finally {
       clearTimeout(tmout);
@@ -2043,7 +2053,7 @@ async function resolveIwlsUuid(code) {
       safeSetItem(`iwls_uuid_${code}`, data[0].id);
       return data[0].id;
     }
-  } catch(e) {}
+  }
   return null;
 }
 
@@ -2053,7 +2063,11 @@ async function fetchTides(s) {
   // - { today, tomorrow }  → données valides (peuvent être tableaux vides si journée sans marée)
   // - { unavailable: true } → station sans marées (pas de uuid ou data vide)
   // - { error: true }       → erreur réseau / timeout (on pourra retenter au prochain refresh)
-  const uuid = s.iwls || (s.iwlsCode ? await resolveIwlsUuid(s.iwlsCode) : null);
+  let uuid = s.iwls || null;
+  if (!uuid && s.iwlsCode) {
+    try { uuid = await resolveIwlsUuid(s.iwlsCode); }
+    catch (e) { return { error: true }; }   // v1.71 : réseau coupé ≠ pas de station
+  }
   if (!uuid) return { unavailable: true };
 
   // Cache valide pour la journée courante seulement (pas effacé au démarrage)
@@ -3386,7 +3400,8 @@ function buildPrevisionMini(currentDebit, trend, prevision) {
 // - Une vraie montée graduelle est rendue comme une vraie montée graduelle,
 //   pas comme une ligne plate + spike final
 //
-// Bloque toujours les outliers AVANT l'insertion via fetchDebit (médiane 2x).
+// Les mesures aberrantes sont écartées AVANT l'insertion par fetchDebit
+// (écart de plus de 50 % avec la médiane des 3 dernières heures, v1.70).
 function buildSpark(history, trend) {
   if (!history?.length) return '';
   const TARGET = 24;
@@ -3697,7 +3712,9 @@ function renderCard(stationId) {
           </div>`
         ).join('');
       } else {
-        secEl.innerHTML = '<div style="font-size:0.7rem;color:var(--muted)">···</div>';
+        // v1.71 : « — » une fois la CGRMP interrogée sans résultat (comme la jauge
+        // en v1.68) ; « ··· » seulement pendant le chargement.
+        secEl.innerHTML = `<div style="font-size:0.7rem;color:var(--muted)">${st.pataFini ? '—' : '···'}</div>`;
       }
     }
   }
@@ -3727,12 +3744,24 @@ function renderCard(stationId) {
       if (st.tempTs) {
         const d = new Date(st.tempTs);
         if (!isNaN(d)) {
-          const parts = new Intl.DateTimeFormat('en-CA', {
-            timeZone: 'America/Toronto',
-            hour: '2-digit', minute: '2-digit', hour12: false
-          }).formatToParts(d);
+          // v1.71 : la DATE s'ajoute quand la mesure n'est pas du jour. Avant,
+          // seule l'heure s'affichait alors que l'app accepte toute mesure des
+          // dernières 24 h : une sonde arrêtée la veille à 11 h montrait
+          // « GINU · 11:00 » le lendemain matin, lue comme une mesure du jour.
+          // Les deux dates sont calculées à l'heure de Toronto.
+          const fmt = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'America/Toronto', year: 'numeric', month: '2-digit',
+            day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+          });
+          const parts = fmt.formatToParts(d);
           const g = t => (parts.find(p => p.type === t) || {}).value || '';
-          tDateEl.textContent = `GINU · ${g('hour')}:${g('minute')}`;
+          const auj = fmt.formatToParts(new Date());
+          const ga = t => (auj.find(p => p.type === t) || {}).value || '';
+          const memeJour = g('year') === ga('year') && g('month') === ga('month') && g('day') === ga('day');
+          const h = g('hour') === '24' ? '00' : g('hour');
+          tDateEl.textContent = memeJour
+            ? `GINU · ${h}:${g('minute')}`
+            : `GINU · ${parseInt(g('day'), 10)} ${MOIS[parseInt(g('month'), 10) - 1]} ${h}:${g('minute')}`;
         } else tDateEl.textContent = 'GINU';
       } else tDateEl.textContent = '';
     }
