@@ -737,7 +737,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.71</div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.72</div>
 </footer>
 
 <script>
@@ -753,12 +753,51 @@ if (authOk) {
 // montaisons, prev) étaient bloqués sur la date d'hier jusqu'à reload.
 // Avec un getter, dès que minuit passe, toutes les lectures pointent
 // automatiquement sur la nouvelle date.
+// v1.72 : L'HEURE DU QUÉBEC PARTOUT, PEU IMPORTE L'HEURE DU TÉLÉPHONE.
+// Près de Campbellton (Restigouche, Patapédia, bas de la Matapédia), un téléphone
+// peut capter une antenne du Nouveau-Brunswick et passer seul à l'heure de
+// l'Atlantique (+1 h). Jusqu'en v1.71, l'app lisait l'heure DU TÉLÉPHONE pour
+// « aujourd'hui » et « maintenant », mais affichait les heures de mesure, de
+// marée et de lever en heure du Québec. Simulé à 0 h 30 heure de Moncton : les
+// marées du lendemain rangées sous « Aujourd'hui », la ligne MAJ une heure plus
+// tard que tout le reste. Toutes les dates et heures passent maintenant par ces
+// aides, calculées à l'heure de Toronto (HNE l'hiver, HAE l'été, sans décalage
+// écrit en dur).
+const FMT_QC = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+});
+const pad2 = n => String(n).padStart(2, '0');
+// Année, mois (1-12), jour, heure (0-23), minute d'un instant, à l'heure du Québec.
+function partiesQc(t) {
+  const q = {};
+  FMT_QC.formatToParts(new Date(t)).forEach(x => { if (x.type !== 'literal') q[x.type] = parseInt(x.value, 10); });
+  return { a: q.year, m: q.month, j: q.day, h: q.hour === 24 ? 0 : q.hour, mi: q.minute };
+}
+// « AAAA-MM-JJ » à l'heure du Québec.
+function dateQc(t) { const q = partiesQc(t); return `${q.a}-${pad2(q.m)}-${pad2(q.j)}`; }
+// Ajoute n jours à une date « AAAA-MM-JJ » (calendrier pur, sans fuseau).
+function decalerJourQc(ymd, n) {
+  const [a, m, j] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, j + n)).toISOString().slice(0, 10);
+}
+// Instant (ms UTC) correspondant à une heure de MONTRE au Québec, ex. minuit
+// le 29 nov. Corrige l'écart HNE/HAE en relisant le résultat (2 passes au plus).
+function msQc(ymd, h = 0, mi = 0) {
+  const [a, m, j] = ymd.split('-').map(Number);
+  const voulu = Date.UTC(a, m - 1, j, h, mi);
+  let t = voulu + 5 * 3600000;
+  for (let k = 0; k < 3; k++) {
+    const q = partiesQc(t);
+    const vu = Date.UTC(q.a, q.m - 1, q.j, q.h, q.mi);
+    if (vu === voulu) break;
+    t += voulu - vu;
+  }
+  return t;
+}
+
 function _computeTodayStr() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return dateQc(Date.now());   // v1.72 : date du Québec, pas celle du téléphone
 }
 Object.defineProperty(globalThis, 'todayStr', { get: _computeTodayStr });
 
@@ -777,7 +816,9 @@ const MOIS = ['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','
 const HORS_SERVICE_H = 24;
 function jourCourtFr(iso) {
   const d = new Date(iso);
-  return isNaN(d) ? '—' : `${d.getDate()} ${MOIS[d.getMonth()]}`;
+  if (isNaN(d)) return '—';
+  const q = partiesQc(d);                       // v1.72 : jour du Québec
+  return `${q.j} ${MOIS[q.m - 1]}`;
 }
 
 // v1.65 : plus aucune année écrite en dur dans les étiquettes. Jusqu'en v1.64,
@@ -789,7 +830,8 @@ function jourCourtFr(iso) {
 // encore la saison précédente.
 function anneeSaison() {
   const d = new Date();
-  return d.getMonth() >= 5 ? d.getFullYear() : d.getFullYear() - 1;
+  const q = partiesQc(d);                       // v1.72 : calendrier du Québec
+  return q.m >= 6 ? q.a : q.a - 1;
 }
 // Année à 4 chiffres trouvée dans un texte (« 11 juin 2027 », « 2027-06-11 »), ou null.
 function anneeDans(txt) {
@@ -827,15 +869,19 @@ const MOON = {
 
 // ─── Lune ─────────────────────────────────────────────────────────────────────
 function nextMoon(type) {
-  const today = new Date(); today.setHours(0, 0, 0, 0);
+  // v1.72 : on compare des DATES DU QUÉBEC (chaînes AAAA-MM-JJ), en jours entiers
+  // de calendrier : ni l'heure du téléphone ni le passage à l'heure avancée
+  // (jour de 23 ou 25 h) ne peuvent décaler le compte.
+  const auj = todayStr;
+  const jourNo = ymd => { const [a, m, j] = ymd.split('-').map(Number); return Date.UTC(a, m - 1, j) / 86400000; };
   for (const s of MOON[type]) {
     // v1.63 : minuit contre minuit. Avant, on comparait midi de la phase a minuit
     // d'aujourd'hui : l'ecart valait toujours un demi-jour de trop, Math.round le
     // portait a +1, et le cas diff === 0 (« auj. ») ne pouvait jamais arriver.
-    const d = new Date(s + 'T00:00:00');
-    if (d >= today) {
-      const diff = Math.round((d - today) / 86400000);
-      return { label: `${d.getDate()} ${MOIS[d.getMonth()]}`, diff };
+    if (s >= auj) {
+      const diff = Math.round(jourNo(s) - jourNo(auj));
+      const [, m, j] = s.split('-').map(Number);
+      return { label: `${j} ${MOIS[m - 1]}`, diff };
     }
   }
   // v1.68 : diff null (et non 0) après la dernière date du tableau, sinon
@@ -2085,12 +2131,12 @@ async function fetchTides(s) {
       retirerStockage(key);
     }
 
-    // Fenêtre : minuit aujourd'hui Toronto → minuit après-demain Toronto
-    // On construit ces dates en heure locale (l'iPhone est sur America/Toronto)
-    // pour que ça marche autant en HAE qu'en HNE.
-    const [fyStr, fmStr, fdStr] = todayStr.split('-');
-    const fromDate = new Date(parseInt(fyStr, 10), parseInt(fmStr, 10) - 1, parseInt(fdStr, 10), 0, 0, 0);
-    const toDate   = new Date(parseInt(fyStr, 10), parseInt(fmStr, 10) - 1, parseInt(fdStr, 10) + 2, 0, 0, 0);
+    // Fenêtre : minuit aujourd'hui → minuit après-demain, AU QUÉBEC.
+    // v1.72 : msQc donne l'instant exact de minuit à Toronto (HAE ou HNE), peu
+    // importe l'heure du téléphone. Avant, les dates étaient construites à
+    // l'heure du téléphone, en supposant qu'il soit à l'heure de Toronto.
+    const fromDate = new Date(msQc(todayStr));
+    const toDate   = new Date(msQc(decalerJourQc(todayStr, 2)));
     const from = fromDate.toISOString().substring(0, 19) + 'Z';
     const to   = toDate.toISOString().substring(0, 19) + 'Z';
 
@@ -2113,18 +2159,8 @@ async function fetchTides(s) {
     const values = data.map(t => t.value);
     const avg = values.reduce((a, b) => a + b, 0) / values.length;
 
-    // Seuil = minuit HAE/HNE du lendemain en heure locale Toronto
-    // On construit cette date proprement en demandant à Intl de nous donner
-    // "où est minuit local Toronto" sur l'axe UTC absolu.
-    // Méthode : on parse "23 mai 2026 00:00" comme étant local, ce qui donne
-    // le bon timestamp UTC pour l'iPhone (qui est sur America/Toronto).
-    const [yStr, mStr, dStr] = todayStr.split('-');
-    const tomorrowThreshold = new Date(
-      parseInt(yStr, 10),
-      parseInt(mStr, 10) - 1,
-      parseInt(dStr, 10) + 1,
-      0, 0, 0
-    );
+    // Seuil = minuit de demain AU QUÉBEC (v1.72 : msQc, voir plus haut).
+    const tomorrowThreshold = new Date(msQc(decalerJourQc(todayStr, 1)));
 
     // Formatter qui convertit UTC → heure locale Toronto (HAE en été, HNE en hiver)
     // automatiquement, sans hard-coder le décalage en heures.
@@ -2440,9 +2476,9 @@ async function fetchPrevision(stationId) {
       // On affiche quand même les points partiels obtenus du fetch — voir plus bas.
       if (Array.isArray(parsed.points) && parsed.points.length === 4 && parsed._t) {
         const ageMs = Date.now() - parsed._t;
-        const cachedDate = new Date(parsed._t);
-        const cachedBefore8h = (cachedDate.getHours() < 8);
-        const nowHour = new Date().getHours();
+        // v1.72 : 8 h AU QUÉBEC, l'heure où le CEHQ publie.
+        const cachedBefore8h = (partiesQc(parsed._t).h < 8);
+        const nowHour = partiesQc(Date.now()).h;
         const crossed8h = cachedBefore8h && nowHour >= 8;
         // Cache valide si : <6h ET pas de passage par 8h depuis sa création
         if (ageMs < 6 * 3600 * 1000 && !crossed8h) {
@@ -2475,11 +2511,14 @@ async function fetchPrevision(stationId) {
 
     // Cibler 4 points : J+1, J+2, J+3, J+4 à midi local
     // Format datePrevision : "YYYY-MM-DD HH:MM:SS" en heure locale Toronto
-    const now = new Date();
+    // v1.72 : jours visés = J+1 à J+4 DU QUÉBEC. Jours visés et points CEHQ
+    // sont comparés en « heure de montre » (AAAA-MM-JJ HH:MM écrite comme si
+    // c'était de l'UTC) : les deux sont en heure du Québec, aucun fuseau à
+    // convertir, et l'heure du téléphone n'intervient plus.
     const targetDays = [];
     for (let d = 1; d <= 4; d++) {
-      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 12, 0, 0);
-      targetDays.push(target.getTime());
+      const [ta, tm, tj] = decalerJourQc(todayStr, d).split('-').map(Number);
+      targetDays.push(Date.UTC(ta, tm - 1, tj, 12, 0, 0));
     }
 
     // Convertir chaque point de prévision en timestamp et chercher celui le plus proche
@@ -2490,8 +2529,8 @@ async function fetchPrevision(stationId) {
       const [datePart, timePart] = p.datePrevision.split(' ');
       const [y, mo, d] = datePart.split('-').map(Number);
       const [h, mi] = timePart.split(':').map(Number);
-      // Date interprétée comme heure locale Toronto (puisque l'iPhone est sur ce fuseau)
-      const ts = new Date(y, mo - 1, d, h, mi, 0).getTime();
+      // Heure de montre du Québec, même convention que targetDays (v1.72)
+      const ts = Date.UTC(y, mo - 1, d, h, mi, 0);
       return { ts, value: p.qMCS };
     });
 
@@ -2788,10 +2827,8 @@ async function fetchAnglers(s) {
       const o = JSON.parse(localStorage.getItem(histKey) || '{}');
       if (o && typeof o === 'object' && !Array.isArray(o)) historyData = o;
     } catch (e) {}
-    // Calculer la date d'hier en heure locale
-    const now = new Date();
-    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-    const yStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;
+    // v1.72 : « hier » au calendrier du Québec
+    const yStr = decalerJourQc(todayStr, -1);
     const yesterdayCount = historyData[yStr] || null;
 
     try {
@@ -2806,11 +2843,9 @@ async function fetchAnglers(s) {
         const tStr = todayStr;  // déjà calculé en heure locale au démarrage
         historyData[tStr] = todayCount;
         // Nettoyer les vieilles entrées (>14 jours) pour éviter de grossir indéfiniment
-        const cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14).getTime();
-        Object.keys(historyData).forEach(k => {
-          const [y, mo, d] = k.split('-').map(Number);
-          if (new Date(y, mo - 1, d).getTime() < cutoff) delete historyData[k];
-        });
+        // v1.72 : comparaison de dates AAAA-MM-JJ (l'ordre alphabétique = l'ordre chronologique)
+        const limite = decalerJourQc(todayStr, -14);
+        Object.keys(historyData).forEach(k => { if (k < limite) delete historyData[k]; });
         safeSetItem(histKey, JSON.stringify(historyData));
         return { today: todayCount, yesterday: yesterdayCount };
       }
@@ -3058,9 +3093,10 @@ function refreshAll() {
     // 3 caractères de plus dans un texte en white-space:nowrap, ce qui
     // contribuait à faire déborder l'en-tête et à pousser le bouton
     // « Actualiser » hors de l'écran. Format fixe = largeur prévisible partout.
-    const p2 = n => String(n).padStart(2, '0');
-    const dateStr = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;
-    const heureStr = `${p2(now.getHours())}:${p2(now.getMinutes())}`;
+    // v1.72 : date et heure du Québec, comme toutes les autres heures de l'app
+    const q = partiesQc(now);
+    const dateStr = `${q.a}-${pad2(q.m)}-${pad2(q.j)}`;
+    const heureStr = `${pad2(q.h)}:${pad2(q.mi)}`;
     lu.textContent = `MAJ ${dateStr} · ${heureStr}`;
     // Flash de confirmation : on retire puis réajoute la classe pour
     // redéclencher l'animation même si elle était déjà présente.
@@ -3783,7 +3819,7 @@ function renderCard(stationId) {
     // par la ZEC, sinon l'attente anneeSaison(). Sans chiffres (« en attente ») :
     // l'année civile, c'est-à-dire la saison qui s'en vient ou qui a commencé.
     // Le titre et la mention utilisent la MÊME année, jamais deux différentes.
-    const annee = hasData ? (anneeDans(m.date) || anneeSaison()) : new Date().getFullYear();
+    const annee = hasData ? (anneeDans(m.date) || anneeSaison()) : partiesQc(Date.now()).a;   // v1.72
     const montTitre = card.querySelector('.dv-mont-titre');
     if (montTitre) montTitre.textContent = `Montaisons saison ${annee}`;
     card.querySelector('.dv-mont-date').textContent    = hasData
@@ -3983,7 +4019,8 @@ function ouvrirMontaison(id) {
   const dispo = montMarees();
   // Par défaut : la prochaine pleine mer à venir ; sinon la dernière du jour.
   if (dispo.length) {
-    const now = new Date().getHours() + new Date().getMinutes() / 60;
+    const qn = partiesQc(Date.now());           // v1.72 : heure du Québec, comme les marées
+    const now = qn.h + qn.mi / 60;
     montMareeSel = (dispo.find(m => m.dec >= now) || dispo[dispo.length - 1]).dec;
   } else montMareeSel = null;
   document.querySelector('#mont-ecran h2').innerHTML =
@@ -4407,6 +4444,25 @@ document.addEventListener('visibilitychange', () => {
 // Auto-refresh on focus pour les cas où visibilitychange ne déclenche pas
 // (certaines situations sur iOS Safari)
 window.addEventListener('focus', autoRefreshIfStale);
+
+// v1.72 : ACTUALISATION AUTOMATIQUE QUAND L'APP RESTE OUVERTE À L'ÉCRAN.
+// Jusqu'ici, l'app ne se mettait à jour qu'au RETOUR (après 10 min d'absence) :
+// laissée ouverte (dans l'auto, sur la table du camp), elle restait figée.
+// Une vérification chaque minute relance l'actualisation après 15 min, à trois
+// conditions : l'app est VISIBLE (rien en arrière-plan, rien écran verrouillé —
+// iOS suspend d'ailleurs les minuteries), le téléphone est EN LIGNE (pas de
+// tentatives inutiles au bord de l'eau sans réseau), et 15 min se sont écoulées
+// depuis la dernière actualisation, quelle qu'en soit la cause (bouton, retour
+// dans l'app ou cette minuterie : refreshAll remet le compteur à zéro). Une
+// actualisation dure moins de 25 s : deux ne peuvent pas se chevaucher.
+// Coût : une requête Vigilance ; le tableau CEHQ n'est redemandé qu'après
+// 15 min (v1.66) et les caches du jour (marées, prévision...) servent le reste.
+const AUTO_REFRESH_OUVERTE_MS = 15 * 60 * 1000;
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  if (navigator.onLine === false) return;
+  if (Date.now() - lastRefreshTime >= AUTO_REFRESH_OUVERTE_MS) refreshAll();
+}, 60 * 1000);
 
 // ─── PWA Service Worker ──────────────────────────────────────────────────────
 // Enregistré après le chargement initial pour ne pas bloquer le rendu.
