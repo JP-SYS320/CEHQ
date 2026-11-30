@@ -737,7 +737,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.73</div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.74<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4496,6 +4496,24 @@ setInterval(() => {
 // Enregistré après le chargement initial pour ne pas bloquer le rendu.
 // Le SW gère le cache offline, l'installation sur écran d'accueil et les
 // mises à jour automatiques (détection du changement d'index.html en arrière-plan).
+// v1.74 : STOCKAGE PERSISTANT. Quand l'iPhone manque d'espace, iOS efface
+// les données des sites les moins utilisés en premier — CurrentRun en hors
+// saison. On demande donc à iOS de protéger les nôtres : mot de passe,
+// historiques des débits, historique des pêcheurs de la Matapédia, caches.
+// iOS n'affiche aucune question : il accorde ou non selon ses propres règles
+// (une app ajoutée à l'écran d'accueil est favorisée). Redemandé à chaque
+// ouverture tant que ce n'est pas accordé. Le résultat s'affiche à côté du
+// numéro de version, en bas de page.
+(async () => {
+  const el = document.getElementById('stockageEtat');
+  try {
+    if (!navigator.storage || !navigator.storage.persisted) return;
+    let ok = await navigator.storage.persisted();
+    if (!ok && navigator.storage.persist) ok = await navigator.storage.persist();
+    if (el) el.textContent = ok ? ' · stockage protégé' : ' · stockage non protégé';
+  } catch (e) {}
+})();
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('service-worker.js')
