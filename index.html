@@ -285,6 +285,8 @@
   .trend-down::before { content: '▼\00a0'; font-size: 0.8em; }
   .trend-nd   { background: rgba(122,154,176,0.15); color: var(--muted); }
   .dv-var { white-space: nowrap; }
+  /* v1.77 : étiquette sous la prochaine marée — sur une seule ligne */
+  .maree-prochaine { font-size: 0.5rem; letter-spacing: 0.08em; color: #c9a84c; margin: 3px 0 2px 5px; white-space: nowrap; }
   /* v1.76 : petits écrans (iPhone SE, mini) — la pastille, la mini-prévision
      et les boutons se resserrent pour que rien ne déborde de la carte. */
   @media (max-width: 360px) {
@@ -292,6 +294,7 @@
     .prevision-mini { width: 54px; margin-right: 2px; }
     .dv-var { font-size: 0.95rem; }
     .detail-link { font-size: 0.62rem; padding: 8px 4px; gap: 4px; }
+    .maree-prochaine .mp-lab { display: none; }   /* « dans 2 h 24 » seul */
   }
   @media (max-width: 340px) {
     .prevision-mini { width: 40px; margin-right: 0; }
@@ -761,7 +764,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.76<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.77<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -2254,7 +2257,9 @@ async function fetchTides(s) {
       (d < tomorrowThreshold ? today : tomorrow).push(entry);
     });
 
-    const tides = { today, tomorrow };
+    // v1.77 : « jour » = le jour (Québec) auquel « today » se rapporte, pour
+    // ne jamais surligner la prochaine marée avec des données de la veille.
+    const tides = { today, tomorrow, jour: todayStr };
     // Ne cache QUE si on a au moins une marée. Sinon (ex. journée bizarre où
     // IWLS retourne vide à cause d'une lacune), on retourne le résultat
     // pour cet affichage mais on refetchera au prochain refresh au lieu de
@@ -3635,10 +3640,6 @@ function renderCard(stationId) {
   const card = document.getElementById(`card-${stationId}`);
   if (!card) return;
 
-  // Barre de couleur latérale : toujours la couleur générique débit (--debit-color).
-  // Les couleurs spécifiques par rivière (--bonaventure, --york, etc.) ne sont
-  // pas utilisées visuellement et ont été retirées de :root pour alléger le CSS.
-  card.querySelector('.card-color-bar').style.background = 'var(--debit-color)';
 
   // v1.62 : station hors service = la mesure AFFICHEE (_shownIso) date de plus de
   // HORS_SERVICE_H heures. Aucun effet tant que la carte charge, ni sur les
@@ -3646,6 +3647,16 @@ function renderCard(stationId) {
   // Une date illisible donne NaN, et NaN > 24 est faux : on n'invente rien.
   const horsService = st.status === 'ok' && !!st._shownIso
     && (Date.now() - new Date(st._shownIso).getTime()) / 3600000 > HORS_SERVICE_H;
+
+  // v1.77 : la bande de gauche prend la couleur de la tendance affichée —
+  // verte si ça monte, rouge si ça descend, gris discret sinon (stable, hors
+  // service, sans donnée). En faisant défiler la liste fermée, on repère les
+  // rivières qui montent.
+  const tendBande = stationId === 'PATAPEDIA' ? st.pata?.tendance : (horsService ? null : st.trend);
+  card.querySelector('.card-color-bar').style.background =
+      tendBande === 'up'   ? '#4ade9a'
+    : tendBande === 'down' ? '#f06260'
+    :                        'rgba(122,154,176,0.35)';
 
   // Débit — ou hauteur d'eau pour les stations sans hydrométrie (Patapédia).
   // La jauge CGRMP est un TEXTE (« 5½ »), pas un nombre : aucun toFixed, aucune
@@ -3792,22 +3803,60 @@ function renderCard(stationId) {
     const hasToday    = td?.today?.length > 0;
     const hasTomorrow = td?.tomorrow?.length > 0;
     if (hasToday || hasTomorrow) {
-      const renderCol = arr => (arr || []).map(t =>
-        `<div style="display:flex;align-items:baseline;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(201,168,76,0.12)">
+      // v1.77 : marées d'aujourd'hui déjà passées pâlies ; la prochaine marée
+      // (aujourd'hui, sinon la première de demain) surlignée avec un décompte.
+      // Recalculé à la minute tant que la carte est dépliée (voir la minuterie
+      // près de l'actualisation automatique). Seulement si les marées sont
+      // bien celles d'aujourd'hui (td.jour), jamais celles de la veille.
+      const passees = new Set();
+      let prochaine = null;
+      if ((td.jour || todayStr) === todayStr) {
+        const maintenant = Date.now();
+        const tsDe = (t, ymd) => {
+          const m = /^(\d{2}):(\d{2})$/.exec(t.time || '');
+          return m ? msQc(ymd, +m[1] % 24, +m[2]) : NaN;
+        };
+        (td.today || []).forEach((t, i) => {
+          const ts = tsDe(t, todayStr);
+          if (isNaN(ts)) return;
+          if (ts <= maintenant) passees.add(i);
+          else if (!prochaine) prochaine = { col: 'today', i, ts };
+        });
+        if (!prochaine) {
+          const dem = decalerJourQc(todayStr, 1);
+          (td.tomorrow || []).some((t, i) => {
+            const ts = tsDe(t, dem);
+            if (!isNaN(ts) && ts > maintenant) { prochaine = { col: 'tomorrow', i, ts }; return true; }
+            return false;
+          });
+        }
+        if (prochaine) {
+          const min = Math.max(0, Math.round((prochaine.ts - maintenant) / 60000));
+          prochaine.dans = min < 1 ? 'maintenant' : min < 60 ? `dans ${min} min` : `dans ${Math.floor(min / 60)} h ${pad2(min % 60)}`;
+        }
+      }
+      const renderCol = (arr, col) => (arr || []).map((t, i) => {
+        const estProchaine = prochaine && prochaine.col === col && prochaine.i === i;
+        const style = estProchaine
+          ? 'background:rgba(201,168,76,0.12);box-shadow:inset 2px 0 0 #c9a84c;border-radius:3px;padding-left:5px;'
+          : (col === 'today' && passees.has(i) ? 'opacity:0.38;' : '');
+        return `<div style="display:flex;align-items:baseline;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(201,168,76,0.12);${style}">
           <span style="font-weight:700;font-size:0.72rem;color:${t.type === 'HM' ? '#4ade9a' : '#f06260'};width:24px;flex-shrink:0">${t.type}</span>
           <span style="color:#f0ede4;font-size:0.82rem;flex:1;text-align:center">${t.time}</span>
           <span style="color:#9ab5c7;font-size:0.72rem;text-align:right">${t.value} m</span>
-        </div>`
-      ).join('');
+        </div>` + (estProchaine
+          ? `<div class="maree-prochaine"><span class="mp-lab">PROCHAINE · </span>${prochaine.dans}</div>`
+          : '');
+      }).join('');
       tidesEl.innerHTML = `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <div>
             <div style="font-size:0.5rem;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px">Aujourd'hui</div>
-            ${renderCol(td?.today)}
+            ${renderCol(td?.today, 'today')}
           </div>
           <div>
             <div style="font-size:0.5rem;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px">Demain</div>
-            ${renderCol(td?.tomorrow)}
+            ${renderCol(td?.tomorrow, 'tomorrow')}
           </div>
         </div>`;
     } else {
@@ -4572,6 +4621,17 @@ setInterval(() => {
   if (document.visibilityState !== 'visible') return;
   if (navigator.onLine === false) return;
   if (Date.now() - lastRefreshTime >= AUTO_REFRESH_OUVERTE_MS) refreshAll();
+}, 60 * 1000);
+
+// v1.77 : chaque minute, on redessine les cartes DÉPLIÉES qui ont des marées,
+// pour que « PROCHAINE · dans … » et les marées pâlies restent justes. Aucune
+// requête réseau : on réaffiche seulement ce qui est déjà en mémoire.
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  STATIONS.forEach(s => {
+    const st = state[s.id];
+    if (st && st.expanded && st.tides && (st.tides.today || st.tides.tomorrow)) scheduleRender(s.id);
+  });
 }, 60 * 1000);
 
 // ─── PWA Service Worker ──────────────────────────────────────────────────────
