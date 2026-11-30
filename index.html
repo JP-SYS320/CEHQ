@@ -302,6 +302,13 @@
     .dv-var { font-size: 0.85rem; }
   }
 
+  /* v1.78 : jours (deux lettres) sous les points de la mini-prévision */
+  .pm-jours { position: relative; width: 100%; height: 11px; margin-top: 3px; }
+  .pm-jours > span { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.5rem; letter-spacing: 0.02em; color: var(--muted); white-space: nowrap; }
+  .pm-jours > span.pm-auj { color: var(--accent); font-weight: 700; }
+  .pm-jours > span.pm-vide { opacity: 0.35; }
+  @media (max-width: 340px) { .pm-j2 { display: none; } }   /* écran 320 px : une lettre */
+
   /* Mini-graphique prévision 4 jours - entre le nom et la valeur de débit */
   .prevision-mini {
     flex: 0 0 auto;
@@ -764,7 +771,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.77<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.78<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -3442,6 +3449,9 @@ document.addEventListener('DOMContentLoaded', () => {
 // Affiche 5 points reliés : aujourd'hui (mesure réelle, accentué) + J+1..J+4
 // (médiane qMCS de la prévision CEHQ). Les points de prévision sont colorés
 // selon la tendance globale de la prévision (montante/descendante).
+// v1.78 : jours de la semaine en deux lettres (pas d'ambiguïté mardi/mercredi)
+const JOURS2 = ['Di', 'Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa'];
+
 function buildPrevisionMini(currentDebit, trend, prevision) {
   // Placeholder N/D quand la prévision n'est pas disponible :
   // - Stations sans système de prévision CEHQ (ex. Escoumins)
@@ -3450,30 +3460,53 @@ function buildPrevisionMini(currentDebit, trend, prevision) {
   // Sans ce placeholder, l'espace au-dessus du débit était vide et donnait
   // l'impression que la station était bogguée ou oubliée.
   const W = 70, H = 28;
-  const hasData = currentDebit !== null && prevision?.length >= 2;
-  if (!hasData) {
-    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
-      <text x="${W/2}" y="${H/2 + 4}" text-anchor="middle" font-size="9" fill="#9ab5c7" font-family="IBM Plex Mono, monospace" letter-spacing="0.1em">N/D</text>
-    </svg>
-    <div class="prevision-mini-label">PRÉV. 4J</div>`;
-  }
-
-  const values = [currentDebit, ...prevision.map(p => p.value)].slice(0, 5);
-
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min || 1;
-
   // SVG 70×28 — marges intérieures pour éviter que les points touchent les bords
   // Marges Y un peu plus grandes pour laisser place au halo du point d'aujourd'hui
   const padX = 5, padY = 5;
   const usableW = W - 2 * padX;
   const usableH = H - 2 * padY;
 
-  const points = values.map((v, i) => ({
-    x: padX + (i / (values.length - 1)) * usableW,
-    y: padY + (1 - (v - min) / range) * usableH,
-    v: v
+  // v1.78 : chaque point est placé selon son VRAI jour (aujourd'hui = 0,
+  // J+1 … J+4), et le jour est écrit dessous (« Me Je Ve Sa Di ») au lieu de
+  // « PRÉV. 4J ». Tôt le matin, quand le CEHQ n'a pas encore publié les
+  // derniers jours, la courbe s'arrête au dernier jour connu et les jours
+  // manquants restent pâles : on ne lit jamais « Ve » sous la valeur de jeudi.
+  // Une prévision d'un autre jour (app restée ouverte après minuit) est
+  // recalée sur aujourd'hui ; ce qui tombe hors de J+1 … J+4 est ignoré.
+  const [ya, ma, ja] = todayStr.split('-').map(Number);
+  const midi0 = Date.UTC(ya, ma - 1, ja, 12, 0, 0);
+  const jour0 = new Date(midi0).getUTCDay();
+  const xDe = off => padX + (off / 4) * usableW;
+  const vus = new Set();
+  const prevs = (Array.isArray(prevision) ? prevision : [])
+    .map(p => ({ off: Math.round((Number(p && p.ts) - midi0) / 86400000), value: Number(p && p.value) }))
+    .filter(p => Number.isFinite(p.off) && p.off >= 1 && p.off <= 4 && Number.isFinite(p.value) && !vus.has(p.off) && vus.add(p.off))
+    .sort((a, b) => a.off - b.off);
+  const jours = (presents) => `<div class="pm-jours">${[0, 1, 2, 3, 4].map(off => {
+      const j = JOURS2[(jour0 + off) % 7];
+      const cls = off === 0 ? 'pm-auj' : (presents.has(off) ? '' : 'pm-vide');
+      return `<span class="${cls}" style="left:${(xDe(off) / W * 100).toFixed(1)}%">${j[0]}<span class="pm-j2">${j[1]}</span></span>`;
+    }).join('')}</div>`;
+
+  const hasData = currentDebit !== null && prevs.length >= 2;
+  if (!hasData) {
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <text x="${W/2}" y="${H/2 + 4}" text-anchor="middle" font-size="9" fill="#9ab5c7" font-family="IBM Plex Mono, monospace" letter-spacing="0.1em">N/D</text>
+    </svg>
+    ${jours(new Set())}`;
+  }
+
+  const serie = [{ off: 0, value: currentDebit }, ...prevs];
+  const values = serie.map(p => p.value);
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+
+  const points = serie.map(p => ({
+    x: xDe(p.off),
+    y: padY + (1 - (p.value - min) / range) * usableH,
+    v: p.value
   }));
 
   // Couleurs par direction (segment ou point)
@@ -3528,7 +3561,7 @@ function buildPrevisionMini(currentDebit, trend, prevision) {
     ${lineSegments}
     ${circles}
   </svg>
-  <div class="prevision-mini-label">PRÉV. 4J</div>`;
+  ${jours(new Set(prevs.map(p => p.off)))}`;
 }
 
 // ─── Mini sparkline ───────────────────────────────────────────────────────────
