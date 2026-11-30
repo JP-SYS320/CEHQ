@@ -737,7 +737,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.72</div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.73</div>
 </footer>
 
 <script>
@@ -1086,6 +1086,9 @@ const MSP_PORTES = {
   B: 'https://geoegl.msp.gouv.qc.ca/apis/wss/vigilance.fcgi?service=wms&version=1.3.0&request=getfeatureinfo&layers=stations_igo2_public&query_layers=stations_igo2_public&styles=&crs=EPSG:4326&bbox=44.5,-80,63,-57&width=3&height=3&i=1&j=1&feature_count=3000&info_format=geojson'
 };
 let wfsCache = null, wfsCacheTime = 0, wfsIndex = null, wfsPending = null;
+// v1.73 : heure de la dernière vraie réponse du serveur MSP (voir fetchPorteMSP
+// et la ligne MAJ dans refreshAll).
+let mspJointT = 0;
 
 // v1.65 : lecture UNIQUE des dates MSP, partagée par fetchDebit et par le test
 // de fraîcheur des portes. Ramène « 2026/11/28 17:00:00 » (porte B) en ISO, et
@@ -1118,6 +1121,13 @@ async function fetchPorteMSP(url) {
   const tmout = setTimeout(() => ctrl.abort(), 10000);
   try {
     const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+    // v1.73 : le serveur MSP a REPONDU (même en erreur) = le réseau passe. La
+    // réponse « hors ligne » fabriquée par le service worker ne compte pas.
+    let swHorsLigne = false;
+    if (!res.ok && res.status === 503) {
+      try { swHorsLigne = (await res.clone().text()).includes('"error":"offline"'); } catch (e) {}
+    }
+    if (!swHorsLigne && navigator.onLine !== false) mspJointT = Date.now();
     if (!res.ok) throw new Error('API MSP indisponible');
     let data;
     try {
@@ -3088,6 +3098,24 @@ function refreshAll() {
     btn.textContent = '↻ Actualiser';
     const now = new Date();
     const lu = document.getElementById('lastUpdate');
+    // v1.73 : la ligne MAJ ne change que si le réseau a vraiment répondu
+    // pendant ce rafraîchissement (ou juste avant : la réponse MSP est
+    // réutilisée 5 min). Sinon : « Hors ligne · MAJ 17:52 », l'heure de la dernière
+    // vraie mise à jour (retenue d'une ouverture à l'autre). Avant, elle
+    // affichait l'heure du moment même sans réseau : au bord de l'eau, on
+    // croyait les données fraîches. Les cartes gardent leur heure de mesure.
+    const enLigne = navigator.onLine !== false && mspJointT >= refreshStartedAt - 6 * 60 * 1000;
+    if (!enLigne) {
+      const der = parseInt(lireStockage('maj_t') || '', 10);
+      let quand = '';
+      if (der > 0) {
+        const q = partiesQc(der);
+        quand = dateQc(der) === dateQc(now) ? ` · MAJ ${pad2(q.h)}:${pad2(q.mi)}` : ` · MAJ ${jourCourtFr(der)}`;
+      }
+      lu.textContent = 'Hors ligne' + quand;
+      return;
+    }
+    try { localStorage.setItem('maj_t', String(now.getTime())); } catch (e) {}
     // v1.39 : formatage manuel plutôt que toLocaleTimeString('fr-CA').
     // Android rend fr-CA avec « 21 h 52 » (espaces) là où iOS donne « 21:52 » :
     // 3 caractères de plus dans un texte en white-space:nowrap, ce qui
