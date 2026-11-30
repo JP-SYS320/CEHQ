@@ -272,15 +272,32 @@
 
   .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .river-name { font-family: Georgia, serif; font-size: 1rem; font-weight: 700; line-height: 1.1; }
-  .station-id { font-size: 0.62rem; color: var(--muted); letter-spacing: 0.1em; margin-top: 2px; }
+  .station-id { font-size: 0.56rem; color: var(--muted); opacity: 0.6; letter-spacing: 0.1em; margin-top: 2px; }   /* v1.76 : plus discret */
   .debit-main { text-align: right; flex-shrink: 0; }
   .debit-value { font-size: 1.4rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
   .debit-unit { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.04em; }
 
-  .trend-badge { display: inline-flex; align-items: center; font-size: 0.65rem; padding: 2px 7px; border-radius: 3px; margin-top: 4px; letter-spacing: 0.05em; font-weight: 700; }
-  .trend-up   { background: #ffffff; color: #0e7d44; }
-  .trend-down { background: #ffffff; color: #b3322f; }
+  /* v1.76 : pastille teintée avec flèche, au lieu du bloc blanc éclatant */
+  .trend-badge { display: inline-flex; align-items: center; font-size: 0.65rem; padding: 3px 10px; border-radius: 999px; margin-top: 4px; letter-spacing: 0.05em; font-weight: 600; white-space: nowrap; }
+  .trend-up   { background: rgba(74,222,154,0.13); color: #4ade9a; box-shadow: inset 0 0 0 1px rgba(74,222,154,0.35); }
+  .trend-down { background: rgba(240,98,96,0.13);  color: #f58a88; box-shadow: inset 0 0 0 1px rgba(240,98,96,0.35); }
+  .trend-up::before   { content: '▲\00a0'; font-size: 0.8em; }
+  .trend-down::before { content: '▼\00a0'; font-size: 0.8em; }
   .trend-nd   { background: rgba(122,154,176,0.15); color: var(--muted); }
+  .dv-var { white-space: nowrap; }
+  /* v1.76 : petits écrans (iPhone SE, mini) — la pastille, la mini-prévision
+     et les boutons se resserrent pour que rien ne déborde de la carte. */
+  @media (max-width: 360px) {
+    .trend-badge { padding: 2px 6px; letter-spacing: 0.01em; font-size: 0.6rem; }
+    .prevision-mini { width: 54px; margin-right: 2px; }
+    .dv-var { font-size: 0.95rem; }
+    .detail-link { font-size: 0.62rem; padding: 8px 4px; gap: 4px; }
+  }
+  @media (max-width: 340px) {
+    .prevision-mini { width: 40px; margin-right: 0; }
+    .card-header { gap: 4px; }
+    .dv-var { font-size: 0.85rem; }
+  }
 
   /* Mini-graphique prévision 4 jours - entre le nom et la valeur de débit */
   .prevision-mini {
@@ -339,7 +356,11 @@
 
   /* ─── Classes uniformes pour la carte dépliée ─── */
   .d-section-title { font-size: 0.62rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 0; }
-  .d-icon { font-size: 1.15rem; line-height: 1; }
+  .d-icon { font-size: 1.15rem; line-height: 1; display: flex; }
+  /* v1.76 : icônes au trait, dorées (remplacent les émojis) */
+  .d-icon svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .d-unit { font-size: 0.55rem; font-weight: 400; color: var(--muted); }
+  .d-meteo .d-col { min-width: 0; }
   .d-value { font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.2; }
   .d-value-accent { font-size: 1.05rem; font-weight: 700; color: var(--accent); line-height: 1.2; }
   .d-value-rain { font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.2; }
@@ -350,13 +371,16 @@
   .d-row { display: flex; align-items: stretch; text-align: center; }
   .d-col { flex: 1; padding: 2px 0; }
 
-  .detail-links { display: flex; flex-direction: column; gap: 6px; }
+  /* v1.76 : liens en deux boutons côte à côte, en bas de la carte dépliée */
+  .detail-links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
   .detail-link {
-    display: block; font-size: 0.78rem; color: var(--accent);
-    text-decoration: none; letter-spacing: 0.02em; line-height: 1.4;
-    padding: 4px 0; border-bottom: 1px solid rgba(201,168,76,0.15);
+    display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0;
+    font-size: 0.68rem; color: var(--accent); text-decoration: none; letter-spacing: 0.02em;
+    line-height: 1.3; padding: 9px 6px; border: 1px solid rgba(201,168,76,0.35); border-radius: 8px;
+    text-align: center;
   }
-  .detail-link:last-child { border-bottom: none; }
+  .detail-link svg { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .detail-link.off { color: var(--muted); border-color: rgba(122,154,176,0.25); cursor: default; }
   .detail-link:active { opacity: 0.65; }
   .detail-nd { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; }
 
@@ -737,7 +761,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.75<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.76<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -814,6 +838,18 @@ const MOIS = ['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','
 // le 6 octobre) affichait ce dernier débit en grand avec un badge Montante, car
 // le secours CEHQ renvoie le dernier point de l'historique sans plafond d'âge.
 const HORS_SERVICE_H = 24;
+// v1.76 : icônes au trait (SVG), dorées par le CSS. Remplacent les émojis de la
+// carte dépliée, qui changeaient de style d'un iPhone à l'autre.
+const ICO = {
+  lever:   '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 3v5M9 6l3-3 3 3"/></svg>',
+  meteo:   '<svg viewBox="0 0 24 24"><path d="M7 14a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5A3.3 3.3 0 0 1 17 14H7z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/></svg>',
+  vague:   '<svg viewBox="0 0 24 24"><path d="M2 10c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 16c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg>',
+  poisson: '<svg viewBox="0 0 24 24"><path d="M3 12c3-4 7-5 11-5 3 0 5 2 6 5-1 3-3 5-6 5-4 0-8-1-11-5z"/><path d="M3 12l-1-3M3 12l-1 3"/><circle cx="16.5" cy="11" r="0.6"/></svg>',
+  thermo:  '<svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>',
+  billet:  '<svg viewBox="0 0 24 24"><path d="M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 8v10" stroke-dasharray="2 2"/></svg>',
+  globe:   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>'
+};
+
 function jourCourtFr(iso) {
   const d = new Date(iso);
   if (isNaN(d)) return '—';
@@ -3513,7 +3549,8 @@ function buildPrevisionMini(currentDebit, trend, prevision) {
 function buildSpark(history, trend) {
   if (!history?.length) return '';
   const TARGET = 24;
-  const pastCol = 'rgba(201,168,76,0.25)';
+  // v1.76 : or de plus en plus vif vers le présent (position dans les 24 cases)
+  const pastCol = k => `rgba(201,168,76,${(0.14 + 0.36 * k / (TARGET - 1)).toFixed(2)})`;
   const ghostCol = 'rgba(201,168,76,0.06)';
   const lastCol = trend === 'up'   ? '#4ade9a'
                 : trend === 'down' ? '#f06260'
@@ -3570,7 +3607,7 @@ function buildSpark(history, trend) {
       const norm = (v - min) / range;
       pct = 20 + norm * 70;  // étend la plage utilisable de 20% à 90%
     }
-    const c = i === history.length - 1 ? lastCol : pastCol;
+    const c = i === history.length - 1 ? lastCol : pastCol(ghostCount + i);
     return `<div class="spark-bar" style="height:${pct}%;background:${c}"></div>`;
   }).join('');
 
@@ -3693,7 +3730,15 @@ function renderCard(stationId) {
     msg.textContent = `Aucune mesure depuis le ${jourCourtFr(st._shownIso)}`;
     msg.className = 'status-msg';
   } else {
-    msg.textContent = st.msg || '';
+    // v1.76 : « Mesure · 08:30 HAE » ; la date seulement si ce n'est pas
+    // aujourd'hui (« Mesure · 28 nov 08:30 HNE »), comme l'heure GINU.
+    let t = st.msg || '';
+    const mm = t.match(/^Mesure : (\d{4})-(\d{2})-(\d{2}) (.+)$/);
+    if (mm) {
+      const ymd = `${mm[1]}-${mm[2]}-${mm[3]}`;
+      t = ymd === todayStr ? `Mesure · ${mm[4]}` : `Mesure · ${+mm[3]} ${MOIS[+mm[2] - 1]} ${mm[4]}`;
+    }
+    msg.textContent = t;
     msg.className = 'status-msg' + (st.status === 'ok' ? ' ok' : st.status === 'error' ? ' err' : '');
   }
 
@@ -3721,8 +3766,9 @@ function renderCard(stationId) {
       varEl.textContent = '0.0 %';
       varEl.style.color = '#9ab5c7';
     } else {
-      const sign = rounded > 0 ? '+' : '';
-      varEl.textContent = `${sign}${rounded.toFixed(1)} %`;
+      // v1.76 : flèche au lieu du signe, pour qu'on lise « sur 24 h » d'un coup
+      // d'œil, distinct de la tendance des dernières heures.
+      varEl.textContent = `${rounded > 0 ? '▲' : '▼'} ${Math.abs(rounded).toFixed(1)} %`;
       varEl.style.color = rounded > 0 ? '#4ade9a' : '#f06260';
     }
   } else {
@@ -3777,7 +3823,8 @@ function renderCard(stationId) {
   const rainProbEl = card.querySelector('.dv-rain-prob');
   // v1.75 : textContent (jamais innerHTML pour une valeur venue d'ailleurs) et
   // seulement de vrais nombres — un cache d'une ancienne version compris.
-  if (rainMmEl) rainMmEl.textContent = Number.isFinite(st.rain) ? st.rain.toFixed(1) : '—';
+  // v1.76 : unité « mm » à côté du chiffre (le chiffre vient de toFixed : sûr)
+  if (rainMmEl) rainMmEl.innerHTML = Number.isFinite(st.rain) ? `${st.rain.toFixed(1)}<span class="d-unit"> mm</span>` : '—';
   if (rainProbEl) rainProbEl.textContent = Number.isFinite(st.rainProb) ? `${st.rainProb}%` : '—';
 
   // Patapédia — pêcheurs (rivière entière) et captures/RAE par secteur.
@@ -4180,15 +4227,17 @@ function buildCards() {
     div.dataset.id = s.id;
     div.onclick = () => toggleCard(s.id);
 
+    // v1.76 : deux boutons côte à côte ; l'émoji du libellé choisit l'icône.
+    const lienHtml = l => {
+      const ico = /🎫/.test(l.label) ? ICO.billet : ICO.globe;
+      const txt = l.label.replace(/^\s*(🎫|🌐)\s*/, '');
+      return l.url
+        ? `<a class="detail-link" href="${l.url}" target="_blank" onclick="event.stopPropagation()">${ico}<span>${txt}</span></a>`
+        : `<span class="detail-link off">${ico}<span>${txt}</span></span>`;
+    };
     const linksHtml = s.links === null
-      ? '<span class="detail-nd">N/D</span>'
-      : s.links?.length
-        ? `<div class="detail-links">${s.links.map(l =>
-            l.url
-              ? `<a class="detail-link" href="${l.url}" target="_blank" onclick="event.stopPropagation()">${l.label}</a>`
-              : `<span class="detail-link" style="color:var(--muted);cursor:default;font-size:0.78rem">${l.label}</span>`
-          ).join('')}</div>`
-        : '';
+      ? '<div class="detail-links"><span class="detail-link off">Liens N/D</span></div>'
+      : s.links?.length ? `<div class="detail-links">${s.links.map(lienHtml).join('')}</div>` : '';
 
     const cehqUrl = `https://www.cehq.gouv.qc.ca/suivihydro/tableau.asp?NoStation=${s.id}%20%20%20%20&Zone=&Secteur=`;
     const sansCehq = (s.id === 'MITIS' || s.id === 'PATAPEDIA');
@@ -4221,7 +4270,7 @@ function buildCards() {
       </div>
       <div class="status-msg"></div>
       <div class="detail">
-        <div class="detail-grid debit-stats-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="detail-grid debit-stats-row" style="grid-template-columns:repeat(3,minmax(0,1fr))">
           <div class="detail-item" style="text-align:center">
             <div class="detail-label">Var. 24h</div>
             <div class="detail-val dv-var">—</div>
@@ -4235,28 +4284,37 @@ function buildCards() {
             <div class="detail-val dv-min24">—</div>
           </div>
         </div>
-        <div class="detail-grid" style="grid-template-columns:1fr 1fr;margin-top:6px">
-          <div class="detail-item">
-            <div class="d-row">
-              <div class="d-col">
-                <div class="d-icon">🌅</div>
-                <div class="d-sublabel" style="margin-top:3px">Lever</div>
-                <div class="dv-sunrise d-value" style="margin-top:3px">—</div>
-              </div>
-              <div class="d-divider-v"></div>
-              <div class="d-col">
-                <div class="d-icon">🌇</div>
-                <div class="d-sublabel" style="margin-top:3px">Coucher</div>
-                <div class="dv-sunset d-value" style="margin-top:3px">—</div>
-              </div>
+        <div class="detail-item d-meteo" style="margin-top:6px">
+          <div class="d-section-head">
+            <div class="d-icon">${ICO.meteo}</div>
+            <div class="d-section-title">Météo du jour</div>
+          </div>
+          <div class="d-row">
+            <div class="d-col">
+              <div class="d-sublabel">Lever</div>
+              <div class="dv-sunrise d-value" style="margin-top:3px">—</div>
+            </div>
+            <div class="d-divider-v"></div>
+            <div class="d-col">
+              <div class="d-sublabel">Coucher</div>
+              <div class="dv-sunset d-value" style="margin-top:3px">—</div>
+            </div>
+            <div class="d-divider-v"></div>
+            <div class="d-col">
+              <div class="d-sublabel">Pluie 24h</div>
+              <div class="dv-rain-mm d-value-rain" style="margin-top:3px;color:var(--debit-color)">—</div>
+            </div>
+            <div class="d-divider-v"></div>
+            <div class="d-col">
+              <div class="d-sublabel">Prob.</div>
+              <div class="dv-rain-prob d-value" style="margin-top:3px">—</div>
             </div>
           </div>
-          <div class="detail-item">${linksHtml}</div>
         </div>
         ${s.iwls || s.iwlsCode ? `
         <div class="detail-item" style="margin-top:6px">
           <div class="d-section-head">
-            <div class="d-icon">🌊</div>
+            <div class="d-icon">${ICO.vague}</div>
             <div class="d-section-title">Marées — ${s.iwlsName || 'Station locale'}</div>
           </div>
           <div class="dv-tides-content" style="margin-top:4px;font-size:0.75rem;color:var(--muted)">···</div>
@@ -4264,60 +4322,25 @@ function buildCards() {
         ${s.anglers || s.anglersUrl ? `
         <div class="detail-item" style="margin-top:6px">
           <div class="d-section-head">
-            <div class="d-icon">🎣</div>
+            <div class="d-icon">${ICO.poisson}</div>
             <div class="d-section-title">Pêcheurs — ${s.name}</div>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px">
-            <div class="d-subbox">
-              <div style="display:flex;justify-content:space-between;align-items:baseline">
-                <div class="d-sublabel">Auj.</div>
-                <div class="dv-anglers-today d-value">—</div>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:4px;padding-top:4px;border-top:1px solid rgba(201,168,76,0.15)">
-                <div class="d-sublabel">${s.anglersUrl ? 'Hier' : 'Demain'}</div>
-                <div class="dv-anglers-tomorrow d-value">—</div>
-              </div>
-            </div>
-            <div class="d-subbox">
-              <div style="display:flex;align-items:center;gap:4px;justify-content:center;margin-bottom:4px">
-                <div class="d-icon">🌧️</div>
-                <div class="d-sublabel">Précip. 24h</div>
-              </div>
-              <div class="d-row">
-                <div class="d-col">
-                  <div class="d-sublabel">mm</div>
-                  <div class="dv-rain-mm d-value-rain" style="margin-top:3px">—</div>
-                </div>
-                <div class="d-divider-v" style="background:rgba(201,168,76,0.2)"></div>
-                <div class="d-col">
-                  <div class="d-sublabel">Prob.</div>
-                  <div class="dv-rain-prob d-value" style="margin-top:3px">—</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>` : `
-        <div class="detail-item" style="margin-top:6px">
-          <div style="display:flex;align-items:center;gap:4px;justify-content:center;margin-bottom:4px">
-            <div class="d-icon">🌧️</div>
-            <div class="d-sublabel">Précip. 24h</div>
           </div>
           <div class="d-row">
             <div class="d-col">
-              <div class="d-sublabel">mm</div>
-              <div class="dv-rain-mm d-value-rain" style="margin-top:3px">—</div>
+              <div class="d-sublabel">Aujourd'hui</div>
+              <div class="dv-anglers-today d-value" style="font-size:1.4rem;margin-top:3px">—</div>
             </div>
-            <div class="d-divider-v" style="background:rgba(201,168,76,0.2)"></div>
+            <div class="d-divider-v"></div>
             <div class="d-col">
-              <div class="d-sublabel">Prob.</div>
-              <div class="dv-rain-prob d-value" style="margin-top:3px">—</div>
+              <div class="d-sublabel">${s.anglersUrl ? 'Hier' : 'Demain'}</div>
+              <div class="dv-anglers-tomorrow d-value" style="font-size:1.4rem;margin-top:3px">—</div>
             </div>
           </div>
-        </div>`}
+        </div>` : ''}
         ${s.cgrmp ? `
         <div class="detail-item" style="margin-top:6px">
           <div class="d-section-head">
-            <div class="d-icon">🎣</div>
+            <div class="d-icon">${ICO.poisson}</div>
             <div class="d-section-title">Pêcheurs — ${s.name}</div>
           </div>
           <div class="d-row dv-pata-pecheurs">
@@ -4339,7 +4362,7 @@ function buildCards() {
         </div>
         <div class="detail-item" style="margin-top:6px">
           <div class="d-section-head">
-            <div class="d-icon">🐟</div>
+            <div class="d-icon">${ICO.poisson}</div>
             <div class="d-section-title">Captures + RAE par secteur</div>
           </div>
           <div style="display:flex;align-items:baseline;gap:6px;padding-bottom:3px;
@@ -4354,7 +4377,7 @@ function buildCards() {
         ${s.licor ? `
         <div class="detail-item" style="margin-top:6px">
           <div class="d-section-head">
-            <div class="d-icon">🌡️</div>
+            <div class="d-icon">${ICO.thermo}</div>
             <div class="d-section-title">Température de l'eau${s.licorNom ? ' — ' + s.licorNom : ''}</div>
           </div>
           <div class="d-row">
@@ -4374,7 +4397,7 @@ function buildCards() {
         <div class="detail-item" style="margin-top:6px;text-align:center;cursor:pointer"
              onclick="event.stopPropagation(); ouvrirMontaison('${s.id}')">
           <div style="display:flex;align-items:center;justify-content:center;gap:7px">
-            <div class="d-icon">🐟</div>
+            <div class="d-icon">${ICO.poisson}</div>
             <div style="font-size:0.8rem;color:var(--accent);letter-spacing:0.04em">Passage de la run</div>
           </div>
           <div class="d-sublabel" style="margin-top:4px">${MONT_RIVIERES[s.id].secteur}</div>
@@ -4382,7 +4405,7 @@ function buildCards() {
         ${s.id === '021601' || s.id === 'MITIS' ? `
         <div class="detail-item dv-montaisons" style="margin-top:6px">
           <div class="d-section-head">
-            <div class="d-icon">🐟</div>
+            <div class="d-icon">${ICO.poisson}</div>
             <div class="d-section-title dv-mont-titre">Montaisons saison ${anneeSaison()}</div>
           </div>
           <div class="d-row">
@@ -4403,6 +4426,7 @@ function buildCards() {
           </div>
           <div class="dv-mont-date" style="font-size:0.5rem;color:#9ab5c7;margin-top:5px;text-align:right"></div>
         </div>` : ''}
+        ${linksHtml}
       </div>`;
     // Mitis n'a pas de station hydrométrique CEHQ, donc pas de débit ni
     // de statistiques 24h (Var. / Max / Min). On retire la rangée de stats
