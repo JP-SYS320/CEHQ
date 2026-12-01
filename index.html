@@ -863,7 +863,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.82<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.83<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -949,7 +949,13 @@ const ICO = {
   poisson: '<svg viewBox="0 0 24 24"><path d="M3 12c3-4 7-5 11-5 3 0 5 2 6 5-1 3-3 5-6 5-4 0-8-1-11-5z"/><path d="M3 12l-1-3M3 12l-1 3"/><circle cx="16.5" cy="11" r="0.6"/></svg>',
   thermo:  '<svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>',
   billet:  '<svg viewBox="0 0 24 24"><path d="M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 8v10" stroke-dasharray="2 2"/></svg>',
-  globe:   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>'
+  globe:   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+  // v1.83 : pêcheur avec sa canne (sections Pêcheurs), horloge (Passage de la run),
+  // crayon sur une feuille (Noter une prise), crochet (Enregistrer)
+  pecheur: '<svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="1.8"/><path d="M6 7v7M6 14l-2 6M6 14l2 6M6 9.5l4 1"/><path d="M10 10.5L20 3"/><path d="M20 3c.8 3 .8 6 0 9"/></svg>',
+  horloge: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+  noter:   '<svg viewBox="0 0 24 24"><path d="M13 4H5v16h14v-7"/><path d="M10 14.5l.8-3L18 4.3l2 2-7.2 7.2z"/></svg>',
+  crochet: '<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg>'
 };
 
 function jourCourtFr(iso) {
@@ -4508,7 +4514,7 @@ function buildCards() {
         ${s.anglers || s.anglersUrl ? `
         <div class="detail-item" style="margin-top:6px">
           <div class="d-section-head">
-            <div class="d-icon">${ICO.poisson}</div>
+            <div class="d-icon">${ICO.pecheur}</div>
             <div class="d-section-title">Pêcheurs — ${s.name}</div>
           </div>
           <div class="d-row">
@@ -4526,7 +4532,7 @@ function buildCards() {
         ${s.cgrmp ? `
         <div class="detail-item" style="margin-top:6px">
           <div class="d-section-head">
-            <div class="d-icon">${ICO.poisson}</div>
+            <div class="d-icon">${ICO.pecheur}</div>
             <div class="d-section-title">Pêcheurs — ${s.name}</div>
           </div>
           <div class="d-row dv-pata-pecheurs">
@@ -4583,7 +4589,7 @@ function buildCards() {
         <div class="detail-item" style="margin-top:6px;text-align:center;cursor:pointer"
              onclick="event.stopPropagation(); ouvrirMontaison('${s.id}')">
           <div style="display:flex;align-items:center;justify-content:center;gap:7px">
-            <div class="d-icon">${ICO.poisson}</div>
+            <div class="d-icon">${ICO.horloge}</div>
             <div style="font-size:0.8rem;color:var(--accent);letter-spacing:0.04em">Passage de la run</div>
           </div>
           <div class="d-sublabel" style="margin-top:4px">${MONT_RIVIERES[s.id].secteur}</div>
@@ -4612,7 +4618,7 @@ function buildCards() {
           </div>
           <div class="dv-mont-date" style="font-size:0.5rem;color:#9ab5c7;margin-top:5px;text-align:right"></div>
         </div>` : ''}
-        <button class="jr-btn" onclick="event.stopPropagation(); jrNouvelle('${s.id}')">${ICO.poisson}Noter une prise</button>
+        <button class="jr-btn" onclick="event.stopPropagation(); jrNouvelle('${s.id}')">${ICO.noter}Noter une prise</button>
         ${linksHtml}
       </div>`;
     // Mitis n'a pas de station hydrométrique CEHQ, donc pas de débit ni
@@ -5072,7 +5078,7 @@ function jrRendreForm() {
   <div class="mont-bloc">${cond}</div>
   <div class="jr-msg err" id="jr-err"></div>
   <div style="margin:0 16px">
-    <button type="button" class="jr-btn or" onclick="jrEnregistrer()">${ICO.poisson}${edit ? 'Enregistrer les changements' : 'Enregistrer la prise'}</button>
+    <button type="button" class="jr-btn or" onclick="jrEnregistrer()">${ICO.crochet}${edit ? 'Enregistrer les changements' : 'Enregistrer la prise'}</button>
     ${edit ? `<button type="button" class="jr-btn danger" id="jr-suppr" onclick="jrSupprimer()">Supprimer cette prise</button>` : ''}
     <button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button>
   </div>`);
