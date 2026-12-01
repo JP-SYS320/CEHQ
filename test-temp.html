@@ -2,286 +2,128 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Test Historique 1</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Test Flou">
+<meta name="theme-color" content="#142230">
+<title>Test Flou</title>
 <style>
-body{background:#142230;color:#f0ede4;font-family:monospace;padding:14px;font-size:12px}
-h1{font-size:14px;color:#c9a84c}
-pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#1b2d3e;padding:9px;border-radius:6px}
-button{font-size:15px;padding:8px 14px;margin:0 8px 10px 0;background:#c9a84c;color:#142230;border:0;border-radius:6px}
-#res{border:1px solid #c9a84c}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: #142230; color: #f0ede4; font-family: Menlo, monospace; overflow-x: hidden; max-width: 100%; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+/* En-tete, copie de celle de CurrentRun */
+header { padding: 14px 16px 8px; border-bottom: 1px solid rgba(201,168,76,0.25); background: #1b2d3e; z-index: 100;
+         position: sticky; top: 0; }
+.ht { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.cr { width: 42px; height: 42px; border: 1.5px solid #c9a84c; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font: italic 700 18px Georgia, serif; color: #c9a84c; }
+.titre { font: italic 400 23px Georgia, serif; } .titre b { color: #c9a84c; }
+.droite { text-align: right; }
+.btn { border: 1px solid #c9a84c; color: #c9a84c; font-size: 9px; padding: 6px 10px; border-radius: 4px; letter-spacing: 0.1em; display: inline-block; }
+.maj { font-size: 8px; color: #7a9ab0; margin-top: 5px; letter-spacing: 0.08em; }
+
+/* Mode B : en-tete descendu de 30 px */
+html.mB header { padding-top: 44px; }
+
+/* Mode C : la page ne bouge plus, seul le cadre des cartes defile */
+html.mC, html.mC body { height: 100%; overflow: hidden; }
+html.mC body { padding-top: 0; }
+html.mC header { position: fixed; left: 0; right: 0; top: 0; padding-top: calc(14px + env(safe-area-inset-top)); }
+html.mC #defil { position: fixed; left: 0; right: 0; bottom: 0; padding-bottom: 110px !important; overflow-y: auto; -webkit-overflow-scrolling: touch;
+                 padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+/* Regle graduee fixe a droite, en points */
+#regle { position: fixed; right: 0; top: 0; width: 44px; height: 160px; z-index: 500; pointer-events: none; }
+#regle div { position: absolute; right: 0; height: 1px; background: #4ade9a; }
+#regle span { position: absolute; right: 16px; font-size: 9px; color: #4ade9a; transform: translateY(-50%); }
+
+.boite { margin: 12px 16px; padding: 12px; border: 1px solid rgba(201,168,76,0.3); border-radius: 10px; background: #1b2d3e; font-size: 11px; line-height: 1.7; }
+.boite b { color: #c9a84c; }
+.modes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+.modes button { font: 700 13px Menlo, monospace; padding: 12px 4px; border-radius: 8px; border: 1px solid #c9a84c; background: none; color: #c9a84c; -webkit-appearance: none; }
+.modes button.on { background: #c9a84c; color: #142230; }
+.carte { margin: 10px 16px; padding: 14px; border-radius: 10px; background: #1b2d3e; border-left: 4px solid #4ade9a; }
+.carte h3 { font: 700 20px Georgia, serif; }
+.carte p { font-size: 10px; color: #7a9ab0; margin-top: 4px; letter-spacing: 0.15em; }
+.carte .v { float: right; font: 700 26px Menlo, monospace; color: #7ab8e0; margin-top: -30px; }
+#pied { position: fixed; left: 0; right: 0; bottom: 0; z-index: 600; background: rgba(15,25,35,0.95); border-top: 1px solid #c9a84c;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); font-size: 10px; line-height: 1.5; color: #4ade9a; }
+#defil { padding-bottom: 110px; }
 </style>
 </head>
 <body>
-<h1>Test Historique 1 - jusqu ou dans le passe ?</h1>
-<button id="cp">Copier les resultats</button><span id="cpm"></span>
-<pre id="res">RESUME (se remplit a la fin)</pre>
-<pre id="out">Demarrage...</pre>
+<div id="regle"></div>
+<div id="pied"><span id="etat">...</span></div>
+<header>
+  <div class="ht">
+    <div class="logo"><div class="cr">CR</div><div class="titre">Current<b>Run</b></div></div>
+    <div class="droite"><div class="btn">&#8635; Actualiser</div><div class="maj">MAJ 2026-12-01 &middot; 09:07</div></div>
+  </div>
+</header>
+<div id="defil">
+  <div class="boite">
+    <b>TEST FLOU 1</b>
+    <div class="modes"><button id="bA" onclick="mode(&quot;A&quot;)">A actuel</button><button id="bB" onclick="mode(&quot;B&quot;)">B descendu</button><button id="bC" onclick="mode(&quot;C&quot;)">C cadre</button></div>
+  </div>
+  <div class="boite">
+    <b>Pour chaque mode A, B et C :</b><br>
+    1. Toucher le bouton du mode.<br>
+    2. Defiler un peu vers le bas (2 ou 3 cartes).<br>
+    3. Faire une capture.<br>
+    La regle verte a droite donne la hauteur en points : regarder jusqu ou les chiffres sont flous.
+  </div>
+  <div id="cartes"></div>
+</div>
 <script>
-var out = document.getElementById("out");
-var res = document.getElementById("res");
-function log(s){ out.textContent += "\n" + s; }
-var RESUME = [];
-function resume(s){ RESUME.push(s); res.textContent = "RESUME\n" + RESUME.join("\n"); }
-window.onerror = function(m, f, l){ log("ERREUR ligne " + l + " : " + m); };
-window.addEventListener("unhandledrejection", function(e){ log("ERREUR (promesse) : " + (e.reason && e.reason.message ? e.reason.message : e.reason)); });
-document.getElementById("cp").onclick = function(){
-  var t = res.textContent + "\n\n" + out.textContent;
-  try {
-    navigator.clipboard.writeText(t).then(function(){ document.getElementById("cpm").textContent = "copie !"; },
-      function(){ document.getElementById("cpm").textContent = "echec copie"; });
-  } catch(e) { document.getElementById("cpm").textContent = "echec copie"; }
-};
+var R = ["Bonaventure", "Cascapedia", "Dartmouth", "Matapedia", "Nouvelle", "Petite Cascapedia", "Saint-Jean", "York", "Sainte-Anne", "Madeleine", "Matane", "Mitis", "Rimouski", "Patapedia", "Sainte-Marguerite"];
+var h = "";
+R.forEach(function(n, i){ h += "<div class=\"carte\"><h3>" + n + "</h3><p>STATION 0" + (10802 + i * 101) + "</p><div class=\"v\">" + (12.6 + i * 3.1).toFixed(1) + "</div></div>"; });
+document.getElementById("cartes").innerHTML = h;
 
-var PROXY = "https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=";
-var LICOR = [
-  ["Matapedia", "fe3a5fc5-c5e2-4e72-8420-238421f69b85", ["5f91e09d-4093-431a-9495-e77ccc4b6773", "a9694522-61aa-43b3-9d9d-965c5544e579"]],
-  ["Restigouche (Patapedia)", "b13ff345-faa4-434d-b91e-9581ad5c7fc7", ["9a572aee-e741-45cc-9968-25fd98859837", "4912163a-49ad-4261-8a38-91ec07443d61"]]
-];
-var LAT = 48.078735, LNG = -67.632963;   // Patapedia
+var rg = document.getElementById("regle"), rh = "";
+for (var y = 0; y <= 150; y += 5) {
+  var long = y % 10 === 0;
+  rh += "<div style=\"top:" + y + "px;width:" + (long ? 12 : 6) + "px\"></div>";
+  if (long) rh += "<span style=\"top:" + y + "px\">" + y + "</span>";
+}
+rg.innerHTML = rh;
 
-// Heure du Quebec
-var FMT = new Intl.DateTimeFormat("en-CA", {timeZone:"America/Toronto", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
-function qc(t){ var q = {}; FMT.formatToParts(new Date(t)).forEach(function(x){ if (x.type !== "literal") q[x.type] = x.value; }); return q; }
-function fq(t){ var d = new Date(t); if (isNaN(d.getTime())) return "?" + String(t).slice(0, 25); var q = qc(d); return q.year + "-" + q.month + "-" + q.day + " " + q.hour + ":" + q.minute; }
-function jourIso(n){ var d = new Date(Date.now() + n * 86400000); var q = qc(d); return q.year + "-" + q.month + "-" + q.day; }
-function jours(ms){ return (ms / 86400000).toFixed(1) + " j"; }
-function court(s, n){ s = String(s).replace(/\s+/g, " "); return s.length > n ? s.slice(0, n) + "..." : s; }
-
-async function chercher(url, opts){
-  opts = opts || {};
-  var ctrl = new AbortController(); var tm = setTimeout(function(){ ctrl.abort(); }, 20000);
-  var t0 = Date.now();
-  try {
-    var o = { cache: "no-store", signal: ctrl.signal, credentials: "omit" };
-    if (opts.post) { o.method = "POST"; o.headers = { "Content-Type": "application/json" }; o.body = JSON.stringify(opts.post); }
-    var r = await fetch(url, o);
-    var txt = await r.text();
-    return { ok: r.ok, status: r.status, txt: txt, ms: Date.now() - t0 };
-  } catch(e) {
-    return { ok: false, status: 0, txt: "", err: (e && e.name === "AbortError") ? "delai 20 s depasse" : String(e && e.message || e), ms: Date.now() - t0 };
-  } finally { clearTimeout(tm); }
+function zoneHaut(){
+  var d = document.createElement("div");
+  d.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);width:1px;visibility:hidden";
+  document.body.appendChild(d); var v = d.getBoundingClientRect().height; d.remove(); return v;
 }
-function etat(r){ return "HTTP " + r.status + (r.err ? " (" + r.err + ")" : "") + ", " + r.txt.length + " car., " + r.ms + " ms"; }
-
-// ---------- A. CEHQ tableau (ce que l app lit deja) ----------
-async function testTableau(id, nom){
-  log("\n=== A. CEHQ tableau " + nom + " (" + id + ")");
-  var url = "https://www.cehq.gouv.qc.ca/suivihydro/tableau.asp?NoStation=" + id + "%20%20%20%20";
-  var r = await chercher(PROXY + encodeURIComponent(url));
-  log("  " + etat(r));
-  if (!r.ok) { resume("A " + nom + " tableau : NON (" + r.status + ")"); return; }
-  var html = r.txt;
-  var clean = html.replace(/&nbsp;/gi, " ").replace(/&#160;/g, " ").replace(/<[^>]*>/g, " ");
-  var re = /(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}):\d{2}/g, m, dates = [];
-  while ((m = re.exec(clean))) dates.push(m[1] + " " + m[2]);
-  if (!dates.length) { log("  aucune ligne date+heure"); resume("A " + nom + " tableau : 0 ligne"); return; }
-  var tri = dates.slice().sort();
-  var a = Date.parse(tri[0].replace(" ", "T") + ":00Z"), b = Date.parse(tri[tri.length - 1].replace(" ", "T") + ":00Z");
-  log("  lignes : " + dates.length + "   plus ancienne : " + tri[0] + "   plus recente : " + tri[tri.length - 1] + " (HNE)");
-  log("  profondeur : " + jours(b - a));
-  resume("A " + nom + " tableau : " + jours(b - a) + " (" + dates.length + " lignes, des " + tri[0].slice(0, 10) + ")");
-  // Formulaires et liens qui pourraient donner plus loin dans le passe
-  var forms = html.match(/<form[^>]*>/gi) || [];
-  forms.forEach(function(f){ log("  form : " + court(f, 160)); });
-  var sels = html.match(/<select[^>]*>[\s\S]*?<\/select>/gi) || [];
-  sels.forEach(function(s){
-    var nm = (s.match(/name\s*=\s*"?([^"\s>]+)/i) || [])[1] || "?";
-    var opts = s.match(/<option[^>]*value\s*=\s*"?([^"\s>]*)/gi) || [];
-    var vals = opts.map(function(o){ return (o.match(/value\s*=\s*"?([^"\s>]*)/i) || [])[1]; });
-    log("  select " + nm + " : " + vals.length + " options" + (vals.length ? " (" + vals[0] + " ... " + vals[vals.length - 1] + ")" : ""));
-  });
-  var ins = html.match(/<input[^>]*>/gi) || [];
-  ins.slice(0, 8).forEach(function(i){ log("  input : " + court(i, 140)); });
-  var liens = (html.match(/href\s*=\s*"?[^"\s>]+/gi) || []).map(function(h){ return h.replace(/href\s*=\s*"?/i, ""); })
-    .filter(function(h){ return /\.(txt|csv|xls|xlsx|json)|fichier|telecharg|histor|donnees|graph/i.test(h); });
-  if (liens.length) log("  liens interessants : " + liens.slice(0, 10).join(" | "));
-  else log("  liens interessants : aucun");
+function placer(){
+  var dv = document.getElementById("defil");
+  if (document.documentElement.className === "mC") dv.style.top = document.querySelector("header").getBoundingClientRect().height + "px";
+  else dv.style.top = "";
 }
-
-// ---------- B. CEHQ autres fichiers (historiques) ----------
-function plage(txt){
-  var ds = txt.match(/\b(19|20)\d{2}[-\/](0[1-9]|1[0-2])[-\/](0[1-9]|[12]\d|3[01])\b/g) || [];
-  if (!ds.length) return null;
-  var t = ds.map(function(d){ return d.replace(/\//g, "-"); }).sort();
-  return { n: ds.length, de: t[0], a: t[t.length - 1] };
+function mode(m){
+  document.documentElement.className = "m" + m;
+  ["A", "B", "C"].forEach(function(x){ document.getElementById("b" + x).className = x === m ? "on" : ""; });
+  try { localStorage.setItem("testflou_mode", m); } catch(e) {}
+  window.scrollTo(0, 0); document.getElementById("defil").scrollTop = 0;
+  placer(); maj();
 }
-async function testFichier(titre, url){
-  log("\n=== B. " + titre);
-  log("  " + court(url, 140));
-  var r = await chercher(PROXY + encodeURIComponent(url));
-  log("  " + etat(r));
-  if (!r.ok || r.txt.length < 50) { log("  debut : " + court(r.txt, 200)); resume("B " + titre + " : NON (" + r.status + ")"); return r; }
-  var lignes = r.txt.split(/\r?\n/).filter(function(l){ return l.trim(); });
-  log("  " + lignes.length + " lignes non vides");
-  var html = /<html|<body|<table/i.test(r.txt);
-  if (!html) {
-    lignes.slice(0, 4).forEach(function(l){ log("  > " + court(l, 120)); });
-    log("  ...");
-    lignes.slice(-3).forEach(function(l){ log("  > " + court(l, 120)); });
-  } else {
-    var titreP = (r.txt.match(/<title>([^<]*)/i) || [])[1];
-    log("  page HTML, titre : " + court(titreP || "?", 100));
-    var liens = (r.txt.match(/href\s*=\s*"?[^"\s>]+/gi) || []).map(function(h){ return h.replace(/href\s*=\s*"?/i, ""); })
-      .filter(function(h){ return /\.(txt|csv|xls|xlsx|json|zip)|fichier|telecharg|donnees/i.test(h); });
-    log("  liens fichiers : " + (liens.length ? liens.slice(0, 12).join(" | ") : "aucun"));
-  }
-  var p = plage(r.txt);
-  if (p) log("  dates trouvees : " + p.n + "   de " + p.de + " a " + p.a);
-  resume("B " + titre + " : OK" + (p ? " (" + p.de + " a " + p.a + ")" : " (aucune date)"));
-  return r;
+function maj(){
+  var m = (document.documentElement.className || "mA").slice(1);
+  var hb = document.querySelector(".btn").getBoundingClientRect();
+  document.getElementById("etat").textContent =
+    "Mode " + m + " | ecran accueil : " + (navigator.standalone ? "OUI" : "NON (ouvrir depuis l icone)") +
+    " | zone heure : " + Math.round(zoneHaut()) + " pt | page defilee : " + Math.round(window.scrollY) +
+    " | cadre defile : " + Math.round(document.getElementById("defil").scrollTop) +
+    " | bouton Actualiser : " + Math.round(hb.top) + " a " + Math.round(hb.bottom) + " pt";
 }
-async function testJson(id){
-  log("\n=== B. JSON prevision " + id + " (contient-il des observations ?)");
-  var r = await chercher(PROXY + encodeURIComponent("https://www.cehq.gouv.qc.ca/depot/suivihydro/bd/JSON/" + id + ".json"));
-  log("  " + etat(r));
-  if (!r.ok) { resume("B JSON " + id + " : NON (" + r.status + ")"); return; }
-  var j; try { j = JSON.parse(r.txt); } catch(e) { log("  JSON illisible"); return; }
-  var tableaux = [];
-  Object.keys(j).forEach(function(k){
-    var v = j[k];
-    if (Array.isArray(v)) {
-      tableaux.push(k + "[" + v.length + "]");
-      log("  " + k + " : " + v.length + " elements");
-      if (v.length) { log("    premier : " + court(JSON.stringify(v[0]), 150)); log("    dernier : " + court(JSON.stringify(v[v.length - 1]), 150)); }
-    } else if (v && typeof v === "object") {
-      log("  " + k + " : objet, cles " + court(Object.keys(v).join(","), 120));
-    } else log("  " + k + " = " + court(v, 60));
-  });
-  var p = plage(r.txt);
-  resume("B JSON " + id + " : " + tableaux.join(" ") + (p ? " (" + p.de + " a " + p.a + ")" : ""));
-}
-
-// ---------- C. LI-COR (GINU) ----------
-function corpsLicor(st, temps, limite){
-  return {
-    channels: st[2].map(function(u){ return { channelUUID: u, channelType: "dataChannel",
-      metricName: "com.onset.sensordata.temperature_si", aggregationFunction: "avg",
-      aggregationInterval: { value: 60, unit: "minutes" }, limit: limite, order: "asc" }; }),
-    time: temps,
-    dashboardUUID: st[1]
-  };
-}
-function lireLicor(r){
-  var j; try { j = JSON.parse(r.txt); } catch(e) { return { err: "JSON illisible : " + court(r.txt, 150) }; }
-  var recs = j && j.value && j.value.records;
-  if (!Array.isArray(recs)) return { err: "pas de value.records : " + court(r.txt, 200) };
-  var lignes = [];
-  recs.forEach(function(rec){
-    var v = (rec && rec.datum && rec.datum.valid) || [];
-    var lab = String(rec && rec.sensorLabel || "?");
-    if (!v.length) { lignes.push({ lab: lab, n: 0 }); return; }
-    var ts = v.map(function(p){ return new Date(p[0]).getTime(); }).filter(function(x){ return !isNaN(x); }).sort(function(a, b){ return a - b; });
-    var vals = v.map(function(p){ return p[1]; }).filter(function(x){ return typeof x === "number"; });
-    lignes.push({ lab: lab, n: v.length, de: ts[0], a: ts[ts.length - 1],
-      min: Math.min.apply(null, vals), max: Math.max.apply(null, vals) });
-  });
-  return { lignes: lignes, nrec: recs.length };
-}
-async function testLicor(st){
-  var nom = st[0];
-  var essais = [
-    ["dernier 1 jour", { relative: { last: 1, unit: "days" } }],
-    ["derniers 7 jours", { relative: { last: 7, unit: "days" } }],
-    ["derniers 30 jours", { relative: { last: 30, unit: "days" } }],
-    ["derniers 120 jours", { relative: { last: 120, unit: "days" } }],
-    ["derniers 200 jours", { relative: { last: 200, unit: "days" } }]
-  ];
-  var meilleur = null;
-  for (var i = 0; i < essais.length; i++) {
-    log("\n=== C. LI-COR " + nom + " : " + essais[i][0]);
-    var r = await chercher("https://www.licor.cloud/api/v2/timeseriesdata", { post: corpsLicor(st, essais[i][1], 10000) });
-    log("  " + etat(r));
-    if (!r.ok) { log("  reponse : " + court(r.txt, 250)); continue; }
-    var L = lireLicor(r);
-    if (L.err) { log("  " + L.err); continue; }
-    log("  records : " + L.nrec);
-    L.lignes.forEach(function(x){
-      if (!x.n) { log("  " + x.lab + " : 0 point"); return; }
-      log("  " + x.lab + " : " + x.n + " points, du " + fq(x.de) + " au " + fq(x.a) + "  (min " + x.min.toFixed(1) + ", max " + x.max.toFixed(1) + ")");
-      if (/water/i.test(x.lab) && (!meilleur || x.de < meilleur.de)) meilleur = { de: x.de, a: x.a, n: x.n, essai: essais[i][0] };
-    });
-  }
-  // Fenetre absolue (date precise d ete) : format inconnu, deux variantes
-  var deb = "2026-08-10T00:00:00.000Z", fin = "2026-08-11T00:00:00.000Z";
-  var abs = [
-    ["absolu ISO (10 aout 2026)", { absolute: { start: deb, end: fin } }],
-    ["absolu ms (10 aout 2026)", { absolute: { start: Date.parse(deb), end: Date.parse(fin) } }]
-  ];
-  var absOk = "NON";
-  for (var k = 0; k < abs.length; k++) {
-    log("\n=== C. LI-COR " + nom + " : " + abs[k][0]);
-    var r2 = await chercher("https://www.licor.cloud/api/v2/timeseriesdata", { post: corpsLicor(st, abs[k][1], 100) });
-    log("  " + etat(r2));
-    if (!r2.ok) { log("  reponse : " + court(r2.txt, 250)); continue; }
-    var L2 = lireLicor(r2);
-    if (L2.err) { log("  " + L2.err); continue; }
-    L2.lignes.forEach(function(x){
-      log("  " + x.lab + " : " + x.n + " points" + (x.n ? ", du " + fq(x.de) + " au " + fq(x.a) + " (min " + x.min.toFixed(1) + ", max " + x.max.toFixed(1) + ")" : ""));
-      // OUI seulement si les points tombent VRAIMENT le 10 aout (sinon le serveur a ignore la date)
-      var dansFenetre = x.n && x.de >= Date.parse(deb) - 86400000 && x.a <= Date.parse(fin) + 86400000;
-      if (x.n && !dansFenetre) log("    (points hors du 10 aout : date ignoree par le serveur)");
-      if (dansFenetre && /water/i.test(x.lab)) absOk = "OUI (" + abs[k][0] + ")";
-    });
-  }
-  resume("C LI-COR " + nom + " : " + (meilleur ? "eau depuis " + fq(meilleur.de) + " jusqu au " + fq(meilleur.a) + " (" + meilleur.essai + ")" : "aucune eau") + " / date precise : " + absOk);
-}
-
-// ---------- D. Open-Meteo ----------
-async function testMeteo(titre, url){
-  log("\n=== D. Open-Meteo " + titre);
-  log("  " + court(url, 160));
-  var r = await chercher(url);
-  log("  " + etat(r));
-  var j; try { j = JSON.parse(r.txt); } catch(e) { j = null; }
-  if (!r.ok || !j || !j.hourly || !j.hourly.time) { log("  reponse : " + court(r.txt, 250)); resume("D Open-Meteo " + titre + " : NON (" + r.status + ")"); return; }
-  var t = j.hourly.time;
-  var vars = Object.keys(j.hourly).filter(function(k){ return k !== "time"; });
-  var pleins = vars.map(function(k){ var a = j.hourly[k]; var n = a.filter(function(x){ return x !== null; }).length; return k + " " + n + "/" + a.length; });
-  log("  heures : " + t.length + "   de " + t[0] + " a " + t[t.length - 1]);
-  log("  valeurs non nulles : " + pleins.join(", "));
-  resume("D Open-Meteo " + titre + " : OK, de " + t[0].slice(0, 10) + " a " + t[t.length - 1].slice(0, 10));
-}
-
-// ---------- E. Marees IWLS ----------
-async function testIwls(){
-  log("\n=== E. Marees IWLS Campbellton (02175)");
-  var r = await chercher("https://api-iwls.dfo-mpo.gc.ca/api/v1/stations?code=02175");
-  log("  station : " + etat(r));
-  var uuid = null; try { uuid = JSON.parse(r.txt)[0].id; } catch(e) {}
-  if (!uuid) { resume("E IWLS : station introuvable"); return; }
-  var essais = [7, 100, 400];
-  var res2 = [];
-  for (var i = 0; i < essais.length; i++) {
-    var d = jourIso(-essais[i]);
-    var from = d + "T04:00:00Z", to = jourIso(-essais[i] + 1) + "T04:00:00Z";
-    var r2 = await chercher("https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/" + uuid + "/data?time-series-code=wlp-hilo&from=" + from + "&to=" + to);
-    var n = 0; try { n = JSON.parse(r2.txt).length; } catch(e) {}
-    log("  il y a " + essais[i] + " jours (" + d + ") : " + etat(r2) + ", " + n + " marees");
-    res2.push(essais[i] + " j : " + (n ? n + " marees" : "NON"));
-  }
-  resume("E IWLS : " + res2.join(", "));
-}
-
-(async function(){
-  log("Maintenant (Quebec) : " + fq(Date.now()));
-  log("Duree prevue : 1 a 2 minutes. Ne pas quitter la page.");
-  await testTableau("011509", "Matapedia");
-  await testTableau("010802", "Bonaventure");
-  await testFichier("historique officiel 011509_Q.txt", "https://www.cehq.gouv.qc.ca/depot/historique_donnees/fichier/011509_Q.txt");
-  await testFichier("fiche station historique", "https://www.cehq.gouv.qc.ca/hydrometrie/historique_donnees/fiche_station.asp?NoStation=011509");
-  await testFichier("graphique suivi", "https://www.cehq.gouv.qc.ca/suivihydro/graphique.asp?NoStation=011509%20%20%20%20");
-  await testJson("011509");
-  for (var i = 0; i < LICOR.length; i++) await testLicor(LICOR[i]);
-  var h = "&hourly=temperature_2m,precipitation,wind_speed_10m,pressure_msl,cloud_cover&timezone=America%2FToronto";
-  var base = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LNG;
-  await testMeteo("past_days=92", base + h + "&past_days=92&forecast_days=1");
-  await testMeteo("date precise -120 j", base + h + "&start_date=" + jourIso(-120) + "&end_date=" + jourIso(-120));
-  await testMeteo("archive -10 j", "https://archive-api.open-meteo.com/v1/archive?latitude=" + LAT + "&longitude=" + LNG + h + "&start_date=" + jourIso(-10) + "&end_date=" + jourIso(-10));
-  await testIwls();
-  log("\nFIN");
-  resume("FIN");
-})();
+window.addEventListener("scroll", maj, { passive: true });
+document.getElementById("defil").addEventListener("scroll", maj, { passive: true });
+window.addEventListener("resize", function(){ placer(); maj(); });
+var depart = "A"; try { depart = localStorage.getItem("testflou_mode") || "A"; } catch(e) {}
+mode(depart);
+setInterval(maj, 500);
 </script>
 </body>
 </html>
