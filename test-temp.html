@@ -2,145 +2,98 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Test Flou">
-<meta name="theme-color" content="#142230">
-<title>Test Flou 2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test Portes 1</title>
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { background: #142230; color: #f0ede4; font-family: Menlo, monospace; overflow-x: hidden; max-width: 100%; }
-body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-
-/* En-tete, copie de celle de CurrentRun */
-header { padding: 14px 16px 8px; border-bottom: 1px solid rgba(201,168,76,0.25); background: #1b2d3e; z-index: 100;
-         position: sticky; top: 0; }
-.ht { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.logo { display: flex; align-items: center; gap: 10px; }
-.cr { width: 42px; height: 42px; border: 1.5px solid #c9a84c; border-radius: 50%; display: flex; align-items: center;
-      justify-content: center; font: italic 700 18px Georgia, serif; color: #c9a84c; }
-.titre { font: italic 400 23px Georgia, serif; } .titre b { color: #c9a84c; }
-.droite { text-align: right; }
-.btn { border: 1px solid #c9a84c; color: #c9a84c; font-size: 9px; padding: 6px 10px; border-radius: 4px; letter-spacing: 0.1em; display: inline-block; }
-.maj { font-size: 8px; color: #7a9ab0; margin-top: 5px; letter-spacing: 0.08em; }
-
-/* Mode B : en-tete descendu, reglable avec le curseur */
-html.mB header { padding-top: calc(14px + var(--desc, 30px)); }
-
-/* Mode C : la page ne bouge plus, seul le cadre des cartes defile */
-html.mC, html.mC body { height: 100%; overflow: hidden; }
-html.mC body { padding-top: 0; }
-html.mC header { position: fixed; left: 0; right: 0; top: 0; padding-top: calc(14px + env(safe-area-inset-top)); }
-html.mC #defil { position: fixed; left: 0; right: 0; bottom: 0; padding-bottom: 110px !important; overflow-y: auto; -webkit-overflow-scrolling: touch;
-                 padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-
-/* Regle graduee fixe a droite, en points */
-#regle { position: fixed; right: 0; top: 0; width: 44px; height: 160px; z-index: 500; pointer-events: none; }
-#regle div { position: absolute; right: 0; height: 1px; background: #4ade9a; }
-#regle span { position: absolute; right: 16px; font-size: 9px; color: #4ade9a; transform: translateY(-50%); }
-
-.boite { margin: 12px 16px; padding: 12px; border: 1px solid rgba(201,168,76,0.3); border-radius: 10px; background: #1b2d3e; font-size: 11px; line-height: 1.7; }
-.boite b { color: #c9a84c; }
-.modes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
-.modes button { font: 700 13px Menlo, monospace; padding: 12px 4px; border-radius: 8px; border: 1px solid #c9a84c; background: none; color: #c9a84c; -webkit-appearance: none; }
-.modes button.on { background: #c9a84c; color: #142230; }
-.curseur { margin-top: 12px; }
-.curseur input { width: 100%; height: 34px; accent-color: #c9a84c; }
-.curseur .val { font: 700 22px Menlo, monospace; color: #c9a84c; text-align: center; }
-.carte { margin: 10px 16px; padding: 14px; border-radius: 10px; background: #1b2d3e; border-left: 4px solid #4ade9a; }
-.carte h3 { font: 700 20px Georgia, serif; }
-.carte p { font-size: 10px; color: #7a9ab0; margin-top: 4px; letter-spacing: 0.15em; }
-.carte .v { float: right; font: 700 26px Menlo, monospace; color: #7ab8e0; margin-top: -30px; }
-#pied { position: fixed; left: 0; right: 0; bottom: 0; z-index: 600; background: rgba(15,25,35,0.95); border-top: 1px solid #c9a84c;
-        padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); font-size: 10px; line-height: 1.5; color: #4ade9a; }
-#defil { padding-bottom: 110px; }
+body{background:#142230;color:#f0ede4;font-family:monospace;padding:14px;font-size:12px}
+h1{font-size:14px;color:#c9a84c}
+pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#1b2d3e;padding:9px;border-radius:6px}
+button{font-size:15px;padding:8px 14px;margin:0 8px 10px 0;background:#c9a84c;color:#142230;border:0;border-radius:6px}
+#res{border:1px solid #c9a84c;font-size:13px}
 </style>
 </head>
 <body>
-<div id="regle"></div>
-<div id="pied"><span id="etat">...</span></div>
-<header>
-  <div class="ht">
-    <div class="logo"><div class="cr">CR</div><div class="titre">Current<b>Run</b></div></div>
-    <div class="droite"><div class="btn">&#8635; Actualiser</div><div class="maj">MAJ 2026-12-01 &middot; 09:07</div></div>
-  </div>
-</header>
-<div id="defil">
-  <div class="boite">
-    <b>TEST FLOU 2</b>
-    <div class="curseur"><div class="val" id="val">+30 px</div>
-      <input type="range" id="desc" min="0" max="40" step="2" value="30" oninput="regler(this.value)"></div>
-    <div class="modes"><button id="bA" onclick="mode(&quot;A&quot;)">A actuel</button><button id="bB" onclick="mode(&quot;B&quot;)">B descendu</button><button id="bC" onclick="mode(&quot;C&quot;)">C cadre</button></div>
-  </div>
-  <div class="boite">
-    <b>Reglage fin du mode B :</b><br>
-    1. Bouger le curseur : il descend en-tete de 0 a 40 px.<br>
-    2. Choisir la plus petite valeur ou le bouton Actualiser et le logo CR sont bien nets.<br>
-    3. Faire une capture a cette valeur.<br>
-    Bandeau du bas : position du bouton et du logo, en points.
-  </div>
-  <div id="cartes"></div>
-</div>
+<h1>Test Portes 1 - MSP Vigilance porte A et porte B</h1>
+<button id="go">Relancer</button><button id="cp">Copier</button><span id="cpm"></span>
+<pre id="res">RESUME (se remplit a la fin)</pre>
+<pre id="out">Demarrage...</pre>
 <script>
-var R = ["Bonaventure", "Cascapedia", "Dartmouth", "Matapedia", "Nouvelle", "Petite Cascapedia", "Saint-Jean", "York", "Sainte-Anne", "Madeleine", "Matane", "Mitis", "Rimouski", "Patapedia", "Sainte-Marguerite"];
-var h = "";
-R.forEach(function(n, i){ h += "<div class=\"carte\"><h3>" + n + "</h3><p>STATION 0" + (10802 + i * 101) + "</p><div class=\"v\">" + (12.6 + i * 3.1).toFixed(1) + "</div></div>"; });
-document.getElementById("cartes").innerHTML = h;
+var out = document.getElementById("out"), res = document.getElementById("res");
+function log(s){ out.textContent += "\n" + s; }
+window.onerror = function(m, f, l){ log("ERREUR ligne " + l + " : " + m); };
+window.addEventListener("unhandledrejection", function(e){ log("ERREUR (promesse) : " + (e.reason && e.reason.message ? e.reason.message : e.reason)); });
+document.getElementById("cp").onclick = function(){
+  try { navigator.clipboard.writeText(res.textContent + "\n\n" + out.textContent).then(function(){ document.getElementById("cpm").textContent = "copie !"; }); } catch(e) {}
+};
 
-var rg = document.getElementById("regle"), rh = "";
-for (var y = 0; y <= 150; y += 5) {
-  var long = y % 10 === 0;
-  rh += "<div style=\"top:" + y + "px;width:" + (long ? 12 : 6) + "px\"></div>";
-  if (long) rh += "<span style=\"top:" + y + "px\">" + y + "</span>";
-}
-rg.innerHTML = rh;
+var PORTES = {
+  A: "https://geoegl.msp.gouv.qc.ca/apis/mapserver-vigilance/ws/vigilance.fcgi?service=wfs&version=1.1.0&request=getfeature&typename=stations_igo2_public&outputformat=geojson",
+  B: "https://geoegl.msp.gouv.qc.ca/apis/wss/vigilance.fcgi?service=wms&version=1.3.0&request=getfeatureinfo&layers=stations_igo2_public&query_layers=stations_igo2_public&styles=&crs=EPSG:4326&bbox=44.5,-80,63,-57&width=3&height=3&i=1&j=1&feature_count=3000&info_format=geojson"
+};
+var STATIONS = [["010802", "Bonaventure"], ["011509", "Matapedia"], ["021407", "Sainte-Anne"], ["021601", "Matane"]];
 
-function zoneHaut(){
-  var d = document.createElement("div");
-  d.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);width:1px;visibility:hidden";
-  document.body.appendChild(d); var v = d.getBoundingClientRect().height; d.remove(); return v;
+var FMT = new Intl.DateTimeFormat("fr-CA", {timeZone:"America/Toronto", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
+function quand(t){ return FMT.format(new Date(t)); }
+// Meme lecture des dates que l app (v1.65) : « 2026/11/28 17:00:00 » (porte B) devient ISO, Z si aucun fuseau
+function dateMSP(raw){
+  if (raw == null || raw === "") return NaN;
+  var s = String(raw).trim().replace(/^(\d{4})\/(\d{2})\/(\d{2})[ T]/, "$1-$2-$3T");
+  if (!/Z$|[+-]\d{2}:?\d{2}$/.test(s)) s += "Z";
+  return new Date(s).getTime();
 }
-function placer(){
-  var dv = document.getElementById("defil");
-  if (document.documentElement.className === "mC") dv.style.top = document.querySelector("header").getBoundingClientRect().height + "px";
-  else dv.style.top = "";
+function court(s, n){ s = String(s).replace(/\s+/g, " "); return s.length > n ? s.slice(0, n) + "..." : s; }
+
+async function essai(nom){
+  log("\n=== Porte " + nom);
+  var ctrl = new AbortController(), tm = setTimeout(function(){ ctrl.abort(); }, 15000), t0 = Date.now();
+  var r, txt = "";
+  try {
+    r = await fetch(PORTES[nom], { cache: "no-store", signal: ctrl.signal });
+    txt = await r.text();
+  } catch(e) {
+    clearTimeout(tm);
+    var pourquoi = e && e.name === "AbortError" ? "aucune reponse en 15 s" : String(e && e.message || e);
+    log("  ECHEC reseau : " + pourquoi);
+    return "Porte " + nom + " : EN PANNE (" + pourquoi + ")";
+  }
+  clearTimeout(tm);
+  var ms = Date.now() - t0;
+  log("  HTTP " + r.status + ", " + txt.length + " car., " + ms + " ms");
+  var j = null; try { j = JSON.parse(txt); } catch(e) {}
+  if (!r.ok || !j || !Array.isArray(j.features)) {
+    log("  reponse : " + court(txt, 300));
+    if (j && j.error === "offline") return "Porte " + nom + " : pas de reseau (reponse du service worker)";
+    return "Porte " + nom + " : EN PANNE (HTTP " + r.status + ", " + court(txt.replace(/<[^>]*>/g, " "), 80) + ")";
+  }
+  var max = -Infinity, par = {};
+  j.features.forEach(function(f){
+    var p = f && f.properties; if (!p) return;
+    var t = dateMSP(p.dern_date_prise_valeur_utc);
+    if (!isNaN(t) && t <= Date.now() + 2 * 3600000 && t > max) max = t;
+    par[String(p.station)] = p;
+  });
+  var age = max === -Infinity ? Infinity : (Date.now() - max) / 3600000;
+  log("  stations : " + j.features.length + "   mesure la plus recente : " + (isFinite(age) ? quand(max) + " (il y a " + age.toFixed(1) + " h)" : "aucune"));
+  STATIONS.forEach(function(s){
+    var p = par[s[0]];
+    if (!p) { log("  " + s[1] + " : absente"); return; }
+    var t = dateMSP(p.dern_date_prise_valeur_utc);
+    log("  " + s[1] + " : " + p.dern_valeur_deb + " m3/s a " + (isNaN(t) ? "?" : quand(t)));
+  });
+  var etat = !isFinite(age) ? "repond, mais sans dates" : age > 6 ? "FIGEE (rien de neuf depuis " + age.toFixed(1) + " h)" : "OK, fraiche";
+  return "Porte " + nom + " : " + etat + " - " + j.features.length + " stations, " + ms + " ms";
 }
-function regler(v){
-  document.documentElement.style.setProperty("--desc", v + "px");
-  document.getElementById("val").textContent = "+" + v + " px";
-  try { localStorage.setItem("testflou_desc", v); } catch(e) {}
-  if (document.documentElement.className !== "mB") mode("B"); else maj();
+
+async function lancer(){
+  out.textContent = "Demarrage...\nMaintenant : " + quand(Date.now()) + (navigator.serviceWorker && navigator.serviceWorker.controller ? "\n(service worker actif)" : "");
+  res.textContent = "RESUME\n...";
+  var a = await essai("A");
+  var b = await essai("B");
+  res.textContent = "RESUME\n" + a + "\n" + b + "\nFIN";
+  log("\nFIN");
 }
-function mode(m){
-  document.documentElement.className = "m" + m;
-  ["A", "B", "C"].forEach(function(x){ document.getElementById("b" + x).className = x === m ? "on" : ""; });
-  try { localStorage.setItem("testflou_mode", m); } catch(e) {}
-  window.scrollTo(0, 0); document.getElementById("defil").scrollTop = 0;
-  placer(); maj();
-}
-function maj(){
-  var m = (document.documentElement.className || "mA").slice(1);
-  var hb = document.querySelector(".btn").getBoundingClientRect();
-  document.getElementById("etat").textContent =
-    "Mode " + m + " | ecran accueil : " + (navigator.standalone ? "OUI" : "NON (ouvrir depuis l icone)") +
-    " | zone heure : " + Math.round(zoneHaut()) + " pt | page defilee : " + Math.round(window.scrollY) +
-    " | cadre defile : " + Math.round(document.getElementById("defil").scrollTop) +
-    " | bouton Actualiser : " + Math.round(hb.top) + " a " + Math.round(hb.bottom) + " pt" +
-    " | logo : " + Math.round(document.querySelector(".cr").getBoundingClientRect().top) + " pt" +
-    (m === "B" ? " | descente : +" + document.getElementById("desc").value + " px" : "");
-}
-window.addEventListener("scroll", maj, { passive: true });
-document.getElementById("defil").addEventListener("scroll", maj, { passive: true });
-window.addEventListener("resize", function(){ placer(); maj(); });
-var depart = "B", d0 = "30";
-try { d0 = localStorage.getItem("testflou_desc") || "30"; } catch(e) {}
-document.getElementById("desc").value = d0;
-document.documentElement.style.setProperty("--desc", d0 + "px");
-document.getElementById("val").textContent = "+" + d0 + " px";
-mode(depart);
-setInterval(maj, 500);
+document.getElementById("go").onclick = lancer;
+lancer();
 </script>
 </body>
 </html>
