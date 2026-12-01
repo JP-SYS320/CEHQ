@@ -460,6 +460,82 @@
   .mont-note{font-size:0.55rem; color:var(--muted); line-height:1.7; letter-spacing:0.02em}
   .mont-note b{color:var(--text); font-weight:400}
 
+  /* ─── Journal de pêche (v1.82) — même habillage que l'écran Montaison ─── */
+  #jr-ecran{
+    position:fixed; inset:0; background:var(--bg); z-index:9998;
+    overflow-y:auto; -webkit-overflow-scrolling:touch; display:none;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #jr-ecran.on{display:block}
+  #jr-corps{padding-bottom:40px}
+  .jr-champ{margin-top:14px}
+  .jr-champ:first-child{margin-top:0}
+  .jr-lab{font-size:0.55rem; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase;
+          margin-bottom:6px; display:flex; justify-content:space-between; gap:8px}
+  .jr-lab i{font-style:normal; text-transform:none; letter-spacing:0}
+  /* 16 px : en dessous, Safari zoome sur le champ touché */
+  .jr-input{display:block; width:100%; min-width:0; box-sizing:border-box; background:#0f1923;
+            border:1px solid rgba(201,168,76,0.3); border-radius:8px; color:var(--text);
+            font-size:16px; padding:10px 12px; font-family:inherit; min-height:44px;
+            -webkit-appearance:none; appearance:none; text-align:left}
+  .jr-input::placeholder{color:#5f7487}
+  textarea.jr-input{resize:none}
+  .jr-seg{display:flex; border:1px solid rgba(201,168,76,0.4); border-radius:8px; overflow:hidden}
+  .jr-seg button{flex:1; min-width:0; background:none; border:none; text-align:center; padding:11px 4px;
+                 font-family:inherit; font-size:0.72rem; color:var(--muted); cursor:pointer;
+                 -webkit-appearance:none; appearance:none}
+  .jr-seg button+button{border-left:1px solid rgba(201,168,76,0.4)}
+  .jr-seg button.on{background:rgba(201,168,76,0.16); color:var(--accent); font-weight:700}
+  .jr-pas{display:flex; align-items:center; gap:8px}
+  .jr-pas .jr-input{text-align:center; font-size:20px; font-weight:700}
+  .jr-pas button{width:46px; height:46px; flex-shrink:0; border-radius:8px; border:1px solid rgba(201,168,76,0.4);
+                 background:none; color:var(--accent); font-size:22px; font-family:inherit; cursor:pointer;
+                 -webkit-appearance:none; appearance:none}
+  .jr-ligne2{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; margin-top:8px}
+  .jr-ligne2.une{grid-template-columns:minmax(0,1fr)}
+  .jr-ligne2.une #jr-date{display:none}
+  .jr-btn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:12px;
+          border-radius:8px; font-size:0.75rem; letter-spacing:0.06em; font-family:inherit; margin-top:10px;
+          background:none; color:var(--accent); border:1px solid rgba(201,168,76,0.4); cursor:pointer;
+          -webkit-appearance:none; appearance:none}
+  .jr-btn.or{background:var(--accent); color:#142230; border:none; font-weight:700}
+  .jr-btn.danger{color:#f06260; border-color:rgba(240,98,96,0.45)}
+  .jr-btn svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+  .jr-cond{font-size:0.62rem; color:var(--muted); line-height:1.9; overflow-wrap:anywhere}
+  .jr-cond b{color:var(--text)}
+  .jr-resume{display:grid; grid-template-columns:repeat(3,1fr); text-align:center}
+  .jr-resume > div + div{border-left:1px solid rgba(201,168,76,0.2)}
+  .jr-entree{padding:12px 0; border-bottom:1px solid rgba(201,168,76,0.15); display:flex; gap:10px;
+             align-items:flex-start; cursor:pointer}
+  .jr-entree:first-child{padding-top:0}
+  .jr-entree:last-child{border-bottom:none; padding-bottom:0}
+  .jr-taille{flex-shrink:0; width:50px; text-align:center; border:1px solid rgba(201,168,76,0.35); border-radius:8px; padding:6px 0}
+  .jr-taille b{display:block; font-size:1.05rem; color:var(--text)}
+  .jr-taille span{font-size:0.5rem; color:var(--muted); letter-spacing:0.1em}
+  .jr-annee{font-size:0.55rem; color:var(--accent); letter-spacing:0.15em; margin:14px 16px 0}
+  .jr-vide{text-align:center; padding:26px 10px; color:var(--muted); font-size:0.7rem; line-height:1.8}
+  .jr-note{margin:8px 16px; font-size:0.52rem; color:var(--muted); text-align:center; line-height:1.6}
+  .jr-msg{margin:10px 16px 0; font-size:0.62rem; text-align:center; line-height:1.6; color:#4ade9a}
+  .jr-msg.err{color:#f06260}
+  .jr-attente{border:1px dashed rgba(201,168,76,0.45); border-radius:8px; padding:9px 11px; margin-top:8px;
+              font-size:0.62rem; color:var(--muted); line-height:1.7}
+  .jr-attente b{color:var(--accent); letter-spacing:0.08em; font-size:0.56rem}
+  .jr-badge{display:inline-block; font-size:0.5rem; letter-spacing:0.1em; color:var(--accent);
+            border:1px dashed rgba(201,168,76,0.55); border-radius:4px; padding:1px 5px; margin-top:3px}
+  .jr-moy{font-size:0.5rem; color:var(--muted); letter-spacing:0.06em}
+  .jr-nd{color:var(--muted)}
+  .jr-acces{flex-shrink:0; margin-left:auto; padding:0; width:38px; display:inline-flex; align-items:center; justify-content:center}
+  .jr-acces svg{width:15px; height:15px; stroke:var(--accent); fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+  .filters .filter-btn{flex-shrink:0}
+  /* 320 px : trois filtres + le livre débordaient de 13 px */
+  @media (max-width:360px){
+    .filters{gap:6px}
+    .filters .filter-btn{padding-left:9px; padding-right:9px}
+    .filters .jr-acces{padding:0; width:34px}
+    /* date et heure l'une sous l'autre : « 10 juil. 2026 » ne tient pas à côté de l'heure */
+    .jr-ligne2{grid-template-columns:minmax(0,1fr)}
+  }
+
   /* ─── Écran mot de passe ─── */
   #pw-screen {
     position: fixed; inset: 0; background: #0f1923; z-index: 9999;
@@ -742,6 +818,8 @@ if (authOk) {
   <div class="filter-btn active" onclick="filterStations('gaspesie', this)">Gaspésie</div>
   <div class="filter-btn" onclick="filterStations('bas-st-laurent', this)">Bas-St-Laurent</div>
   <div class="filter-btn" onclick="filterStations('autres', this)">Autres</div>
+  <!-- v1.82 : journal de pêche -->
+  <button class="filter-btn jr-acces" onclick="jrOuvrirJournal()" aria-label="Journal de pêche"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg></button>
 </div>
 
 <div class="grid" id="stationGrid"></div>
@@ -756,6 +834,15 @@ if (authOk) {
     <button class="mont-fermer" onclick="fermerMontaison()">✕ Fermer</button>
   </div>
   <div id="mont-corps"></div>
+</div>
+
+<!-- ─── Journal de pêche (v1.82) ──────────────────────────────────────────── -->
+<div id="jr-ecran">
+  <div class="mont-tete">
+    <h2 id="jr-titre"></h2>
+    <button class="mont-fermer" onclick="jrFermer()">✕ Fermer</button>
+  </div>
+  <div id="jr-corps"></div>
 </div>
 
 <footer>
@@ -776,7 +863,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.81<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.82<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4525,6 +4612,7 @@ function buildCards() {
           </div>
           <div class="dv-mont-date" style="font-size:0.5rem;color:#9ab5c7;margin-top:5px;text-align:right"></div>
         </div>` : ''}
+        <button class="jr-btn" onclick="event.stopPropagation(); jrNouvelle('${s.id}')">${ICO.poisson}Noter une prise</button>
         ${linksHtml}
       </div>`;
     // Mitis n'a pas de station hydrométrique CEHQ, donc pas de débit ni
@@ -4548,6 +4636,681 @@ function buildCards() {
     }
     grid.appendChild(div);
   });
+}
+
+// ─── JOURNAL DE PÊCHE (v1.82) ────────────────────────────────────────────────
+// Les prises notées restent sur CET iPhone (localStorage « journal_prises »,
+// protégé par navigator.storage.persist depuis v1.74 et jamais touché par
+// purgerCachesAnciens). Exporter/Importer = fichier CSV via la feuille de
+// partage d'iOS, pour la sauvegarde et Numbers.
+//
+// Conditions : jamais saisies à la main (sauf la jauge de la Patapédia). Elles
+// sont COMPLÉTÉES AUTOMATIQUEMENT, tout de suite si le réseau est là, sinon au
+// retour du réseau (voir jrCompleterTout). Ce qu'on retrouve après coup a été
+// mesuré sur iPhone le 30 nov 2026 (page « Test Historique 1 ») :
+//   - débit aux 15 min : 6,8 jours (JSON CEHQ « diffusion » = tableau.asp) ;
+//     au-delà, moyenne du jour (JSON « sommaire », depuis le 1er mars) ;
+//     avant : N/D ;
+//   - marées IWLS : n'importe quelle date ;
+//   - pluie Open-Meteo : 92 jours (forecast), au-delà le service d'archives ;
+//   - température GINU (LI-COR) : toute la saison, en « derniers N jours »
+//     (le mode « date précise » est refusé par le serveur) ;
+//   - lune : calculée ici (le tableau MOON ne remonte pas avant nov. 2026).
+//
+// Une condition vaut : absente (undefined) = à chercher ; null = N/D définitif
+// (la source a répondu sans valeur) ; un nombre = trouvée. Une panne réseau
+// laisse « absente » : on réessaiera à la prochaine actualisation.
+const JR_CLE = 'journal_prises';
+const JR_PROXY = 'https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=';
+const JR_CHARTE = {19:2.7,20:3.1,21:3.4,22:4.2,23:5.0,24:5.8,25:6.6,26:7.4,27:8.2,28:9.0,29:9.8,30:10.7,
+  31:11.8,32:12.4,33:13.7,34:15.2,35:16.7,36:18.2,37:19.7,38:21.2,39:22.7,40:24.2,41:25.7,42:27.2,43:28.7,
+  44:30.3,45:31.8,46:33.3,47:34.8,48:36.3};
+const JR_LIVRE = '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg>';
+
+// Poids estimé selon la charte (interpolé entre deux pouces), null hors charte.
+function jrLivres(po) {
+  if (typeof po !== 'number' || !(po >= 19 && po <= 48)) return null;
+  const a = Math.floor(po), b = Math.ceil(po);
+  return a === b ? JR_CHARTE[a] : JR_CHARTE[a] + (JR_CHARTE[b] - JR_CHARTE[a]) * (po - a);
+}
+const jrEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 31.5 → « 31½ »
+const jrPo = po => (Math.floor(po) + (po % 1 >= 0.25 && po % 1 < 0.75 ? '½' : '')) .replace(/^0½$/, '½');
+const jrNb = (v, d) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d);
+const jrDebitTxt = v => jrNb(v, v >= 100 ? 0 : 1);
+function jrPm(min) {
+  const a = Math.abs(min);
+  return `PM${min >= 0 ? '+' : '−'}${Math.floor(a / 60)}h${pad2(a % 60)}`;
+}
+function jrQuandTxt(p) {
+  const [, m, j] = p.date.split('-').map(Number);
+  return `${j} ${MOIS[m - 1]} · ${p.heure}`;
+}
+
+// Lune : âge en jours depuis la nouvelle lune (lunaison moyenne, ±0,5 j :
+// assez pour nommer la phase), puis le nom de la phase la plus proche.
+function jrLuneAge(t) {
+  const S = 29.530588853;
+  let a = ((t - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) % S;
+  return a < 0 ? a + S : a;
+}
+function jrLuneNom(t) {
+  const N = ['nouvelle lune', 'croissant', 'premier quartier', 'gibbeuse croissante',
+             'pleine lune', 'gibbeuse décroissante', 'dernier quartier', 'dernier croissant'];
+  return N[Math.round(jrLuneAge(t) / 29.530588853 * 8) % 8];
+}
+
+// ─── Stockage ────────────────────────────────────────────────────────────────
+function jrLire() {
+  let brut = null;
+  try { brut = localStorage.getItem(JR_CLE); } catch (e) { return []; }
+  if (!brut) return [];
+  try {
+    // Tout est gardé tel quel, même une prise d'une rivière retirée de l'app :
+    // une écriture ne doit jamais effacer ce qui n'est simplement pas affiché.
+    const a = JSON.parse(brut);
+    if (Array.isArray(a)) return a.filter(p => p && typeof p === 'object');
+  } catch (e) {}
+  // Journal illisible : on met l'original de côté AVANT qu'une écriture ne
+  // l'écrase, pour ne jamais perdre des prises sans trace.
+  safeSetItem('journal_prises_abime_' + Date.now(), brut);
+  retirerStockage(JR_CLE);
+  return [];
+}
+// Prise affichable : bonne forme et rivière connue de l'app.
+const jrValide = p => !!(p && p.id && STATION_MAP[p.st] && /^\d{4}-\d{2}-\d{2}$/.test(p.date)
+  && /^\d{2}:\d{2}$/.test(p.heure) && typeof p.po === 'number' && Number.isFinite(p.po));
+const jrEcrire = liste => safeSetItem(JR_CLE, JSON.stringify(liste));
+const jrInstant = p => msQc(p.date, +p.heure.slice(0, 2), +p.heure.slice(3, 5));
+const jrTri = (a, b) => (b.date + b.heure).localeCompare(a.date + a.heure);
+
+// Conditions qui existent pour cette rivière.
+function jrSources(s) {
+  if (!s || !STATION_MAP[s.id]) return { debit: false, maree: false, pluie: false, temp: false };
+  return { debit: s.id !== 'MITIS' && s.id !== 'PATAPEDIA',
+           maree: !!(s.iwls || s.iwlsCode), pluie: s.lat != null && s.lng != null, temp: !!s.licor };
+}
+function jrACompleter(p) {
+  if (!jrValide(p)) return false;
+  const s = STATION_MAP[p.st];
+  const k = jrSources(s), c = p.cond || {};
+  return (k.debit && c.debit === undefined) || (k.maree && c.maree === undefined)
+      || (k.pluie && c.pluie === undefined) || (k.temp && (c.eau === undefined || c.air === undefined));
+}
+
+// ─── Sources (une fonction par condition) ───────────────────────────────────
+// Rend { ok, status, txt }. ok=false + status 0/503 = panne réseau (le service
+// worker répond 503 « offline » quand il n'a rien) : à réessayer.
+async function jrFetch(url, opts = {}, ms = 15000) {
+  const ctrl = new AbortController();
+  const tm = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { cache: 'no-store', credentials: 'omit', ...opts, signal: ctrl.signal });
+    const txt = await res.text();
+    return { ok: res.ok, status: res.status, txt };
+  } catch (e) {
+    return { ok: false, status: 0, txt: '' };
+  } finally { clearTimeout(tm); }
+}
+
+// Tendance au moment de la prise : 3 dernières mesures (heure précédente)
+// contre la moyenne de 5 à 7 h avant — même fenêtre que les cartes.
+function jrTendance(serie, t) {
+  const moy = a => a.reduce((x, e) => x + e.v, 0) / a.length;
+  const rec = serie.filter(e => e.t <= t + 15 * 60000 && e.t >= t - 3600000).slice(-3);
+  const ref = serie.filter(e => e.t >= t - 7 * 3600000 && e.t <= t - 5 * 3600000);
+  if (!rec.length || !ref.length) return null;
+  const r = moy(ref), d = moy(rec) - r;
+  return Math.abs(d) / Math.max(r, 0.01) < 0.003 ? 'stable' : d > 0 ? 'up' : 'down';
+}
+// Heures CEHQ en HNE (UTC−5) toute l'année, comme le tableau (voir hydratation).
+const jrHne = (ymd, hm) => {
+  const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || ''), h = /^(\d{1,2}):(\d{2})/.exec(hm || '');
+  return d && h ? Date.UTC(+d[1], +d[2] - 1, +d[3], +h[1], +h[2]) + 5 * 3600000 : NaN;
+};
+const jrDebitOk = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 100000;
+
+async function jrDebit(s, p, t) {
+  let serie = [], jours = {};
+  const url = `https://www.cehq.gouv.qc.ca/depot/suivihydro/bd/JSON/${s.id}.json`;
+  const r = await jrFetch(JR_PROXY + encodeURIComponent(url), {}, 20000);
+  if (r.ok) {
+    let j; try { j = JSON.parse(r.txt); } catch (e) { return undefined; }
+    if (!j || typeof j !== 'object') return undefined;
+    (Array.isArray(j.diffusion) ? j.diffusion : []).forEach(d => {
+      if (!d || (d.typeDonnee && d.typeDonnee !== 'D')) return;
+      const v = typeof d.donnee === 'number' ? d.donnee : parseFloat(String(d.donnee ?? '').replace(',', '.'));
+      const tt = jrHne(d.dateDonnee, d.heureDonnee);
+      if (jrDebitOk(v) && !isNaN(tt)) serie.push({ t: tt, v });
+    });
+    const som = Array.isArray(j.sommaire) ? j.sommaire.filter(x => x && typeof x === 'object') : [];
+    const seq10 = som.some(x => x.noSeqDefinitionDonnee === 10);
+    som.forEach(x => {
+      if (seq10 && x.noSeqDefinitionDonnee !== 10) return;
+      const d = String(x.dateDonneeHydrique || '').slice(0, 10);
+      // Valeur corrigée d'abord : l'hiver, la brute est faussée par les glaces.
+      const v = x.valeurCorrigeeEstimee != null ? x.valeurCorrigeeEstimee : x.valeurDonneeHydrique;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d) && jrDebitOk(v)) jours[d] = v;
+    });
+  } else if (r.status === 404) {
+    // Pas de fichier JSON pour cette station : le tableau (6,8 jours) seulement.
+    const tb = await jrFetch(JR_PROXY + encodeURIComponent(
+      `https://www.cehq.gouv.qc.ca/suivihydro/tableau.asp?NoStation=${s.id}%20%20%20%20`), {}, 20000);
+    if (!tb.ok) return undefined;
+    const txt = tb.txt.replace(/&nbsp;|&#160;|&#xa0;/gi, ' ').replace(/<[^>]*>/g, ' ');
+    const re = /(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}):\d{2}/g;
+    let m;
+    while ((m = re.exec(txt))) {
+      const nb = (txt.slice(re.lastIndex, re.lastIndex + 80).match(/^[\s\d.,]*/)[0].match(/\d+(?:[.,]\d+)?/g) || []);
+      const v = nb.length ? parseFloat(nb[nb.length - 1].replace(',', '.')) : NaN;
+      if (jrDebitOk(v)) serie.push({ t: jrHne(m[1], m[2]), v });
+    }
+  } else return undefined;
+
+  serie.sort((a, b) => a.t - b.t);
+  let pres = null;
+  serie.forEach(e => { if (!pres || Math.abs(e.t - t) < Math.abs(pres.t - t)) pres = e; });
+  if (pres && Math.abs(pres.t - t) <= 3 * 3600000) {
+    const tend = jrTendance(serie, t);
+    return tend ? { debit: Math.round(pres.v * 100) / 100, tend } : { debit: Math.round(pres.v * 100) / 100 };
+  }
+  const age = Date.now() - t;
+  // Prise toute récente, mesure pas encore publiée : on attend.
+  if (age < 6 * 3600000 && (!serie.length || serie[serie.length - 1].t < t)) return undefined;
+  if (jours[p.date] != null) return { debit: Math.round(jours[p.date] * 100) / 100, debitMoy: true };
+  if (age < 36 * 3600000) return undefined;   // moyenne du jour pas encore publiée
+  return { debit: null };
+}
+
+async function jrMaree(s, t) {
+  let uuid = s.iwls || null;
+  if (!uuid && s.iwlsCode) {
+    try { uuid = await resolveIwlsUuid(s.iwlsCode); } catch (e) { return undefined; }
+  }
+  if (!uuid) return null;
+  const iso = ms => new Date(ms).toISOString().slice(0, 19) + 'Z';
+  const r = await jrFetch(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${uuid}/data?time-series-code=wlp-hilo&from=${iso(t - 14 * 3600000)}&to=${iso(t + 14 * 3600000)}`);
+  if (!r.ok) return undefined;
+  let d; try { d = JSON.parse(r.txt); } catch (e) { return undefined; }
+  d = (Array.isArray(d) ? d : []).filter(x => x && typeof x.value === 'number' && Number.isFinite(x.value)
+        && Math.abs(x.value) < 100 && x.eventDate != null && !isNaN(new Date(x.eventDate).getTime()))
+      .map(x => ({ t: new Date(x.eventDate).getTime(), v: x.value }));
+  if (d.length < 2) return null;
+  const moy = d.reduce((a, x) => a + x.v, 0) / d.length;
+  const hautes = d.filter(x => x.v > moy);   // même règle que les cartes
+  if (!hautes.length) return null;
+  const pm = hautes.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
+  return Math.round((t - pm.t) / 60000);
+}
+
+async function jrPluie(s, p, t) {
+  const veille = decalerJourQc(p.date, -1);
+  const recent = p.date >= decalerJourQc(todayStr, -90);
+  const base = recent ? 'https://api.open-meteo.com/v1/forecast' : 'https://archive-api.open-meteo.com/v1/archive';
+  const r = await jrFetch(`${base}?latitude=${s.lat}&longitude=${s.lng}&hourly=precipitation`
+    + `&timezone=America%2FToronto&start_date=${veille}&end_date=${p.date}`);
+  if (r.status === 400) return null;          // date hors de portée du service
+  if (!r.ok) return undefined;
+  let j; try { j = JSON.parse(r.txt); } catch (e) { return undefined; }
+  const h = j && j.hourly, tm = h && h.time, pr = h && h.precipitation;
+  if (!Array.isArray(tm) || !Array.isArray(pr)) return undefined;
+  let somme = 0, n = 0;
+  tm.forEach((x, i) => {
+    const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String(x));
+    const v = pr[i];
+    if (!m || typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 500) return;
+    const ms = msQc(m[1], +m[2], +m[3]);
+    if (ms > t - 24 * 3600000 && ms <= t) { somme += v; n++; }
+  });
+  if (n >= 20) return Math.round(somme * 10) / 10;
+  return Date.now() - t < 10 * 86400000 ? undefined : null;   // archives en retard de ~5 j
+}
+
+async function jrTemp(s, t) {
+  const n = Math.ceil((Date.now() - t) / 86400000) + 1;
+  if (n > 400) return { eau: null, air: null };
+  const body = {
+    channels: s.licor.ch.map(u => ({
+      channelUUID: u, channelType: 'dataChannel', metricName: 'com.onset.sensordata.temperature_si',
+      aggregationFunction: 'avg', aggregationInterval: { value: 60, unit: 'minutes' },
+      limit: n * 24 + 48, order: 'desc'
+    })),
+    time: { relative: { last: n, unit: 'days' } },
+    dashboardUUID: s.licor.dash
+  };
+  const r = await jrFetch('https://www.licor.cloud/api/v2/timeseriesdata', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 20000);
+  if (!r.ok) return undefined;
+  let j; try { j = JSON.parse(r.txt); } catch (e) { return undefined; }
+  const recs = j && j.value && j.value.records;
+  if (!Array.isArray(recs)) return undefined;
+  let eau = null, air = null, dEau = Infinity, dAir = Infinity;
+  recs.forEach(rec => {
+    const lab = String(rec && rec.sensorLabel || '');
+    const estEau = /water/i.test(lab), estAir = /air/i.test(lab);
+    if (!estEau && !estAir) return;
+    const pts = rec && rec.datum && Array.isArray(rec.datum.valid) ? rec.datum.valid : [];
+    pts.forEach(pt => {
+      if (!Array.isArray(pt) || pt.length < 2) return;
+      const tt = new Date(pt[0]).getTime(), v = pt[1];
+      if (isNaN(tt) || typeof v !== 'number' || !Number.isFinite(v)) return;
+      const dt = Math.abs(tt - t);
+      if (dt > 90 * 60000) return;
+      // Mêmes bornes que les cartes : la sonde hors de l'eau donne −75 °C.
+      if (estEau && v >= -5 && v <= 40 && dt < dEau) { eau = Math.round(v * 10) / 10; dEau = dt; }
+      if (estAir && v >= -60 && v <= 50 && dt < dAir) { air = Math.round(v * 10) / 10; dAir = dt; }
+    });
+  });
+  const tot = Date.now() - t < 3 * 3600000;   // relevé peut-être pas encore publié
+  return { eau: eau ?? (tot ? undefined : null), air: air ?? (tot ? undefined : null) };
+}
+
+// ─── Complétion automatique ─────────────────────────────────────────────────
+let jrEnCours = false, jrMinuteur = null;
+function jrPlanifier(ms = 15000) {
+  clearTimeout(jrMinuteur);
+  jrMinuteur = setTimeout(() => { jrCompleterTout(); }, ms);
+}
+async function jrCompleterTout() {
+  if (jrEnCours || navigator.onLine === false) return;
+  jrEnCours = true;
+  try {
+    const ids = jrLire().filter(jrACompleter).map(p => p.id);
+    for (const id of ids) {
+      try { await jrCompleterUne(id); } catch (e) {}
+    }
+  } finally { jrEnCours = false; }
+}
+async function jrCompleterUne(id) {
+  const p = jrLire().find(x => x.id === id);
+  if (!jrValide(p)) return;
+  const s = STATION_MAP[p.st], k = jrSources(s), c = p.cond || {}, t = jrInstant(p), nv = {};
+  if (k.debit && c.debit === undefined) {
+    const d = await jrDebit(s, p, t);
+    if (d !== undefined) Object.assign(nv, d);
+  }
+  if (k.maree && c.maree === undefined) {
+    const m = await jrMaree(s, t);
+    if (m !== undefined) nv.maree = m;
+  }
+  if (k.pluie && c.pluie === undefined) {
+    const pl = await jrPluie(s, p, t);
+    if (pl !== undefined) nv.pluie = pl;
+  }
+  if (k.temp && (c.eau === undefined || c.air === undefined)) {
+    const tp = await jrTemp(s, t);
+    if (tp !== undefined) {
+      if (c.eau === undefined && tp.eau !== undefined) nv.eau = tp.eau;
+      if (c.air === undefined && tp.air !== undefined) nv.air = tp.air;
+    }
+  }
+  if (!Object.keys(nv).length) return;
+  // Relire : la prise a pu être modifiée ou supprimée pendant les requêtes.
+  const liste = jrLire(), q = liste.find(x => x.id === id);
+  if (!q || q.date !== p.date || q.heure !== p.heure) return;
+  q.cond = Object.assign({}, q.cond, nv);
+  if (jrEcrire(liste)) jrRafraichirVue(id);
+}
+
+// ─── Écran ───────────────────────────────────────────────────────────────────
+let jrVue = null, jrForm = null;
+function jrMontrer(titre, html) {
+  document.getElementById('jr-titre').innerHTML = titre;
+  document.getElementById('jr-corps').innerHTML = html;
+  const e = document.getElementById('jr-ecran');
+  e.classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+function jrFermer() {
+  document.getElementById('jr-ecran').classList.remove('on');
+  document.body.style.overflow = '';
+  jrVue = null; jrForm = null;
+}
+function jrRafraichirVue(id) {
+  if (!document.getElementById('jr-ecran').classList.contains('on')) return;
+  if (jrVue === 'journal') {
+    const e = document.getElementById('jr-ecran'), y = e.scrollTop;
+    jrOuvrirJournal(); e.scrollTop = y;
+  } else if (jrVue === 'form' && jrForm && jrForm.id === id) {
+    const p = jrLire().find(x => x.id === id), b = document.getElementById('jr-condbloc');
+    if (jrValide(p) && b) b.innerHTML = jrCondDetail(p);
+  }
+}
+
+// Ligne courte (liste) et bloc détaillé (formulaire de modification).
+function jrCondCourt(p) {
+  const k = jrSources(STATION_MAP[p.st]), c = p.cond || {}, nd = '<span class="jr-nd">N/D</span>', parts = [];
+  if (p.jauge) parts.push(`jauge ${jrEsc(p.jauge)}&nbsp;po`);
+  if (k.debit && c.debit !== undefined) parts.push(c.debit === null ? 'débit ' + nd
+    : `${jrDebitTxt(c.debit)}&nbsp;m³/s` + (c.debitMoy ? ' <span class="jr-moy">moy. du jour</span>'
+      : c.tend === 'up' ? ' ▲' : c.tend === 'down' ? ' ▼' : ''));
+  if (k.maree && c.maree !== undefined) parts.push(c.maree === null ? 'marée ' + nd : jrPm(c.maree));
+  if (k.pluie && c.pluie !== undefined) parts.push('pluie ' + (c.pluie === null ? nd : `${jrNb(c.pluie, c.pluie < 10 && c.pluie % 1 ? 1 : 0)}&nbsp;mm`));
+  if (k.temp && c.eau !== undefined) parts.push('eau ' + (c.eau === null ? nd : `${jrNb(c.eau, 1)}&nbsp;°C`));
+  let h = parts.join(' · ');
+  if (jrACompleter(p)) h += (h ? '<br>' : '') + '<span class="jr-badge">⏳ CONDITIONS À COMPLÉTER</span>';
+  return h;
+}
+function jrCondDetail(p) {
+  const k = jrSources(STATION_MAP[p.st]), c = p.cond || {};
+  const v = (x, f) => x === undefined ? '<b class="jr-nd">…</b>' : x === null ? '<b class="jr-nd">N/D</b>' : `<b>${f(x)}</b>`;
+  const l = [];
+  if (k.debit) l.push('Débit ' + v(c.debit, x => jrDebitTxt(x) + ' m³/s')
+    + (c.debitMoy ? ' <span class="jr-moy">moy. du jour</span>'
+       : c.tend === 'up' ? ' · ▲ montante' : c.tend === 'down' ? ' · ▼ descendante' : c.tend === 'stable' ? ' · stable' : '')
+    + (c.debit === null ? ' <span class="jr-moy">(avant le 1er mars de l\'année ou station muette)</span>' : ''));
+  const l2 = [];
+  if (k.maree) l2.push('Marée ' + v(c.maree, jrPm));
+  if (k.pluie) l2.push('Pluie 24h ' + v(c.pluie, x => jrNb(x, 1) + ' mm'));
+  if (l2.length) l.push(l2.join(' · '));
+  if (k.temp) l.push('Eau ' + v(c.eau, x => jrNb(x, 1) + ' °C') + ' · Air ' + v(c.air, x => jrNb(x, 1) + ' °C'));
+  l.push(`Lune <b>${jrLuneNom(jrInstant(p))}</b>`);
+  let h = `<div class="detail-label" style="margin-top:0;margin-bottom:6px">Conditions du ${jrQuandTxt(p).replace(' · ', ' à ')}</div>`
+        + `<div class="jr-cond">${l.join('<br>')}</div>`;
+  if (jrACompleter(p)) h += `<div class="jr-attente"><b>⏳ ${navigator.onLine === false ? 'HORS LIGNE · ' : ''}À COMPLÉTER</b><br>`
+    + `Les « … » s'ajoutent tout seuls dès que le réseau est là.</div>`;
+  return h;
+}
+
+// ─── Formulaire ──────────────────────────────────────────────────────────────
+function jrHeureMaintenant() {
+  const q = partiesQc(Date.now());
+  return `${pad2(q.h)}:${pad2(q.mi)}`;
+}
+function jrNouvelle(stId) {
+  const s = STATION_MAP[stId]; if (!s) return;
+  let jauge = '';
+  // Patapédia : la jauge du jour, si l'app l'a déjà ; modifiable.
+  if (stId === 'PATAPEDIA' && state[stId] && state[stId].pata && state[stId].pata.hauteur) jauge = String(state[stId].pata.hauteur);
+  jrForm = { id: null, st: stId, quand: 'auj', date: todayStr, heure: jrHeureMaintenant(), type: 'grand',
+             po: null, remis: true, fosse: '', mouche: '', rem: '', jauge, suppr: false };
+  jrRendreForm();
+}
+function jrModifier(id) {
+  const p = jrLire().find(x => x.id === id); if (!jrValide(p)) return;
+  const quand = p.date === todayStr ? 'auj' : p.date === decalerJourQc(todayStr, -1) ? 'hier' : 'autre';
+  jrForm = { id, st: p.st, quand, date: p.date, heure: p.heure, type: p.type === 'mad' ? 'mad' : 'grand',
+             po: p.po, remis: p.remis !== false, fosse: p.fosse || '', mouche: p.mouche || '', rem: p.rem || '',
+             jauge: p.jauge || '', suppr: false };
+  jrRendreForm();
+}
+function jrRendreForm() {
+  const f = jrForm, s = STATION_MAP[f.st], edit = !!f.id;
+  const seg = (champ, val, txt, actif) => `<button type="button" class="${actif ? 'on' : ''}" onclick="jrSeg(this,'${champ}','${val}')">${txt}</button>`;
+  const p = edit ? jrLire().find(x => x.id === f.id) : null;
+  let cond = '';
+  if (f.st === 'PATAPEDIA') cond += `<div class="jr-champ" style="margin-bottom:10px"><div class="jr-lab">Jauge CGRMP (po) <i>facultatif</i></div>
+      <input class="jr-input" id="jr-jauge" maxlength="10" placeholder="ex. 5½" value="${jrEsc(f.jauge)}" oninput="jrForm.jauge=this.value"></div>`;
+  cond += `<div id="jr-condbloc">` + (p ? jrCondDetail(p)
+    : `<div class="detail-label" style="margin-top:0;margin-bottom:6px">Conditions</div>
+       <div class="jr-cond">Notées toutes seules à l'enregistrement : ${[jrSources(s).debit && 'débit', jrSources(s).maree && 'marée', 'pluie 24 h', jrSources(s).temp && 'température eau / air', 'lune'].filter(Boolean).join(', ')}.</div>
+       ${navigator.onLine === false ? `<div class="jr-attente"><b>⏳ HORS LIGNE · À COMPLÉTER</b><br>Ajoutées toutes seules au retour du réseau.</div>` : ''}`) + `</div>`;
+  jrVue = 'form';
+  jrMontrer(`${edit ? 'Modifier la' : 'Nouvelle'} <b>prise</b><span>${jrEsc(s.name)}</span>`, `
+  <div class="mont-bloc">
+    <div class="jr-champ"><div class="jr-lab">Quand</div>
+      <div class="jr-seg">${seg('quand', 'auj', 'Aujourd\'hui', f.quand === 'auj')}${seg('quand', 'hier', 'Hier', f.quand === 'hier')}${seg('quand', 'autre', 'Autre date', f.quand === 'autre')}</div>
+      <div class="jr-ligne2${f.quand === 'autre' ? '' : ' une'}" id="jr-quand">
+        <input class="jr-input" type="date" id="jr-date" max="${todayStr}" value="${f.date}" onchange="jrForm.date=this.value">
+        <input class="jr-input" type="time" id="jr-heure" value="${f.heure}" onchange="jrForm.heure=this.value"></div></div>
+    <div class="jr-champ"><div class="jr-lab">Saumon</div>
+      <div class="jr-seg">${seg('type', 'grand', 'Grand saumon', f.type === 'grand')}${seg('type', 'mad', 'Madeleineau', f.type === 'mad')}</div></div>
+    <div class="jr-champ"><div class="jr-lab">Longueur (po)</div>
+      <div class="jr-pas"><button type="button" onclick="jrPas(-0.5)" aria-label="moins">−</button>
+        <input class="jr-input" id="jr-po" inputmode="decimal" placeholder="28" value="${f.po != null ? f.po : ''}" oninput="jrPoSaisi(this.value)">
+        <button type="button" onclick="jrPas(0.5)" aria-label="plus">+</button></div>
+      <div style="text-align:center;margin-top:7px" id="jr-lb">${jrLbHtml(f.po)}</div></div>
+    <div class="jr-champ"><div class="jr-lab">Remis à l'eau</div>
+      <div class="jr-seg">${seg('remis', '1', 'Oui', f.remis)}${seg('remis', '0', 'Non', !f.remis)}</div></div>
+    <div class="jr-champ"><div class="jr-lab">Fosse</div>
+      <input class="jr-input" id="jr-fosse" maxlength="60" placeholder="ex. Fosse à Charles" value="${jrEsc(f.fosse)}" oninput="jrForm.fosse=this.value"></div>
+    <div class="jr-champ"><div class="jr-lab">Mouche</div>
+      <input class="jr-input" id="jr-mouche" maxlength="60" placeholder="ex. Green Highlander #6" value="${jrEsc(f.mouche)}" oninput="jrForm.mouche=this.value"></div>
+    <div class="jr-champ"><div class="jr-lab">Remarque</div>
+      <textarea class="jr-input" id="jr-rem" rows="2" maxlength="300" placeholder="Facultatif" oninput="jrForm.rem=this.value">${jrEsc(f.rem)}</textarea></div>
+  </div>
+  <div class="mont-bloc">${cond}</div>
+  <div class="jr-msg err" id="jr-err"></div>
+  <div style="margin:0 16px">
+    <button type="button" class="jr-btn or" onclick="jrEnregistrer()">${ICO.poisson}${edit ? 'Enregistrer les changements' : 'Enregistrer la prise'}</button>
+    ${edit ? `<button type="button" class="jr-btn danger" id="jr-suppr" onclick="jrSupprimer()">Supprimer cette prise</button>` : ''}
+    <button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button>
+  </div>`);
+  document.getElementById('jr-ecran').scrollTop = 0;
+}
+function jrLbHtml(po) {
+  const lb = jrLivres(po);
+  return lb == null
+    ? `<span style="font-size:0.6rem;color:var(--muted)">${po == null ? 'Poids estimé selon la charte' : 'Hors charte (19 à 48 po)'}</span>`
+    : `<span style="font-size:1rem;font-weight:700;color:var(--accent)">≈ ${jrNb(lb, 1)} lb</span>
+       <span style="font-size:0.5rem;color:var(--muted);letter-spacing:0.08em">&nbsp;CHARTE CGRMP</span>`;
+}
+function jrSeg(btn, champ, val) {
+  btn.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+  if (champ === 'remis') { jrForm.remis = val === '1'; return; }
+  if (champ === 'type') { jrForm.type = val; return; }
+  jrForm.quand = val;
+  const zone = document.getElementById('jr-quand'), d = document.getElementById('jr-date');
+  if (val === 'autre') { zone.classList.remove('une'); return; }
+  zone.classList.add('une');
+  jrForm.date = val === 'auj' ? todayStr : decalerJourQc(todayStr, -1);
+  d.value = jrForm.date;
+}
+function jrPoSaisi(txt) {
+  const v = parseFloat(String(txt).replace(',', '.'));
+  jrForm.po = Number.isFinite(v) ? v : null;
+  document.getElementById('jr-lb').innerHTML = jrLbHtml(jrForm.po);
+}
+function jrPas(d) {
+  const base = jrForm.po != null ? jrForm.po : 28 - d;
+  const v = Math.min(60, Math.max(10, Math.round((base + d) * 2) / 2));
+  jrForm.po = v;
+  document.getElementById('jr-po').value = v;
+  document.getElementById('jr-lb').innerHTML = jrLbHtml(v);
+}
+function jrErreur(txt) {
+  const e = document.getElementById('jr-err');
+  if (e) { e.textContent = txt; e.scrollIntoView({ block: 'center' }); }
+}
+function jrEnregistrer() {
+  const f = jrForm; if (!f) return;
+  // Relire les champs (le clavier iOS peut ne pas avoir déclenché oninput).
+  const val = id => (document.getElementById(id) || {}).value;
+  f.heure = val('jr-heure') || '';
+  if (f.quand === 'autre') f.date = val('jr-date') || '';
+  ['fosse', 'mouche', 'rem'].forEach(k => { const x = val('jr-' + k); if (x != null) f[k] = x; });
+  if (f.st === 'PATAPEDIA') f.jauge = val('jr-jauge') || '';
+  jrPoSaisi(val('jr-po') || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return jrErreur('Choisis la date de la prise.');
+  if (!/^\d{2}:\d{2}$/.test(f.heure)) return jrErreur('Choisis l\'heure de la prise.');
+  if (f.po == null || f.po < 10 || f.po > 60) return jrErreur('Indique la longueur, entre 10 et 60 po.');
+  if (msQc(f.date, +f.heure.slice(0, 2), +f.heure.slice(3, 5)) > Date.now() + 5 * 60000)
+    return jrErreur('Cette date et cette heure sont dans le futur.');
+  const liste = jrLire();
+  let p = f.id ? liste.find(x => x.id === f.id) : null;
+  if (f.id && !p) return jrErreur('Cette prise n\'existe plus.');
+  if (!p) {
+    p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st: f.st, cree: Date.now(), cond: {} };
+    liste.push(p);
+  } else if (p.date !== f.date || p.heure !== f.heure) {
+    p.cond = {};   // autre moment = autres conditions, cherchées de nouveau
+  }
+  Object.assign(p, { date: f.date, heure: f.heure, type: f.type, po: Math.round(f.po * 2) / 2,
+    remis: f.remis, fosse: f.fosse.trim().slice(0, 60), mouche: f.mouche.trim().slice(0, 60),
+    rem: f.rem.trim().slice(0, 300) });
+  if (f.st === 'PATAPEDIA' && f.jauge.trim()) p.jauge = f.jauge.trim().slice(0, 10); else delete p.jauge;
+  if (!jrEcrire(liste)) return jrErreur('Impossible d\'enregistrer : le stockage de l\'iPhone est plein ou bloqué.');
+  jrOuvrirJournal(f.id ? 'Prise modifiée.' : 'Prise enregistrée.');
+  jrPlanifier(300);
+}
+function jrSupprimer() {
+  const f = jrForm; if (!f || !f.id) return;
+  if (!f.suppr) {   // deux touchers : pas de boîte de dialogue (elles bloquent la PWA)
+    f.suppr = true;
+    const b = document.getElementById('jr-suppr');
+    if (b) b.textContent = 'Toucher encore pour supprimer';
+    return;
+  }
+  const liste = jrLire().filter(x => x.id !== f.id);
+  if (!jrEcrire(liste)) return jrErreur('Impossible de supprimer : le stockage de l\'iPhone est bloqué.');
+  jrOuvrirJournal('Prise supprimée.');
+}
+
+// ─── Liste ───────────────────────────────────────────────────────────────────
+function jrOuvrirJournal(msg) {
+  const liste = jrLire().filter(jrValide).sort(jrTri);
+  jrVue = 'journal'; jrForm = null;
+  const saisons = [];
+  liste.forEach(p => {
+    const a = p.date.slice(0, 4);
+    if (!saisons.length || saisons[saisons.length - 1].a !== a) saisons.push({ a, prises: [] });
+    saisons[saisons.length - 1].prises.push(p);
+  });
+  const entree = p => {
+    const s = STATION_MAP[p.st], lb = jrLivres(p.po);
+    const det = [p.fosse, p.mouche].filter(Boolean).map(jrEsc).join(' · ');
+    return `<div class="jr-entree" onclick="jrModifier('${jrEsc(p.id)}')"><div class="jr-taille"><b>${jrPo(p.po)}</b><span>PO</span></div><div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(s.name)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${jrQuandTxt(p)}</div></div>
+      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${p.type === 'mad' ? 'Madeleineau' : 'Grand saumon'}${lb != null ? ` · ≈ ${jrNb(lb, 1)} lb` : ''} · ${p.remis === false ? 'gardé' : 'remis'}</div>
+      ${det ? `<div style="font-size:0.65rem;color:var(--text);margin-top:2px;overflow-wrap:anywhere">${det}</div>` : ''}
+      ${p.rem ? `<div style="font-size:0.6rem;color:var(--muted);margin-top:2px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(p.rem)}</div>` : ''}
+      <div class="jr-cond" style="line-height:1.6">${jrCondCourt(p)}</div></div></div>`;
+  };
+  const tuile = (lab, n) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.4rem">${n}</div></div>`;
+  let html = msg ? `<div class="jr-msg">${jrEsc(msg)}</div>` : '';
+  html += !saisons.length
+    ? `<div class="mont-bloc"><div class="jr-vide">Aucune prise notée pour l'instant.<br>Pour en noter une, déplie la carte de la rivière et touche « Noter une prise ».</div></div>`
+    : saisons.map(z => `<div class="jr-annee">SAISON ${z.a}</div>
+        <div class="mont-bloc" style="margin-top:6px"><div class="jr-resume">${tuile('Prises', z.prises.length)}${tuile('Grands', z.prises.filter(p => p.type !== 'mad').length)}${tuile('Mad.', z.prises.filter(p => p.type === 'mad').length)}</div></div>
+        <div class="mont-bloc">${z.prises.map(entree).join('')}</div>`).join('');
+  html += `<div style="margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button type="button" class="jr-btn" onclick="jrExporter()" ${liste.length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
+      <button type="button" class="jr-btn" onclick="document.getElementById('jr-fichier').click()">Importer</button></div>
+    <input type="file" id="jr-fichier" accept=".csv,text/csv,text/plain" style="display:none" onchange="jrImporter(this)">
+    <div class="jr-msg" id="jr-msg2"></div>
+    <div class="jr-note">${liste.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
+  jrMontrer('Mon <b>journal</b><span>Prises notées sur cet iPhone</span>', html);
+  document.getElementById('jr-ecran').scrollTop = 0;
+}
+function jrMsg(txt, err) {
+  const e = document.getElementById('jr-msg2');
+  if (e) { e.textContent = txt; e.className = 'jr-msg' + (err ? ' err' : ''); }
+}
+
+// ─── CSV ─────────────────────────────────────────────────────────────────────
+const JR_COLS = ['id', 'date', 'heure', 'riviere_id', 'riviere', 'type', 'longueur_po', 'poids_lb', 'remis',
+  'fosse', 'mouche', 'remarque', 'jauge_po', 'debit_m3s', 'debit_moyenne_jour', 'tendance',
+  'maree_min_apres_PM', 'pluie24_mm', 'eau_c', 'air_c', 'lune', 'a_completer'];
+const JR_TEND = { up: 'montante', down: 'descendante', stable: 'stable' };
+function jrCsv(liste) {
+  const q = v => {
+    const s = v == null ? '' : String(v);
+    return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lignes = [JR_COLS.join(',')];
+  liste.forEach(p => {
+    const c = p.cond || {}, lb = jrLivres(p.po);
+    const n = x => (typeof x === 'number' ? x : '');
+    lignes.push([p.id, p.date, p.heure, p.st, STATION_MAP[p.st].name, p.type === 'mad' ? 'Madeleineau' : 'Grand saumon',
+      p.po, lb != null ? jrNb(lb, 1) : '', p.remis === false ? 'non' : 'oui', p.fosse, p.mouche, p.rem, p.jauge || '',
+      n(c.debit), c.debitMoy ? 'oui' : '', JR_TEND[c.tend] || '', n(c.maree), n(c.pluie), n(c.eau), n(c.air),
+      jrLuneNom(jrInstant(p)), jrACompleter(p) ? 'oui' : 'non'].map(q).join(','));
+  });
+  return '\uFEFF' + lignes.join('\r\n') + '\r\n';
+}
+async function jrExporter() {
+  const liste = jrLire().filter(jrValide).sort(jrTri);
+  if (!liste.length) return;
+  const nom = `journal-currentrun-${todayStr}.csv`;
+  const blob = new Blob([jrCsv(liste)], { type: 'text/csv' });
+  try {
+    const fichier = new File([blob], nom, { type: 'text/csv' });
+    if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+      await navigator.share({ files: [fichier], title: nom });
+      return jrMsg(`${liste.length} prise${liste.length > 1 ? 's' : ''} exportée${liste.length > 1 ? 's' : ''}.`);
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;   // feuille de partage fermée
+  }
+  // Repli : téléchargement classique.
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nom;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  jrMsg('Fichier téléchargé.');
+}
+function jrLireCsv(txt) {
+  const L = [];
+  let ligne = [], champ = '', guil = false;
+  txt = String(txt).replace(/^\uFEFF/, '');
+  // Séparateur lu sur l'en-tête : « , » (notre export) ou « ; » (Numbers ou
+  // Excel en français, où la virgule est le séparateur décimal : « 33,5 »).
+  const tete = txt.split(/\r?\n/, 1)[0];
+  const sep = (tete.match(/;/g) || []).length > (tete.match(/,/g) || []).length ? ';' : ',';
+  for (let i = 0; i < txt.length; i++) {
+    const ch = txt[i];
+    if (guil) {
+      if (ch === '"') { if (txt[i + 1] === '"') { champ += '"'; i++; } else guil = false; }
+      else champ += ch;
+    } else if (ch === '"') guil = true;
+    else if (ch === sep) { ligne.push(champ); champ = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && txt[i + 1] === '\n') i++;
+      ligne.push(champ); champ = '';
+      if (ligne.some(x => x !== '')) L.push(ligne);
+      ligne = [];
+    } else champ += ch;
+  }
+  ligne.push(champ);
+  if (ligne.some(x => x !== '')) L.push(ligne);
+  return L;
+}
+async function jrImporter(input) {
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  if (f.size > 2 * 1024 * 1024) return jrMsg('Fichier trop gros pour un journal.', true);
+  let txt; try { txt = await f.text(); } catch (e) { return jrMsg('Fichier illisible.', true); }
+  const L = jrLireCsv(txt);
+  if (L.length < 1) return jrMsg('Fichier vide.', true);
+  const tete = L[0].map(x => x.trim().toLowerCase()), col = k => tete.indexOf(k);
+  if (['date', 'heure', 'riviere_id', 'longueur_po'].some(k => col(k) < 0))
+    return jrMsg('Ce fichier ne vient pas du journal CurrentRun.', true);
+  const liste = jrLire(), ids = new Set(liste.map(p => p.id));
+  let ajout = 0, deja = 0, rejet = 0;
+  const num = x => { const v = parseFloat(String(x ?? '').replace(',', '.')); return Number.isFinite(v) ? v : undefined; };
+  L.slice(1).forEach(r => {
+    const g = k => col(k) >= 0 ? String(r[col(k)] ?? '').trim() : '';
+    const st = g('riviere_id'), date = g('date'), heure = g('heure').slice(0, 5), po = num(g('longueur_po'));
+    if (!STATION_MAP[st] || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(heure)
+        || po == null || po < 10 || po > 60) { rejet++; return; }
+    let id = g('id').replace(/[^a-z0-9]/gi, '').slice(0, 20);
+    if (id && ids.has(id)) { deja++; return; }
+    if (!id) id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    // Conditions : vide = « à compléter » si le fichier le dit, sinon N/D.
+    // Fichier fait à la main, sans la colonne : tout est à compléter.
+    const attente = col('a_completer') < 0 || g('a_completer').toLowerCase() === 'oui';
+    const cv = (x, ok) => { const v = num(x); return v !== undefined && ok(v) ? v : (attente ? undefined : null); };
+    const k = jrSources(STATION_MAP[st]), cond = {};
+    if (k.debit) { cond.debit = cv(g('debit_m3s'), jrDebitOk);
+      if (g('debit_moyenne_jour').toLowerCase() === 'oui') cond.debitMoy = true;
+      const tr = Object.keys(JR_TEND).find(x => JR_TEND[x] === g('tendance').toLowerCase()); if (tr) cond.tend = tr; }
+    if (k.maree) cond.maree = cv(g('maree_min_apres_pm'), v => Math.abs(v) < 1000);
+    if (k.pluie) cond.pluie = cv(g('pluie24_mm'), v => v >= 0 && v < 1000);
+    if (k.temp) { cond.eau = cv(g('eau_c'), v => v >= -5 && v <= 40); cond.air = cv(g('air_c'), v => v >= -60 && v <= 50); }
+    Object.keys(cond).forEach(x => cond[x] === undefined && delete cond[x]);
+    const p = { id, st, date, heure, po: Math.round(po * 2) / 2, cree: Date.now(), cond,
+      type: /^mad/i.test(g('type')) ? 'mad' : 'grand', remis: g('remis').toLowerCase() !== 'non',
+      fosse: g('fosse').slice(0, 60), mouche: g('mouche').slice(0, 60), rem: g('remarque').slice(0, 300) };
+    if (st === 'PATAPEDIA' && g('jauge_po')) p.jauge = g('jauge_po').slice(0, 10);
+    liste.push(p); ids.add(id); ajout++;
+  });
+  if (ajout && !jrEcrire(liste)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
+  jrOuvrirJournal();
+  jrMsg(`${ajout} prise${ajout > 1 ? 's' : ''} ajoutée${ajout > 1 ? 's' : ''}`
+    + (deja ? ` · ${deja} déjà présente${deja > 1 ? 's' : ''}` : '')
+    + (rejet ? ` · ${rejet} ligne${rejet > 1 ? 's' : ''} ignorée${rejet > 1 ? 's' : ''}` : '') + '.', !ajout && !deja);
+  if (ajout) jrPlanifier(1000);
 }
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
@@ -4624,8 +5387,10 @@ const AUTO_REFRESH_THRESHOLD_MS = 10 * 60 * 1000;  // 10 minutes
 const originalRefreshAll = refreshAll;
 refreshAll = function() {
   lastRefreshTime = Date.now();
+  jrPlanifier();   // v1.82 : compléter les prises en attente, après les cartes
   return originalRefreshAll.apply(this, arguments);
 };
+window.addEventListener('online', () => jrPlanifier(3000));
 
 function autoRefreshIfStale() {
   const age = Date.now() - lastRefreshTime;
