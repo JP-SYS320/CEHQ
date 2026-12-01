@@ -358,7 +358,7 @@
 
   .status-msg { font-size: 0.58rem; color: var(--muted); padding: 4px 0 0; letter-spacing: 0.04em; min-height: 16px; }
   .status-msg.ok  { color: #c9a84c; }
-  .status-msg.err { color: #f06260; }
+  .status-msg.err { color: #9ab5c7; }   /* v1.81 : gris doux, plus d'alarme rouge */
 
   .detail { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
   .card.expanded .detail { display: block; }
@@ -776,7 +776,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.80<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.81<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -3039,8 +3039,11 @@ async function loadStation(stationId) {
       return;
     }
     // Ni MSP ni CEHQ disponibles → vraie erreur
+    // v1.81 : message calme et toujours le même pour l'utilisateur. La raison
+    // technique (souvent en anglais : « Load failed ») reste dans la console.
     state[stationId].status = 'error';
-    state[stationId].msg = 'Erreur — ' + (e.message || 'inconnu');
+    state[stationId].msg = 'Débit non disponible';
+    console.warn(`[${stationId}] débit indisponible :`, e && e.message);
     renderCard(stationId);
   });
 
@@ -4203,8 +4206,11 @@ function montMarees() {
 const montHhmm = h => {
   h = ((h % 24) + 24) % 24;
   const H = Math.floor(h), M = Math.round((h - H) * 60);
-  return M === 60 ? String((H+1)%24).padStart(2,'0') + 'h00'
-                  : String(H).padStart(2,'0') + 'h' + String(M).padStart(2,'0');
+  // v1.81 : heures au même format que les cartes (« 05:02 »). Les ÉCARTS par
+  // rapport à la pleine mer (montDuree, « PM+1h45 ») restent en « h » : ce sont
+  // des durées, pas des heures de la journée.
+  return M === 60 ? String((H+1)%24).padStart(2,'0') + ':00'
+                  : String(H).padStart(2,'0') + ':' + String(M).padStart(2,'0');
 };
 const montDuree = h => Math.floor(h) + 'h' + String(Math.round((h - Math.floor(h)) * 60)).padStart(2,'0');
 
