@@ -132,8 +132,11 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
+  /* v1.84 : 10 px de plus en haut. iOS 26 floute le haut de l'écran sur
+     ~30 pt sous l'heure ; à 14 px, le logo et « Actualiser » tombaient dedans
+     dès qu'on défilait un peu. Réglé sur iPhone avec « Test Flou 2 ». */
   header {
-    padding: 14px 16px 8px;
+    padding: 24px 16px 8px;
     border-bottom: 1px solid var(--border);
     position: sticky; top: 0;
     background: var(--surface); z-index: 100;
@@ -409,7 +412,7 @@
   #mont-ecran.on{display:block}
   .mont-tete{
     position:sticky; top:0; background:var(--surface); z-index:2;
-    border-bottom:1px solid var(--border); padding:14px 16px;
+    border-bottom:1px solid var(--border); padding:24px 16px 14px;   /* v1.84 : même marge contre le flou d'iOS */
     display:flex; align-items:center; justify-content:space-between; gap:12px;
   }
   .mont-tete h2{
@@ -863,7 +866,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.83<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.84<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
