@@ -363,10 +363,10 @@
   .status-msg.ok  { color: #c9a84c; }
   .status-msg.err { color: #9ab5c7; }   /* v1.81 : gris doux, plus d'alarme rouge */
 
-  .detail { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .detail { display: none; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }   /* v1.86 : 10 → 6 */
   .card.expanded .detail { display: block; }
 
-  .detail-grid { display: grid; gap: 6px; margin-bottom: 8px; }
+  .detail-grid { display: grid; gap: 6px; margin-bottom: 5px; }
   .detail-item { background: #142230; border-radius: 6px; padding: 7px 9px; }
   .detail-label { font-size: 0.5rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 3px; }
   .detail-val { font-size: 1.05rem; font-weight: 700; color: var(--text); }
@@ -378,13 +378,22 @@
   .d-icon svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .d-unit { font-size: 0.55rem; font-weight: 400; color: var(--muted); }
   .d-meteo .d-col { min-width: 0; }
+  /* v1.86 : pluie prévue (3 jours) sous la météo du jour. Espaces de la carte
+     dépliée resserrés de quelques px pour qu'elle tienne encore à l'écran. */
+  .pp-row { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(201,168,76,0.15); }
+  .pp-lab { font-size: 0.5rem; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
+  .pp-j { flex: 1; min-width: 0; display: flex; justify-content: space-around; }
+  .pp-j span { font-size: 0.62rem; color: var(--muted); white-space: nowrap; }
+  .pp-j b { font-size: 0.75rem; color: var(--debit-color); }
+  .pp-j b.fort { color: #7ab8ff; }
+  .pp-lab.pp-unite { text-transform: none; }
   .d-value { font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.2; }
   .d-value-accent { font-size: 1.05rem; font-weight: 700; color: var(--accent); line-height: 1.2; }
   .d-value-rain { font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.2; }
   .d-sublabel { font-size: 0.5rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
   .d-subbox { background: #0f1923; border-radius: 6px; padding: 7px 9px; }
   .d-divider-v { width: 1px; background: rgba(201,168,76,0.25); margin: 2px 0; }
-  .d-section-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .d-section-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
   .d-row { display: flex; align-items: stretch; text-align: center; }
   .d-col { flex: 1; padding: 2px 0; }
 
@@ -866,7 +875,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.85<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.86<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -2162,8 +2171,11 @@ async function fetchWeatherDirect(s) {
       //
       // Maintenant : on n'utilise le cache que si TOUS les champs sont là
       // (les 3 du daily + le rain). Sinon on refetch.
+      // v1.86 : la pluie prévue fait partie du « complet » (un cache d'avant
+      // la v1.86 n'en a pas : il est refait au lieu d'afficher « — » 30 min).
       const isComplete = parsed && parsed.sunrise && parsed.sunset
-                      && parsed.rain !== null && parsed.rainProb !== null;
+                      && parsed.rain !== null && parsed.rainProb !== null
+                      && Array.isArray(parsed.prevue);
       if (isComplete && parsed._t && (Date.now() - parsed._t) < 30 * 60 * 1000) {
         return parsed;
       }
@@ -2174,7 +2186,10 @@ async function fetchWeatherDirect(s) {
     const base = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}` +
                  `&past_days=1&forecast_days=1&timezone=America%2FToronto`;
     const urlGem  = `${base}&hourly=precipitation&models=gem_seamless`;
-    const urlProb = `${base}&daily=sunrise,sunset,precipitation_probability_max`;
+    // v1.86 : 4 jours de « daily » (aujourd'hui + 3) pour la pluie prévue.
+    const urlProb = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}` +
+                    `&past_days=1&forecast_days=4&timezone=America%2FToronto` +
+                    `&daily=sunrise,sunset,precipitation_probability_max,precipitation_sum`;
 
     // Un AbortController par requête (un controller partagé tue la deuxième
     // requête dès que la première reçoit ses headers sur Safari iOS)
@@ -2221,7 +2236,7 @@ async function fetchWeatherDirect(s) {
     clearTimeout(tmGem);
 
     // Parse sunrise/sunset/probabilité depuis modèle par défaut
-    let sunrise = null, sunset = null, rainProb = null;
+    let sunrise = null, sunset = null, rainProb = null, prevue = null;
     if (resProb?.ok) {
       try {
         const prob = await resProb.json();
@@ -2239,15 +2254,23 @@ async function fetchWeatherDirect(s) {
           const pn = pb == null ? NaN : Number(pb);
           rainProb = (Number.isFinite(pn) && pn >= 0 && pn <= 100) ? Math.round(pn) : null;
         }
+        // v1.86 : pluie prévue (mm) pour demain et les deux jours suivants, au
+        // point du haut bassin. Les trois jours doivent être là, sinon null.
+        const p3 = [1, 2, 3].map(k => {
+          const j = decalerJourQc(todayStr, k), i = dailyTimes.indexOf(j);
+          const v = i === -1 ? NaN : Number(prob.daily.precipitation_sum?.[i] ?? NaN);
+          return (Number.isFinite(v) && v >= 0 && v < 500) ? { j, mm: Math.round(v * 10) / 10 } : null;
+        });
+        if (p3.every(Boolean)) prevue = p3;
       } catch(e) {}
     }
     clearTimeout(tmProb);
 
-    const result = { sunrise, sunset, rain, rainProb, _t: Date.now() };
+    const result = { sunrise, sunset, rain, rainProb, prevue, _t: Date.now() };
     // On ne cache QUE si TOUTES les valeurs sont là. Sinon, on retournera
     // ce qu'on a mais le prochain refresh refetchera tout (au lieu de
     // servir le cache partiel pendant 30 min).
-    const isComplete = sunrise && sunset && rain !== null && rainProb !== null;
+    const isComplete = sunrise && sunset && rain !== null && rainProb !== null && prevue;
     if (isComplete) safeSetItem(key, JSON.stringify(result));
     return result;
   } catch(e) {}
@@ -3226,6 +3249,7 @@ async function loadStation(stationId) {
       state[stationId].sunset  = w.sunset;
       state[stationId].rain    = w.rain;
       state[stationId].rainProb = w.rainProb;
+      state[stationId].prevue  = w.prevue;
       scheduleRender(stationId);
     }
   }).catch(() => {});
@@ -3412,6 +3436,9 @@ function validateStationData(stationId) {
 
   // Météo : lever, coucher, probabilité, pluie 24h
   // Si UN seul de ces 4 manque, on retente fetchWeather (qui les remplit tous)
+  // v1.86 : la pluie prévue n'en fait PAS partie. Si elle manque, la carte
+  // affiche « — » et l'actualisation normale (15 min) la redemande : la
+  // relancer ici faisait boucler le validateur toutes les ~3 min.
   if (!st.sunrise || !st.sunset || st.rain === null || st.rain === undefined
       || st.rainProb === null || st.rainProb === undefined) {
     missing.push('weather');
@@ -3479,6 +3506,7 @@ async function retryMissingData(stationId, categories) {
           state[stationId].sunset   = w.sunset;
           state[stationId].rain     = w.rain;
           state[stationId].rainProb = w.rainProb;
+          state[stationId].prevue   = w.prevue;
           scheduleRender(stationId);
         }
       } else if (cat === 'tides') {
@@ -4026,6 +4054,18 @@ function renderCard(stationId) {
   // v1.76 : unité « mm » à côté du chiffre (le chiffre vient de toFixed : sûr)
   if (rainMmEl) rainMmEl.innerHTML = Number.isFinite(st.rain) ? `${st.rain.toFixed(1)}<span class="d-unit"> mm</span>` : '—';
   if (rainProbEl) rainProbEl.textContent = Number.isFinite(st.rainProb) ? `${st.rainProb}%` : '—';
+  // v1.86 : pluie prévue sur 3 jours. Chiffres issus de nombres vérifiés dans
+  // fetchWeather, jours tirés de dates AAAA-MM-JJ : innerHTML sûr.
+  const prevueEl = card.querySelector('.dv-pluie-prevue');
+  if (prevueEl) {
+    const p = Array.isArray(st.prevue) && st.prevue.length === 3
+           && st.prevue.every(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.j) && Number.isFinite(x.mm)) ? st.prevue : null;
+    prevueEl.innerHTML = p ? p.map(x => {
+      const [y, m, d] = x.j.split('-').map(Number);
+      const mm = x.mm >= 10 || x.mm === 0 ? Math.round(x.mm) : x.mm.toFixed(1);
+      return `<span>${JOURS2[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} <b${x.mm >= 10 ? ' class="fort"' : ''}>${mm}</b></span>`;
+    }).join('') : '<span>—</span>';
+  }
 
   // Patapédia — pêcheurs (rivière entière) et captures/RAE par secteur.
   // La CGRMP ne ventile PAS les pêcheurs par secteur : un seul chiffre pour la
@@ -4487,7 +4527,7 @@ function buildCards() {
             <div class="detail-val dv-min24">—</div>
           </div>
         </div>
-        <div class="detail-item d-meteo" style="margin-top:6px">
+        <div class="detail-item d-meteo" style="margin-top:5px">
           <div class="d-section-head">
             <div class="d-icon">${ICO.meteo}</div>
             <div class="d-section-title">Météo du jour</div>
@@ -4513,9 +4553,10 @@ function buildCards() {
               <div class="dv-rain-prob d-value" style="margin-top:3px">—</div>
             </div>
           </div>
+          <div class="pp-row"><div class="pp-lab">Pluie prévue</div><div class="pp-j dv-pluie-prevue"><span>—</span></div><div class="pp-lab pp-unite">mm</div></div>
         </div>
         ${s.iwls || s.iwlsCode ? `
-        <div class="detail-item" style="margin-top:6px">
+        <div class="detail-item" style="margin-top:5px">
           <div class="d-section-head">
             <div class="d-icon">${ICO.vague}</div>
             <div class="d-section-title">Marées — ${s.iwlsName || 'Station locale'}</div>
@@ -4523,7 +4564,7 @@ function buildCards() {
           <div class="dv-tides-content" style="margin-top:4px;font-size:0.75rem;color:var(--muted)">···</div>
         </div>` : ''}
         ${s.anglers || s.anglersUrl ? `
-        <div class="detail-item" style="margin-top:6px">
+        <div class="detail-item" style="margin-top:5px">
           <div class="d-section-head">
             <div class="d-icon">${ICO.pecheur}</div>
             <div class="d-section-title">Pêcheurs — ${s.name}</div>
@@ -4541,7 +4582,7 @@ function buildCards() {
           </div>
         </div>` : ''}
         ${s.cgrmp ? `
-        <div class="detail-item" style="margin-top:6px">
+        <div class="detail-item" style="margin-top:5px">
           <div class="d-section-head">
             <div class="d-icon">${ICO.pecheur}</div>
             <div class="d-section-title">Pêcheurs — ${s.name}</div>
@@ -4563,7 +4604,7 @@ function buildCards() {
             </div>
           </div>
         </div>
-        <div class="detail-item" style="margin-top:6px">
+        <div class="detail-item" style="margin-top:5px">
           <div class="d-section-head">
             <div class="d-icon">${ICO.poisson}</div>
             <div class="d-section-title">Captures + RAE par secteur</div>
@@ -4578,7 +4619,7 @@ function buildCards() {
           <div class="dv-pata-secteurs" style="margin-top:2px"></div>
         </div>` : ''}
         ${s.licor ? `
-        <div class="detail-item" style="margin-top:6px">
+        <div class="detail-item" style="margin-top:5px">
           <div class="d-section-head">
             <div class="d-icon">${ICO.thermo}</div>
             <div class="d-section-title">Température de l'eau${s.licorNom ? ' — ' + s.licorNom : ''}</div>
@@ -4597,7 +4638,7 @@ function buildCards() {
           <div class="dv-temp-date" style="font-size:0.5rem;color:#9ab5c7;margin-top:5px;text-align:right"></div>
         </div>` : ''}
         ${MONT_RIVIERES[s.id] ? `
-        <div class="detail-item" style="margin-top:6px;text-align:center;cursor:pointer"
+        <div class="detail-item" style="margin-top:5px;text-align:center;cursor:pointer"
              onclick="event.stopPropagation(); ouvrirMontaison('${s.id}')">
           <div style="display:flex;align-items:center;justify-content:center;gap:7px">
             <div class="d-icon">${ICO.horloge}</div>
@@ -4606,7 +4647,7 @@ function buildCards() {
           <div class="d-sublabel" style="margin-top:4px">${MONT_RIVIERES[s.id].secteur}</div>
         </div>` : ''}
         ${s.id === '021601' || s.id === 'MITIS' ? `
-        <div class="detail-item dv-montaisons" style="margin-top:6px">
+        <div class="detail-item dv-montaisons" style="margin-top:5px">
           <div class="d-section-head">
             <div class="d-icon">${ICO.poisson}</div>
             <div class="d-section-title dv-mont-titre">Montaisons saison ${anneeSaison()}</div>
