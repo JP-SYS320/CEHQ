@@ -866,7 +866,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.84<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.85<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -1046,9 +1046,17 @@ function updateMoon() {
 }
 
 // ─── Stations ────────────────────────────────────────────────────────────────
+// v1.85 : lat/lng = point MÉTÉO (pluie, lever/coucher, probabilité, pluie du
+// journal), placé dans le HAUT BASSIN : ~10 km sous la source, en ligne droite
+// vers l'embouchure. La pluie qui fera monter la rivière tombe en amont, pas
+// près de l'embouchure. Sources : Wikipédia (Bonaventure, Cascapédia, Matapédia,
+// Patapédia, Sainte-Anne, Matane, Mitis, Rimouski, À Mars, Petit Saguenay) ;
+// estimées d'après les descriptions (Wikipédia FR, Commission de toponymie) pour
+// York, Dartmouth, Nouvelle, Petite Cascapédia (branche Ouest), Escoumins,
+// Sainte-Marguerite (la moins sûre, ±15 km). Validé par JP le 1er déc. 2026.
 const STATIONS = [
   // Gaspésie — ordre alphabétique
-  { id:'010802', name:'Bonaventure', region:'gaspesie', lat:48.6280, lng:-65.5240,
+  { id:'010802', name:'Bonaventure', region:'gaspesie', lat:48.7935, lng:-65.5354,
     iwls:'5cebf1e13d0f4a073c4bbf21', iwlsName:'Bonaventure',
     anglers:{host:'pavnew', zec:'zec-bonaventure', point:'F746BF64-1A2D-E811-9402-534E57000000'},
     links:[
@@ -1056,14 +1064,14 @@ const STATIONS = [
       {label:'🌐 Zec Bonaventure', url:'https://www.zecbonaventure.com'}
     ]
   },
-  { id:'011003', name:'Cascapédia', region:'gaspesie', lat:48.6900, lng:-66.2190,
+  { id:'011003', name:'Cascapédia', region:'gaspesie', lat:48.8228, lng:-66.2980,
     iwlsCode:'02200', iwlsName:'Carleton',
     links:[
       {label:'🎫 N/D', url:null},
       {label:'🌐 Société Casca.', url:'https://www.cascapedia.ca'}
     ]
   },
-  { id:'020602', name:'Dartmouth', region:'gaspesie', lat:48.9000, lng:-64.9000,
+  { id:'020602', name:'Dartmouth', region:'gaspesie', lat:48.8804, lng:-64.8851,
     iwlsCode:'02285', iwlsName:'Ste-Thérèse-de-Gaspé',
     anglers:{host:'pav', zec:'zec-gaspe', point:'7021EE39-5CFE-E411-843E-90FBA62D9769'},
     links:[
@@ -1071,7 +1079,7 @@ const STATIONS = [
       {label:'🌐 Saumon Gaspé', url:'https://saumongaspe.com'}
     ]
   },
-  { id:'011509', name:'Matapédia', region:'gaspesie', lat:48.3800, lng:-67.3700,
+  { id:'011509', name:'Matapédia', region:'gaspesie', lat:48.4169, lng:-67.3751,
     iwlsCode:'02175', iwlsName:'Campbellton',
     anglersUrl:'https://rivierematapedia.com/peche-information/statistiques.html',
     licor:{dash:'fe3a5fc5-c5e2-4e72-8420-238421f69b85',
@@ -1082,7 +1090,7 @@ const STATIONS = [
       {label:'🌐 CGRMP', url:'https://rivierematapedia.com'}
     ]
   },
-  { id:'011204', name:'Nouvelle', region:'gaspesie', lat:48.2800, lng:-66.4100,
+  { id:'011204', name:'Nouvelle', region:'gaspesie', lat:48.4499, lng:-66.7888,
     iwlsCode:'02175', iwlsName:'Campbellton',
     links:[
       {label:'🎫 Acheter droits', url:'https://pavnew.manisoft.ca/login.php?idZec=zec-nouvelle'},
@@ -1094,11 +1102,11 @@ const STATIONS = [
   // même page que les statistiques de pêche. Pas de débit, pas de prévision,
   // pas de sparkline — comme Mitis. Pas de marées non plus : le confluent avec
   // la Restigouche est trop en amont pour que la marée y monte.
-  // Coordonnées météo relevées sur Avenza (secteur fosse 70, 212 m).
+  // Coordonnées météo : v1.85, haut bassin (10 km sous le lac Long, voir STATIONS).
   // Température : station GINU de la RESTIGOUCHE (dashboard « Brandy Brook »),
   // la Patapédia n'ayant pas de station propre. C'est le bassin récepteur, à
   // ~2 °C sous la Matapédia en août 2026.
-  { id:'PATAPEDIA', name:'Patapédia', region:'gaspesie', lat:48.078735, lng:-67.632963,
+  { id:'PATAPEDIA', name:'Patapédia', region:'gaspesie', lat:48.1962, lng:-67.8717,
     cgrmp:true,
     licorNom:'Restigouche',
     licor:{dash:'b13ff345-faa4-434d-b91e-9581ad5c7fc7',
@@ -1109,21 +1117,21 @@ const STATIONS = [
       {label:'🌐 CGRMP', url:'https://rivierematapedia.com'}
     ]
   },
-  { id:'010902', name:'Petite Cascapédia', region:'gaspesie', lat:48.5700, lng:-65.9200,
+  { id:'010902', name:'Petite Cascapédia', region:'gaspesie', lat:48.8691, lng:-66.0523,
     iwlsCode:'02200', iwlsName:'Carleton',
     links:[
       {label:'🎫 Acheter droits', url:'https://pav.manisoft.ca/login.php?idZec=zec-petite-cascapedia'},
       {label:'🌐 Zec Petite Cas.', url:'https://zecpetitecascapedia.com'}
     ]
   },
-  { id:'021407', name:'Sainte-Anne', region:'gaspesie', lat:48.9700, lng:-66.3600,
+  { id:'021407', name:'Sainte-Anne', region:'gaspesie', lat:48.8764, lng:-66.1644,
     iwlsCode:'02935', iwlsName:'Ste-Anne-des-Monts',
     links:[
       {label:'🎫 N/D', url:null},
       {label:'🌐 Destination', url:'https://destinationchicchocs.com'}
     ]
   },
-  { id:'020404', name:'York', region:'gaspesie', lat:48.9000, lng:-65.1900,
+  { id:'020404', name:'York', region:'gaspesie', lat:48.9788, lng:-65.2952,
     iwlsCode:'02285', iwlsName:'Ste-Thérèse-de-Gaspé',
     anglers:{host:'pav', zec:'zec-gaspe', point:'D75D6E53-5CFE-E411-843E-90FBA62D9769'},
     links:[
@@ -1132,7 +1140,7 @@ const STATIONS = [
     ]
   },
   // Bas-St-Laurent — ordre alphabétique
-  { id:'021601', name:'Matane', region:'bas-st-laurent', lat:48.7600, lng:-67.0900,
+  { id:'021601', name:'Matane', region:'bas-st-laurent', lat:48.7999, lng:-67.0173,
     iwlsCode:'02955', iwlsName:'Matane',
     anglers:{host:'pav', zec:'zec-matane', point:'A3965629-8308-E511-A31C-90FBA62D9769'},
     links:[
@@ -1140,7 +1148,7 @@ const STATIONS = [
       {label:'🌐 ZEC Matane', url:'https://www.rivierematane.com'}
     ]
   },
-  { id:'MITIS', name:'Mitis', region:'bas-st-laurent', lat:48.4300, lng:-68.0900,
+  { id:'MITIS', name:'Mitis', region:'bas-st-laurent', lat:48.3634, lng:-67.8351,
     iwlsCode:'02955', iwlsName:'Matane',
     anglers:{host:'pav', zec:'mitis', point:'AFE100E2-B427-E811-9402-534E57000000'},
     links:[
@@ -1148,7 +1156,7 @@ const STATIONS = [
       {label:'🌐 ZEC Mitis', url:'https://rivieremitis.com'}
     ]
   },
-  { id:'022003', name:'Rimouski', region:'bas-st-laurent', lat:48.0800, lng:-68.5300,
+  { id:'022003', name:'Rimouski', region:'bas-st-laurent', lat:47.9815, lng:-68.3636,
     iwlsCode:'02985', iwlsName:'Rimouski',
     links:[
       {label:'🎫 Acheter droits', url:'https://pavnew.manisoft.ca/login.php?idZec=zec-rimouski'},
@@ -1156,21 +1164,21 @@ const STATIONS = [
     ]
   },
   // Autres — ordre alphabétique
-  { id:'060704', name:'À Mars', region:'autres', lat:48.1200, lng:-71.0700,
+  { id:'060704', name:'À Mars', region:'autres', lat:47.8346, lng:-70.9502,
     iwlsCode:'03460', iwlsName:'Port-Alfred',
     links:[
       {label:'🎫 Réservation', url:'https://www.contact-nature.ca/riviere-a-mars/'},
       {label:'🌐 Contact Nature', url:'https://www.contact-nature.ca'}
     ]
   },
-  { id:'070204', name:'Escoumins', region:'autres', lat:48.2500, lng:-69.6100,
+  { id:'070204', name:'Escoumins', region:'autres', lat:48.6836, lng:-69.9121,
     iwlsCode:'02900', iwlsName:'Les Escoumins',
     links:[
       {label:'🎫 Acheter droits', url:'https://pavnew.manisoft.ca/login.php?idZec=zec-escoumins'},
       {label:'🌐 ZEC Escoumins', url:'https://www.riviereescoumins.com'}
     ]
   },
-  { id:'060102', name:'Petit Saguenay', region:'autres', lat:48.1000, lng:-70.1700,
+  { id:'060102', name:'Petit Saguenay', region:'autres', lat:47.9660, lng:-70.2132,
     iwlsCode:'03425', iwlsName:'Tadoussac',
     links:[
       {label:'🎫 Acheter droits', url:'https://pav.manisoft.ca/login.php?idZec=zec-petit-saguenay'},
@@ -1180,7 +1188,7 @@ const STATIONS = [
   // Station 062803 = bras NORD-EST de la Sainte-Marguerite (pas la branche
   // principale). C'est la seule station en temps réel du bassin ; le débit
   // reste un bon indicateur des conditions, mais ce n'est pas la Principale.
-  { id:'062803', name:'Sainte-Marguerite', region:'autres', lat:48.5700, lng:-70.2400,
+  { id:'062803', name:'Sainte-Marguerite', region:'autres', lat:48.7000, lng:-70.4200,
     iwlsCode:'03425', iwlsName:'Tadoussac',
     links:[
       {label:'🎫 Acheter droits', url:'https://pavnew.manisoft.ca/login.php?idZec=zec-sainte-marguerite'},
