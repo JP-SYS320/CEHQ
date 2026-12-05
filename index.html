@@ -533,6 +533,37 @@
   .jr-attente{border:1px dashed rgba(201,168,76,0.45); border-radius:8px; padding:9px 11px; margin-top:8px;
               font-size:0.62rem; color:var(--muted); line-height:1.7}
   .jr-attente b{color:var(--accent); letter-spacing:0.08em; font-size:0.56rem}
+  /* ─── Bilan de saison (v1.89) ─── */
+  .jr-resume-bloc{cursor:pointer}
+  .bl-acces{display:flex; justify-content:space-between; align-items:center; margin-top:11px; padding-top:10px;
+            border-top:1px solid rgba(201,168,76,0.2); font-size:0.62rem; color:var(--accent); letter-spacing:0.06em}
+  .bl-acces svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+  .bl-tuiles{display:grid; grid-template-columns:repeat(3,1fr); text-align:center; row-gap:12px}
+  .bl-tuiles > div:not(:nth-child(3n+1)){border-left:1px solid rgba(201,168,76,0.2)}
+  .bl-tuiles .d-value{font-size:1.3rem}
+  .bl-moy{display:grid; grid-template-columns:1fr 1fr; text-align:center; margin-top:12px; padding-top:11px;
+          border-top:1px solid rgba(201,168,76,0.2)}
+  .bl-moy > div + div{border-left:1px solid rgba(201,168,76,0.2)}
+  .bl-moy small{display:block; font-size:0.56rem; color:var(--accent); margin-top:2px}
+  .bl-rec{padding:9px 0; border-bottom:1px solid rgba(201,168,76,0.12)}
+  .bl-rec:first-child{padding-top:0}
+  .bl-rec:last-child{border-bottom:none; padding-bottom:0}
+  .bl-rec .d-sublabel{margin-bottom:3px}
+  .bl-rec b{font-size:0.92rem; color:var(--text)}
+  .bl-rec b em{font-style:normal; color:var(--accent); font-size:0.7rem; font-weight:400; margin-left:4px}
+  .bl-rec .l2{font-size:0.62rem; color:var(--muted); margin-top:2px; line-height:1.5; overflow-wrap:anywhere}
+  .bl-barre{display:grid; grid-template-columns:minmax(0,40%) 1fr 22px; align-items:center; gap:8px; margin-top:9px; font-size:0.66rem}
+  .bl-barre:first-child, .bl-leg + .bl-barre{margin-top:0}
+  .bl-barre .n{color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .bl-barre .n small{display:block; font-size:0.52rem; color:var(--muted); overflow:hidden; text-overflow:ellipsis}
+  .bl-barre .v{text-align:right; font-weight:700; color:var(--text)}
+  .bl-piste{display:flex; height:9px; border-radius:2px; overflow:hidden}
+  .bl-piste i{display:block; height:100%; background:var(--accent)}
+  .bl-piste i.m{background:rgba(201,168,76,0.4)}
+  .bl-leg{display:flex; gap:14px; justify-content:flex-end; font-size:0.52rem; color:var(--muted); margin-bottom:10px}
+  .bl-leg i{display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; vertical-align:-1px; background:var(--accent)}
+  .bl-leg i.m{background:rgba(201,168,76,0.4)}
+  .bl-autres{font-size:0.56rem; color:var(--muted); margin-top:10px; font-style:italic}
   .jr-badge{display:inline-block; font-size:0.5rem; letter-spacing:0.1em; color:var(--accent);
             border:1px dashed rgba(201,168,76,0.55); border-radius:4px; padding:1px 5px; margin-top:3px}
   .jr-moy{font-size:0.5rem; color:var(--muted); letter-spacing:0.06em}
@@ -876,7 +907,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.88<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.89<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -5261,7 +5292,8 @@ function jrOuvrirJournal(msg) {
   html += !saisons.length
     ? `<div class="mont-bloc"><div class="jr-vide">Aucune prise notée pour l'instant.<br>Pour en noter une, déplie la carte de la rivière et touche « Noter une prise ».</div></div>`
     : saisons.map(z => `<div class="jr-annee">SAISON ${z.a}</div>
-        <div class="mont-bloc" style="margin-top:6px"><div class="jr-resume">${tuile('Prises', z.prises.length)}${tuile('Grands', z.prises.filter(p => p.type !== 'mad').length)}${tuile('Mad.', z.prises.filter(p => p.type === 'mad').length)}</div></div>
+        <div class="mont-bloc jr-resume-bloc" style="margin-top:6px" onclick="jrBilan('${z.a}')"><div class="jr-resume">${tuile('Prises', z.prises.length)}${tuile('Grands', z.prises.filter(p => p.type !== 'mad').length)}${tuile('Mad.', z.prises.filter(p => p.type === 'mad').length)}</div>
+          <div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
         <div class="mont-bloc">${z.prises.map(entree).join('')}</div>`).join('');
   html += `<div style="margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <button type="button" class="jr-btn" onclick="jrExporter()" ${liste.length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
@@ -5270,6 +5302,109 @@ function jrOuvrirJournal(msg) {
     <div class="jr-msg" id="jr-msg2"></div>
     <div class="jr-note">${liste.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
   jrMontrer('Mon <b>journal</b><span>Prises notées sur cet iPhone</span>', html);
+  document.getElementById('jr-ecran').scrollTop = 0;
+}
+// ─── Bilan de saison (v1.89) ────────────────────────────────────────────────
+// Tout est calculé à partir du journal, saison par saison (année de la prise).
+// Décisions de JP : mouches regroupées sans la taille (« Titan #3 » et
+// « Titan #5 » = Titan) ; meilleur séjour = jours qui se suivent sur la même
+// rivière, le plus de prises puis le plus de grands saumons ; fosses et
+// mouches : les 3 premières (plus si d'autres ont 2 prises et plus) puis une
+// ligne « autres » ; moyennes au demi-pouce.
+const JR_MOIS = ['janv', 'févr', 'mars', 'avr', 'mai', 'juin', 'juil', 'août', 'sept', 'oct', 'nov', 'déc'];
+const jrJourTxt = d => +d.slice(8) + ' ' + JR_MOIS[+d.slice(5, 7) - 1];
+const jrCleTxt = t => String(t || '').trim().replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').toLowerCase();
+const jrSansTaille = t => String(t || '').trim().replace(/\s+/g, ' ').replace(/\s*#\s*\d+.*$/, '').trim();
+function jrBilanCalc(an) {
+  const P = jrLire().filter(jrValide).filter(p => p.date.slice(0, 4) === an)
+    .sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure));
+  const grand = p => p.type !== 'mad';
+  const G = P.filter(grand), Md = P.filter(p => !grand(p));
+  const moy = L => L.length ? L.reduce((t, p) => t + p.po, 0) / L.length : null;
+  // Plus gros : le plus long, le premier pris en cas d'égalité.
+  const gros = P.reduce((m, p) => !m || p.po > m.po ? p : m, null);
+  // Séjours : jours qui se suivent (écart d'au plus un jour) sur la même rivière.
+  const sejours = [];
+  P.forEach(p => {
+    const s = sejours.find(x => x.st === p.st && Date.parse(p.date) - Date.parse(x.fin) <= 86400000);
+    if (s) { s.fin = p.date; s.p.push(p); } else sejours.push({ st: p.st, deb: p.date, fin: p.date, p: [p] });
+  });
+  const nG = s => s.p.filter(grand).length;
+  const sejour = sejours.slice().sort((a, b) => b.p.length - a.p.length || nG(b) - nG(a))[0] || null;
+  // Regroupement : la clé ignore majuscules, espaces et apostrophes ; le nom
+  // affiché est celui de la première prise du groupe.
+  const grouper = (cle, nom) => {
+    const m = new Map();
+    P.forEach(p => {
+      const k = cle(p); if (!k) return;
+      const e = m.get(k) || { nom: nom(p), st: p.st, g: 0, m: 0, tailles: new Set() };
+      grand(p) ? e.g++ : e.m++;
+      const t = String(p.mouche || '').match(/#\s*\d+/); if (t) e.tailles.add(t[0].replace(/\s/g, ''));
+      m.set(k, e);
+    });
+    return [...m.values()].sort((a, b) => (b.g + b.m) - (a.g + a.m) || b.g - a.g);
+  };
+  return {
+    P, G, Md, moyG: moy(G), moyM: moy(Md), gros, sejour,
+    jours: new Set(P.map(p => p.date)).size, rivieres: new Set(P.map(p => p.st)).size,
+    remis: P.length ? Math.round(P.filter(p => p.remis !== false).length / P.length * 100) : 0,
+    parRiv: grouper(p => p.st, p => STATION_MAP[p.st].name),
+    fosses: grouper(p => jrCleTxt(p.fosse) && p.st + '|' + jrCleTxt(p.fosse), p => String(p.fosse).trim()),
+    mouches: grouper(p => jrCleTxt(jrSansTaille(p.mouche)), p => jrSansTaille(p.mouche))
+  };
+}
+function jrBilan(an) {
+  an = String(an);
+  const z = jrBilanCalc(an);
+  if (!z.P.length) return jrOuvrirJournal();
+  jrVue = 'bilan'; jrForm = null;
+  const pl = (n, mot, mots) => n + ' ' + (n > 1 ? (mots || mot + 's') : mot);
+  const riv = p => jrEsc(STATION_MAP[p.st].name);
+  const typ = p => p.type === 'mad' ? 'madeleineau' : 'grand saumon';
+  const tuile = (lab, v) => `<div><div class="d-sublabel">${lab}</div><div class="d-value">${v}</div></div>`;
+  const moyTxt = (m, lab) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.05rem">${m == null ? '–' : jrPo(Math.round(m * 2) / 2) + ' po'}</div>`
+    + `${m == null || jrLivres(m) == null ? '' : `<small>≈ ${jrNb(jrLivres(m), 1)} lb</small>`}</div>`;
+  const rec = (lab, l1, l2) => `<div class="bl-rec"><div class="d-sublabel">${lab}</div><b>${l1}</b><div class="l2">${l2}</div></div>`;
+  const lbTxt = po => { const lb = jrLivres(po); return lb == null ? '' : `<em>≈ ${jrNb(lb, 1)} lb</em>`; };
+  const ou = p => [riv(p), jrJourTxt(p.date), p.fosse && jrEsc(p.fosse)].filter(Boolean).join(' · ');
+  // Records
+  const g = z.gros, s = z.sejour, prem = z.P[0], dern = z.P[z.P.length - 1];
+  let recs = rec('Plus gros', `${jrPo(g.po)} po ${lbTxt(g.po)}`, ou(g) + (g.mouche ? '<br>' + jrEsc(g.mouche) : ''));
+  if (s && s.p.length > 1) {
+    const sg = s.p.filter(p => p.type !== 'mad').length, sm = s.p.length - sg;
+    const quand = s.deb === s.fin ? jrJourTxt(s.deb)
+      : s.deb.slice(5, 7) === s.fin.slice(5, 7) ? +s.deb.slice(8) + '–' + jrJourTxt(s.fin) : jrJourTxt(s.deb) + ' – ' + jrJourTxt(s.fin);
+    recs += rec('Meilleur séjour', `${riv(s.p[0])} <em>${quand}</em>`,
+      pl(s.p.length, 'prise') + ' : ' + [sg && pl(sg, 'grand saumon', 'grands saumons'), sm && pl(sm, 'madeleineau', 'madeleineaux')].filter(Boolean).join(' et '));
+  }
+  recs += rec(z.P.length > 1 ? 'Première prise' : 'Seule prise', `${jrJourTxt(prem.date)} <em>${riv(prem)}</em>`,
+    `${jrPo(prem.po)} po, ${typ(prem)}` + (prem.fosse ? ' · ' + jrEsc(prem.fosse) : ''));
+  if (z.P.length > 1) recs += rec('Dernière prise', `${jrJourTxt(dern.date)} <em>${riv(dern)}</em>`,
+    `${jrPo(dern.po)} po, ${typ(dern)}` + (dern.fosse ? ' · ' + jrEsc(dern.fosse) : ''));
+  // Barres : même échelle pour les trois listes (la rivière la plus pêchée).
+  const max = Math.max(1, ...z.parRiv.map(e => e.g + e.m));
+  const barres = (L, sous) => L.map(e => `<div class="bl-barre"><div class="n">${jrEsc(e.nom)}${sous ? `<small>${sous(e)}</small>` : ''}</div>`
+    + `<div class="bl-piste">${e.g ? `<i style="width:${e.g / max * 100}%"></i>` : ''}${e.m ? `<i class="m" style="width:${e.m / max * 100}%"></i>` : ''}</div>`
+    + `<div class="v">${e.g + e.m}</div></div>`).join('');
+  const top = (L, sous, mot) => {
+    const n = Math.max(3, L.filter(e => e.g + e.m > 1).length), r = L.slice(n);
+    const tot = r.reduce((t, e) => t + e.g + e.m, 0);
+    return barres(L.slice(0, n), sous) + (r.length ? `<div class="bl-autres">+ ${pl(r.length, 'autre ' + mot, 'autres ' + mot + 's')}, `
+      + (tot === r.length ? '1 prise chacune' : tot + ' prises en tout') + '</div>' : '');
+  };
+  const section = (titre, corps) => corps ? `<div class="jr-annee">${titre}</div><div class="mont-bloc" style="margin-top:6px">${corps}</div>` : '';
+  const leg = z.G.length && z.Md.length ? '<div class="bl-leg"><span><i></i>Grand saumon</span><span><i class="m"></i>Madeleineau</span></div>' : '';
+  const html = section('EN CHIFFRES', `<div class="bl-tuiles">${tuile('Prises', z.P.length)}${tuile('Grands', z.G.length)}${tuile('Mad.', z.Md.length)}`
+      + `${tuile('Remis', z.remis + '&nbsp;%')}${tuile('Jours', z.jours)}${tuile('Rivières', z.rivieres)}</div>`
+      + `<div class="bl-moy">${moyTxt(z.moyG, 'Moyenne grands')}${moyTxt(z.moyM, 'Moyenne mad.')}</div>`)
+    + section('RECORDS', recs)
+    + section('PAR RIVIÈRE', leg + barres(z.parRiv))
+    + section('FOSSES', z.fosses.length ? top(z.fosses, e => jrEsc(STATION_MAP[e.st].name), 'fosse') : '')
+    + section('MOUCHES', z.mouches.length ? top(z.mouches, e => e.tailles.size ? (e.tailles.size > 1 ? 'tailles ' : 'taille ')
+        + jrEsc([...e.tailles].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1))).join(', ')) : '', 'mouche') : '')
+    + `<div style="margin:0 16px"><button type="button" class="jr-btn" onclick="jrOuvrirJournal()">Retour au journal</button></div>
+      <div class="jr-note">Calculé à partir des prises notées sur cet iPhone.</div>`;
+  jrMontrer(`Bilan <b>${an}</b><span>Saison de pêche · ${pl(z.P.length, 'prise')}</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
 function jrMsg(txt, err) {
