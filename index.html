@@ -499,6 +499,16 @@
                  -webkit-appearance:none; appearance:none}
   .jr-seg button+button{border-left:1px solid rgba(201,168,76,0.4)}
   .jr-seg button.on{background:rgba(201,168,76,0.16); color:var(--accent); font-weight:700}
+  /* v1.90 : pêcheurs (formulaire et filtre du journal) */
+  .jr-puces{display:flex; flex-wrap:wrap; gap:8px}
+  .jr-puces button{background:none; border:1px solid rgba(201,168,76,0.4); border-radius:8px; color:var(--text);
+                   font-family:inherit; font-size:0.78rem; padding:9px 14px; max-width:100%; overflow:hidden;
+                   text-overflow:ellipsis; white-space:nowrap; cursor:pointer}
+  .jr-puces button.on{background:rgba(201,168,76,0.16); color:var(--accent); font-weight:700; border-color:var(--accent)}
+  .jr-puces button.autre{border-style:dashed; color:var(--muted)}
+  .jr-filtre{margin:12px 16px 0}
+  .jr-filtre button{font-size:0.68rem; padding:7px 12px}
+  .jr-aide{font-size:0.56rem; color:var(--muted); margin-top:6px; line-height:1.5}
   .jr-pas{display:flex; align-items:center; gap:8px}
   .jr-pas .jr-input{text-align:center; font-size:20px; font-weight:700}
   .jr-pas button{width:46px; height:46px; flex-shrink:0; border-radius:8px; border:1px solid rgba(201,168,76,0.4);
@@ -907,7 +917,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.89<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.90<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4816,6 +4826,31 @@ function jrLire() {
 const jrValide = p => !!(p && p.id && STATION_MAP[p.st] && /^\d{4}-\d{2}-\d{2}$/.test(p.date)
   && /^\d{2}:\d{2}$/.test(p.heure) && typeof p.po === 'number' && Number.isFinite(p.po));
 const jrEcrire = liste => !jrBloque && safeSetItem(JR_CLE, JSON.stringify(liste));
+
+// ─── Pêcheurs (v1.90) ────────────────────────────────────────────────────────
+// Décisions de JP : boutons des noms déjà utilisés + « Autre » ; sur chaque
+// iPhone, le premier nom entré devient le propriétaire et les prises sans
+// pêcheur lui sont attribuées (l'app est partagée : aucun nom écrit en dur) ;
+// le dernier pêcheur utilisé est choisi d'avance ; le filtre du journal
+// s'applique à la liste, au résumé et au bilan.
+const JR_MOI = 'journal_moi', JR_DERNIER = 'journal_pecheur_dernier';
+let jrFiltre = null;   // null = tous les pêcheurs
+const jrNomPropre = t => String(t ?? '').replace(/[\u0000-\u001f]/g, '').trim().replace(/\s+/g, ' ').slice(0, 30);
+const jrMoi = () => jrNomPropre(lireStockage(JR_MOI));
+const jrPecheur = p => jrNomPropre(p && p.pecheur) || jrMoi();
+const jrMemeNom = (a, b) => !!a && !!b && a.toLocaleLowerCase('fr') === b.toLocaleLowerCase('fr');
+// Noms connus : le propriétaire d'abord, puis du plus de prises au moins.
+function jrPecheurs(liste) {
+  const moi = jrMoi(), m = new Map();
+  if (moi) m.set(moi.toLocaleLowerCase('fr'), { nom: moi, n: 0 });
+  (liste || jrLire().filter(jrValide)).forEach(p => {
+    const nom = jrPecheur(p); if (!nom) return;
+    const k = nom.toLocaleLowerCase('fr'), e = m.get(k) || { nom, n: 0 };
+    e.n++; m.set(k, e);
+  });
+  return [...m.values()].sort((a, b) => jrMemeNom(b.nom, moi) - jrMemeNom(a.nom, moi) || b.n - a.n || a.nom.localeCompare(b.nom, 'fr')).map(e => e.nom);
+}
+const jrFiltrees = liste => jrFiltre ? liste.filter(p => jrMemeNom(jrPecheur(p), jrFiltre)) : liste;
 const jrInstant = p => msQc(p.date, +p.heure.slice(0, 2), +p.heure.slice(3, 5));
 const jrTri = (a, b) => (b.date + b.heure).localeCompare(a.date + a.heure);
 
@@ -5133,8 +5168,10 @@ function jrNouvelle(stId) {
   let jauge = '';
   // Patapédia : la jauge du jour, si l'app l'a déjà ; modifiable.
   if (stId === 'PATAPEDIA' && state[stId] && state[stId].pata && state[stId].pata.hauteur) jauge = String(state[stId].pata.hauteur);
+  const dernier = jrNomPropre(lireStockage(JR_DERNIER));
   jrForm = { id: null, st: stId, quand: 'auj', date: todayStr, heure: jrHeureMaintenant(), type: 'grand',
-             po: null, remis: true, fosse: '', mouche: '', rem: '', jauge, suppr: false };
+             po: null, remis: true, fosse: '', mouche: '', rem: '', jauge, suppr: false,
+             pecheur: jrPecheurs().find(n => jrMemeNom(n, dernier)) || jrMoi(), autre: false };
   jrRendreForm();
 }
 function jrModifier(id) {
@@ -5142,7 +5179,7 @@ function jrModifier(id) {
   const quand = p.date === todayStr ? 'auj' : p.date === decalerJourQc(todayStr, -1) ? 'hier' : 'autre';
   jrForm = { id, st: p.st, quand, date: p.date, heure: p.heure, type: p.type === 'mad' ? 'mad' : 'grand',
              po: p.po, remis: p.remis !== false, fosse: p.fosse || '', mouche: p.mouche || '', rem: p.rem || '',
-             jauge: p.jauge || '', suppr: false };
+             jauge: p.jauge || '', suppr: false, pecheur: jrPecheur(p), autre: false };
   jrRendreForm();
 }
 function jrRendreForm() {
@@ -5156,9 +5193,19 @@ function jrRendreForm() {
     : `<div class="detail-label" style="margin-top:0;margin-bottom:6px">Conditions</div>
        <div class="jr-cond">Notées toutes seules à l'enregistrement : ${[jrSources(s).debit && 'débit', jrSources(s).maree && 'marée', 'pluie 24 h', jrSources(s).temp && 'température eau / air', 'lune'].filter(Boolean).join(', ')}.</div>
        ${navigator.onLine === false ? `<div class="jr-attente"><b>⏳ HORS LIGNE · À COMPLÉTER</b><br>Ajoutées toutes seules au retour du réseau.</div>` : ''}`) + `</div>`;
+  // Pêcheur : un bouton par nom connu, puis « + Autre » (champ libre).
+  // Premier usage sur cet iPhone : pas encore de nom, le champ est ouvert.
+  const noms = jrPecheurs(), libre = !noms.length || f.autre;
+  const puces = noms.map(n => `<button type="button" class="${!f.autre && jrMemeNom(n, f.pecheur) ? 'on' : ''}" data-nom="${jrEsc(n)}" onclick="jrPuce(this)">${jrEsc(n)}</button>`).join('');
+  const champPecheur = `<div class="jr-champ"><div class="jr-lab">Pêcheur</div>
+      ${noms.length ? `<div class="jr-puces" id="jr-puces">${puces}<button type="button" class="autre${f.autre ? ' on' : ''}" onclick="jrPuce(this)">+ Autre</button></div>` : ''}
+      <input class="jr-input" id="jr-pecheur" maxlength="30" autocomplete="off" placeholder="${noms.length ? 'Nom du pêcheur' : 'Ton nom (ex. JP)'}"
+        value="${libre ? jrEsc(f.autre ? '' : f.pecheur) : ''}" style="${libre ? '' : 'display:none;'}${noms.length ? 'margin-top:8px' : ''}" oninput="jrForm.pecheur=this.value">
+      ${noms.length ? '' : '<div class="jr-aide">Le premier nom entré est le tien : tes prises déjà notées y seront rattachées.</div>'}</div>`;
   jrVue = 'form';
   jrMontrer(`${edit ? 'Modifier la' : 'Nouvelle'} <b>prise</b><span>${jrEsc(s.name)}</span>`, `
   <div class="mont-bloc">
+    ${champPecheur}
     <div class="jr-champ"><div class="jr-lab">Quand</div>
       <div class="jr-seg">${seg('quand', 'auj', 'Aujourd\'hui', f.quand === 'auj')}${seg('quand', 'hier', 'Hier', f.quand === 'hier')}${seg('quand', 'autre', 'Autre date', f.quand === 'autre')}</div>
       <div class="jr-ligne2${f.quand === 'autre' ? '' : ' une'}" id="jr-quand">
@@ -5207,6 +5254,13 @@ function jrSeg(btn, champ, val) {
   jrForm.date = val === 'auj' ? todayStr : decalerJourQc(todayStr, -1);
   d.value = jrForm.date;
 }
+function jrPuce(btn) {
+  btn.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+  const champ = document.getElementById('jr-pecheur');
+  jrForm.autre = !btn.dataset.nom;
+  if (jrForm.autre) { jrForm.pecheur = ''; champ.value = ''; champ.style.display = ''; champ.focus(); }
+  else { jrForm.pecheur = btn.dataset.nom; champ.style.display = 'none'; }
+}
 function jrPoSaisi(txt) {
   const v = parseFloat(String(txt).replace(',', '.'));
   jrForm.po = Number.isFinite(v) ? v : null;
@@ -5231,12 +5285,18 @@ function jrEnregistrer() {
   if (f.quand === 'autre') f.date = val('jr-date') || '';
   ['fosse', 'mouche', 'rem'].forEach(k => { const x = val('jr-' + k); if (x != null) f[k] = x; });
   if (f.st === 'PATAPEDIA') f.jauge = val('jr-jauge') || '';
+  const champP = document.getElementById('jr-pecheur');
+  if (champP && champP.style.display !== 'none') f.pecheur = champP.value;
   jrPoSaisi(val('jr-po') || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return jrErreur('Choisis la date de la prise.');
   if (!/^\d{2}:\d{2}$/.test(f.heure)) return jrErreur('Choisis l\'heure de la prise.');
   if (f.po == null || f.po < 10 || f.po > 60) return jrErreur('Indique la longueur, entre 10 et 60 po.');
   if (msQc(f.date, +f.heure.slice(0, 2), +f.heure.slice(3, 5)) > Date.now() + 5 * 60000)
     return jrErreur('Cette date et cette heure sont dans le futur.');
+  // Un nom déjà connu garde son écriture (« jp » → « JP »).
+  let nom = jrNomPropre(f.pecheur);
+  if (f.autre && !nom) return jrErreur('Écris le nom du pêcheur, ou touche un nom.');
+  nom = jrPecheurs().find(n => jrMemeNom(n, nom)) || nom;
   const liste = jrLire();
   let p = f.id ? liste.find(x => x.id === f.id) : null;
   if (f.id && !p) return jrErreur('Cette prise n\'existe plus.');
@@ -5250,7 +5310,13 @@ function jrEnregistrer() {
     remis: f.remis, fosse: f.fosse.trim().slice(0, 60), mouche: f.mouche.trim().slice(0, 60),
     rem: f.rem.trim().slice(0, 300) });
   if (f.st === 'PATAPEDIA' && f.jauge.trim()) p.jauge = f.jauge.trim().slice(0, 10); else delete p.jauge;
-  if (!jrEcrire(liste)) return jrErreur('Impossible d\'enregistrer : le stockage de l\'iPhone est plein ou bloqué.');
+  if (nom) p.pecheur = nom; else delete p.pecheur;
+  // Premier nom entré sur cet iPhone : il devient le propriétaire, AVANT
+  // l'écriture, pour que les prises sans pêcheur lui reviennent.
+  const nouveauMoi = nom && !jrMoi();
+  if (nouveauMoi && !safeSetItem(JR_MOI, nom)) return jrErreur('Impossible d\'enregistrer : le stockage de l\'iPhone est plein ou bloqué.');
+  if (!jrEcrire(liste)) { if (nouveauMoi) retirerStockage(JR_MOI); return jrErreur('Impossible d\'enregistrer : le stockage de l\'iPhone est plein ou bloqué.'); }
+  if (nom) safeSetItem(JR_DERNIER, nom);
   jrOuvrirJournal(f.id ? 'Prise modifiée.' : 'Prise enregistrée.');
   jrPlanifier(300);
 }
@@ -5268,8 +5334,12 @@ function jrSupprimer() {
 }
 
 // ─── Liste ───────────────────────────────────────────────────────────────────
+function jrFiltrer(btn) { jrFiltre = btn.dataset.nom || null; jrOuvrirJournal(); }
 function jrOuvrirJournal(msg) {
-  const liste = jrLire().filter(jrValide).sort(jrTri);
+  const tout = jrLire().filter(jrValide).sort(jrTri), noms = jrPecheurs(tout);
+  // Filtre : seulement s'il y a au moins deux pêcheurs ; un nom disparu revient à « Tous ».
+  if (noms.length < 2 || (jrFiltre && !noms.some(n => jrMemeNom(n, jrFiltre)))) jrFiltre = null;
+  const liste = jrFiltrees(tout), famille = noms.length > 1 && !jrFiltre;
   jrVue = 'journal'; jrForm = null;
   const saisons = [];
   liste.forEach(p => {
@@ -5282,13 +5352,15 @@ function jrOuvrirJournal(msg) {
     const det = [p.fosse, p.mouche].filter(Boolean).map(jrEsc).join(' · ');
     return `<div class="jr-entree" onclick="jrModifier('${jrEsc(p.id)}')"><div class="jr-taille"><b>${jrPo(p.po)}</b><span>PO</span></div><div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(s.name)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${jrQuandTxt(p)}</div></div>
-      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${p.type === 'mad' ? 'Madeleineau' : 'Grand saumon'}${lb != null ? ` · ≈ ${jrNb(lb, 1)} lb` : ''} · ${p.remis === false ? 'gardé' : 'remis'}</div>
+      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${famille && jrPecheur(p) ? `<b>${jrEsc(jrPecheur(p))}</b> · ` : ''}${p.type === 'mad' ? 'Madeleineau' : 'Grand saumon'}${lb != null ? ` · ≈ ${jrNb(lb, 1)} lb` : ''} · ${p.remis === false ? 'gardé' : 'remis'}</div>
       ${det ? `<div style="font-size:0.65rem;color:var(--text);margin-top:2px;overflow-wrap:anywhere">${det}</div>` : ''}
       ${p.rem ? `<div style="font-size:0.6rem;color:var(--muted);margin-top:2px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(p.rem)}</div>` : ''}
       <div class="jr-cond" style="line-height:1.6">${jrCondCourt(p)}</div></div></div>`;
   };
   const tuile = (lab, n) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.4rem">${n}</div></div>`;
   let html = msg ? `<div class="jr-msg">${jrEsc(msg)}</div>` : '';
+  if (noms.length > 1) html += `<div class="jr-puces jr-filtre"><button type="button" class="${jrFiltre ? '' : 'on'}" onclick="jrFiltrer(this)">Tous</button>`
+    + noms.map(n => `<button type="button" class="${jrMemeNom(n, jrFiltre) ? 'on' : ''}" data-nom="${jrEsc(n)}" onclick="jrFiltrer(this)">${jrEsc(n)}</button>`).join('') + '</div>';
   html += !saisons.length
     ? `<div class="mont-bloc"><div class="jr-vide">Aucune prise notée pour l'instant.<br>Pour en noter une, déplie la carte de la rivière et touche « Noter une prise ».</div></div>`
     : saisons.map(z => `<div class="jr-annee">SAISON ${z.a}</div>
@@ -5296,12 +5368,12 @@ function jrOuvrirJournal(msg) {
           <div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
         <div class="mont-bloc">${z.prises.map(entree).join('')}</div>`).join('');
   html += `<div style="margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <button type="button" class="jr-btn" onclick="jrExporter()" ${liste.length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
+      <button type="button" class="jr-btn" onclick="jrExporter()" ${tout.length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
       <button type="button" class="jr-btn" onclick="document.getElementById('jr-fichier').click()">Importer</button></div>
     <input type="file" id="jr-fichier" accept=".csv,text/csv,text/plain" style="display:none" onchange="jrImporter(this)">
     <div class="jr-msg" id="jr-msg2"></div>
-    <div class="jr-note">${liste.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
-  jrMontrer('Mon <b>journal</b><span>Prises notées sur cet iPhone</span>', html);
+    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
+  jrMontrer(`Mon <b>journal</b><span>${jrFiltre ? 'Prises de ' + jrEsc(jrFiltre) : 'Prises notées sur cet iPhone'}</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
 // ─── Bilan de saison (v1.89) ────────────────────────────────────────────────
@@ -5316,7 +5388,7 @@ const jrJourTxt = d => +d.slice(8) + ' ' + JR_MOIS[+d.slice(5, 7) - 1];
 const jrCleTxt = t => String(t || '').trim().replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').toLowerCase();
 const jrSansTaille = t => String(t || '').trim().replace(/\s+/g, ' ').replace(/\s*#\s*\d+.*$/, '').trim();
 function jrBilanCalc(an) {
-  const P = jrLire().filter(jrValide).filter(p => p.date.slice(0, 4) === an)
+  const P = jrFiltrees(jrLire().filter(jrValide)).filter(p => p.date.slice(0, 4) === an)
     .sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure));
   const grand = p => p.type !== 'mad';
   const G = P.filter(grand), Md = P.filter(p => !grand(p));
@@ -5349,6 +5421,7 @@ function jrBilanCalc(an) {
     jours: new Set(P.map(p => p.date)).size, rivieres: new Set(P.map(p => p.st)).size,
     remis: P.length ? Math.round(P.filter(p => p.remis !== false).length / P.length * 100) : 0,
     parRiv: grouper(p => p.st, p => STATION_MAP[p.st].name),
+    parPecheur: grouper(p => jrPecheur(p).toLocaleLowerCase('fr'), p => jrPecheur(p)),
     fosses: grouper(p => jrCleTxt(p.fosse) && p.st + '|' + jrCleTxt(p.fosse), p => String(p.fosse).trim()),
     mouches: grouper(p => jrCleTxt(jrSansTaille(p.mouche)), p => jrSansTaille(p.mouche))
   };
@@ -5383,8 +5456,9 @@ function jrBilan(an) {
     `${jrPo(dern.po)} po, ${typ(dern)}` + (dern.fosse ? ' · ' + jrEsc(dern.fosse) : ''));
   // Barres : même échelle pour les trois listes (la rivière la plus pêchée).
   const max = Math.max(1, ...z.parRiv.map(e => e.g + e.m));
-  const barres = (L, sous) => L.map(e => `<div class="bl-barre"><div class="n">${jrEsc(e.nom)}${sous ? `<small>${sous(e)}</small>` : ''}</div>`
-    + `<div class="bl-piste">${e.g ? `<i style="width:${e.g / max * 100}%"></i>` : ''}${e.m ? `<i class="m" style="width:${e.m / max * 100}%"></i>` : ''}</div>`
+  // v1.90 : « Par pêcheur » a sa propre échelle (un pêcheur peut dépasser la rivière la plus pêchée).
+  const barres = (L, sous, mx = max) => L.map(e => `<div class="bl-barre"><div class="n">${jrEsc(e.nom)}${sous ? `<small>${sous(e)}</small>` : ''}</div>`
+    + `<div class="bl-piste">${e.g ? `<i style="width:${e.g / mx * 100}%"></i>` : ''}${e.m ? `<i class="m" style="width:${e.m / mx * 100}%"></i>` : ''}</div>`
     + `<div class="v">${e.g + e.m}</div></div>`).join('');
   const top = (L, sous, mot) => {
     const n = Math.max(3, L.filter(e => e.g + e.m > 1).length), r = L.slice(n);
@@ -5399,12 +5473,13 @@ function jrBilan(an) {
       + `<div class="bl-moy">${moyTxt(z.moyG, 'Moyenne grands')}${moyTxt(z.moyM, 'Moyenne mad.')}</div>`)
     + section('RECORDS', recs)
     + section('PAR RIVIÈRE', leg + barres(z.parRiv))
+    + (!jrFiltre && z.parPecheur.length > 1 ? section('PAR PÊCHEUR', barres(z.parPecheur, null, Math.max(...z.parPecheur.map(e => e.g + e.m)))) : '')
     + section('FOSSES', z.fosses.length ? top(z.fosses, e => jrEsc(STATION_MAP[e.st].name), 'fosse') : '')
     + section('MOUCHES', z.mouches.length ? top(z.mouches, e => e.tailles.size ? (e.tailles.size > 1 ? 'tailles ' : 'taille ')
         + jrEsc([...e.tailles].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1))).join(', ')) : '', 'mouche') : '')
     + `<div style="margin:0 16px"><button type="button" class="jr-btn" onclick="jrOuvrirJournal()">Retour au journal</button></div>
       <div class="jr-note">Calculé à partir des prises notées sur cet iPhone.</div>`;
-  jrMontrer(`Bilan <b>${an}</b><span>Saison de pêche · ${pl(z.P.length, 'prise')}</span>`, html);
+  jrMontrer(`Bilan <b>${an}</b><span>${jrFiltre ? jrEsc(jrFiltre) : 'Saison de pêche'} · ${pl(z.P.length, 'prise')}</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
 function jrMsg(txt, err) {
@@ -5415,7 +5490,7 @@ function jrMsg(txt, err) {
 // ─── CSV ─────────────────────────────────────────────────────────────────────
 const JR_COLS = ['id', 'date', 'heure', 'riviere_id', 'riviere', 'type', 'longueur_po', 'poids_lb', 'remis',
   'fosse', 'mouche', 'remarque', 'jauge_po', 'debit_m3s', 'debit_moyenne_jour', 'tendance',
-  'maree_min_apres_PM', 'pluie24_mm', 'eau_c', 'air_c', 'lune', 'a_completer'];
+  'maree_min_apres_PM', 'pluie24_mm', 'eau_c', 'air_c', 'lune', 'a_completer', 'pecheur'];
 const JR_TEND = { up: 'montante', down: 'descendante', stable: 'stable' };
 function jrCsv(liste) {
   const q = v => {
@@ -5429,7 +5504,7 @@ function jrCsv(liste) {
     lignes.push([p.id, p.date, p.heure, p.st, STATION_MAP[p.st].name, p.type === 'mad' ? 'Madeleineau' : 'Grand saumon',
       p.po, lb != null ? jrNb(lb, 1) : '', p.remis === false ? 'non' : 'oui', p.fosse, p.mouche, p.rem, p.jauge || '',
       n(c.debit), c.debitMoy ? 'oui' : '', JR_TEND[c.tend] || '', n(c.maree), n(c.pluie), n(c.eau), n(c.air),
-      jrLuneNom(jrInstant(p)), jrACompleter(p) ? 'oui' : 'non'].map(q).join(','));
+      jrLuneNom(jrInstant(p)), jrACompleter(p) ? 'oui' : 'non', jrPecheur(p)].map(q).join(','));
   });
   return '\uFEFF' + lignes.join('\r\n') + '\r\n';
 }
@@ -5518,6 +5593,8 @@ async function jrImporter(input) {
       type: /^mad/i.test(g('type')) ? 'mad' : 'grand', remis: g('remis').toLowerCase() !== 'non',
       fosse: g('fosse').slice(0, 60), mouche: g('mouche').slice(0, 60), rem: g('remarque').slice(0, 300) };
     if (st === 'PATAPEDIA' && g('jauge_po')) p.jauge = g('jauge_po').slice(0, 10);
+    const nomP = jrNomPropre(g('pecheur'));
+    if (nomP) p.pecheur = jrPecheurs(liste.filter(jrValide)).find(n => jrMemeNom(n, nomP)) || nomP;
     liste.push(p); ids.add(id); ajout++;
   });
   if (ajout && !jrEcrire(liste)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
