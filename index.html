@@ -875,7 +875,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.86<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.87<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4759,9 +4759,11 @@ function jrLuneNom(t) {
 }
 
 // ─── Stockage ────────────────────────────────────────────────────────────────
+let jrBloque = false;   // v1.87 : journal illisible dont la copie a échoué
 function jrLire() {
   let brut = null;
   try { brut = localStorage.getItem(JR_CLE); } catch (e) { return []; }
+  jrBloque = false;
   if (!brut) return [];
   try {
     // Tout est gardé tel quel, même une prise d'une rivière retirée de l'app :
@@ -4771,14 +4773,17 @@ function jrLire() {
   } catch (e) {}
   // Journal illisible : on met l'original de côté AVANT qu'une écriture ne
   // l'écrase, pour ne jamais perdre des prises sans trace.
-  safeSetItem('journal_prises_abime_' + Date.now(), brut);
-  retirerStockage(JR_CLE);
+  // v1.87 : l'original n'est retiré que si la copie a réussi. Sinon (iPhone
+  // plein), il reste en place et les écritures du journal sont refusées tant
+  // que la copie n'a pas pu se faire : rien ne vient l'écraser.
+  jrBloque = !safeSetItem('journal_prises_abime_' + Date.now(), brut);
+  if (!jrBloque) retirerStockage(JR_CLE);
   return [];
 }
 // Prise affichable : bonne forme et rivière connue de l'app.
 const jrValide = p => !!(p && p.id && STATION_MAP[p.st] && /^\d{4}-\d{2}-\d{2}$/.test(p.date)
   && /^\d{2}:\d{2}$/.test(p.heure) && typeof p.po === 'number' && Number.isFinite(p.po));
-const jrEcrire = liste => safeSetItem(JR_CLE, JSON.stringify(liste));
+const jrEcrire = liste => !jrBloque && safeSetItem(JR_CLE, JSON.stringify(liste));
 const jrInstant = p => msQc(p.date, +p.heure.slice(0, 2), +p.heure.slice(3, 5));
 const jrTri = (a, b) => (b.date + b.heure).localeCompare(a.date + a.heure);
 
@@ -4965,6 +4970,7 @@ async function jrTemp(s, t) {
 
 // ─── Complétion automatique ─────────────────────────────────────────────────
 let jrEnCours = false, jrMinuteur = null;
+const JR_ABANDON = 7 * 86400000;   // v1.87 : 7 jours d'échecs → N/D
 function jrPlanifier(ms = 15000) {
   clearTimeout(jrMinuteur);
   jrMinuteur = setTimeout(() => { jrCompleterTout(); }, ms);
@@ -5002,11 +5008,22 @@ async function jrCompleterUne(id) {
       if (c.air === undefined && tp.air !== undefined) nv.air = tp.air;
     }
   }
+  // v1.87 : une source qui ne répond toujours pas 7 jours après la première
+  // tentative passe à N/D, sinon la prise resterait « à compléter » à vie.
+  // Le compte part de la première vraie tentative (app ouverte et en ligne) et
+  // repart de zéro si la date ou l'heure de la prise change (cond vidé).
+  const manque = [k.debit && 'debit', k.maree && 'maree', k.pluie && 'pluie', k.temp && 'eau', k.temp && 'air']
+    .filter(x => x && c[x] === undefined && nv[x] === undefined);
+  if (manque.length) {
+    if (typeof c.essai !== 'number') nv.essai = Date.now();
+    else if (Date.now() - c.essai >= JR_ABANDON) manque.forEach(x => { nv[x] = null; });
+  }
   if (!Object.keys(nv).length) return;
   // Relire : la prise a pu être modifiée ou supprimée pendant les requêtes.
   const liste = jrLire(), q = liste.find(x => x.id === id);
   if (!q || q.date !== p.date || q.heure !== p.heure) return;
   q.cond = Object.assign({}, q.cond, nv);
+  if (!jrACompleter(q)) delete q.cond.essai;
   if (jrEcrire(liste)) jrRafraichirVue(id);
 }
 
@@ -5023,7 +5040,11 @@ function jrFermer() {
   document.getElementById('jr-ecran').classList.remove('on');
   document.body.style.overflow = '';
   jrVue = null; jrForm = null;
+  // v1.87 : une nouvelle version est arrivée pendant que le journal était
+  // ouvert ; on l'applique maintenant que rien n'est en cours de saisie.
+  if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); }
 }
+let majEnAttente = false;   // v1.87 : rechargement reporté (voir APP_UPDATED)
 function jrRafraichirVue(id) {
   if (!document.getElementById('jr-ecran').classList.contains('on')) return;
   if (jrVue === 'journal') {
@@ -5558,6 +5579,10 @@ if ('serviceWorker' in navigator) {
   let reloaded = false;
   navigator.serviceWorker.addEventListener('message', event => {
     if (event.data?.type === 'APP_UPDATED' && !reloaded) {
+      // v1.87 : pas de rechargement pendant que le journal est ouvert (une
+      // prise en cours de saisie serait perdue) ; il se fera à sa fermeture.
+      const jr = document.getElementById('jr-ecran');
+      if (jr && jr.classList.contains('on')) { majEnAttente = true; return; }
       reloaded = true;
       setTimeout(() => location.reload(), 500);
     }
