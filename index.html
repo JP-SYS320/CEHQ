@@ -476,6 +476,7 @@
   #jr-ecran{
     position:fixed; inset:0; background:var(--bg); z-index:9998;
     overflow-y:auto; -webkit-overflow-scrolling:touch; display:none;
+    touch-action:manipulation;   /* v1.88 : touchers rapides sur +/- sans zoom de Safari (le pincement reste) */
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   #jr-ecran.on{display:block}
@@ -875,7 +876,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.87<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.88<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
