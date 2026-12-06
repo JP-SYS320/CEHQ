@@ -917,7 +917,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.90<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.91<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -5107,6 +5107,7 @@ function jrFermer() {
   document.getElementById('jr-ecran').classList.remove('on');
   document.body.style.overflow = '';
   jrVue = null; jrForm = null;
+  jrFiltre = null;   // v1.91 : le filtre des pêcheurs ne survit pas à la fermeture du journal
   // v1.87 : une nouvelle version est arrivée pendant que le journal était
   // ouvert ; on l'applique maintenant que rien n'est en cours de saisie.
   if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); }
@@ -5201,7 +5202,7 @@ function jrRendreForm() {
       ${noms.length ? `<div class="jr-puces" id="jr-puces">${puces}<button type="button" class="autre${f.autre ? ' on' : ''}" onclick="jrPuce(this)">+ Autre</button></div>` : ''}
       <input class="jr-input" id="jr-pecheur" maxlength="30" autocomplete="off" placeholder="${noms.length ? 'Nom du pêcheur' : 'Ton nom (ex. JP)'}"
         value="${libre ? jrEsc(f.autre ? '' : f.pecheur) : ''}" style="${libre ? '' : 'display:none;'}${noms.length ? 'margin-top:8px' : ''}" oninput="jrForm.pecheur=this.value">
-      ${noms.length ? '' : '<div class="jr-aide">Le premier nom entré est le tien : tes prises déjà notées y seront rattachées.</div>'}</div>`;
+      ${jrMoi() ? '' : `<div class="jr-aide">Le premier nom ${noms.length ? 'choisi' : 'entré'} est le tien : tes prises déjà notées y seront rattachées.</div>`}</div>`;
   jrVue = 'form';
   jrMontrer(`${edit ? 'Modifier la' : 'Nouvelle'} <b>prise</b><span>${jrEsc(s.name)}</span>`, `
   <div class="mont-bloc">
@@ -5317,6 +5318,9 @@ function jrEnregistrer() {
   if (nouveauMoi && !safeSetItem(JR_MOI, nom)) return jrErreur('Impossible d\'enregistrer : le stockage de l\'iPhone est plein ou bloqué.');
   if (!jrEcrire(liste)) { if (nouveauMoi) retirerStockage(JR_MOI); return jrErreur('Impossible d\'enregistrer : le stockage de l\'iPhone est plein ou bloqué.'); }
   if (nom) safeSetItem(JR_DERNIER, nom);
+  // v1.91 : une prise d'un autre pêcheur que celui du filtre serait cachée
+  // juste après « Prise enregistrée » ; on revient à « Tous ».
+  if (jrFiltre && !jrMemeNom(jrPecheur(p), jrFiltre)) jrFiltre = null;
   jrOuvrirJournal(f.id ? 'Prise modifiée.' : 'Prise enregistrée.');
   jrPlanifier(300);
 }
