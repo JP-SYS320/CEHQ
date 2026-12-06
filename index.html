@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="1.93">
+<meta name="currentrun-version" content="1.94">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -946,7 +946,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.93<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.94<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -5718,6 +5718,11 @@ requestAnimationFrame(() => {
 //     complètement l'app.
 // Vérifications : ouverture (+3 s), retour dans l'app, « Actualiser », toutes
 // les 5 min à l'écran ; au plus une par minute. Hors ligne : rien.
+// v1.94 : seulement vers une version PLUS RÉCENTE. Juste après une
+// publication, GitHub peut encore servir l'ancienne page sur certaines
+// requêtes : en comparant « différent », l'app faisait des allers-retours
+// (11 rechargements en 45 s au banc d'essai). Toujours changer le numéro à
+// chaque publication (en-tête et bas de page).
 const APP_VERSION = (document.querySelector('meta[name="currentrun-version"]') || {}).content || '';
 const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // Nouveautés montrées une fois par iPhone après une mise à jour. Une version
@@ -5750,7 +5755,7 @@ async function verifierVersion() {
   majDernierCheck = Date.now();
   // Mise à jour réussie : la version visée est celle qui tourne.
   let essai = null; try { essai = JSON.parse(lireStockage(MAJ_ESSAI) || 'null'); } catch (e) {}
-  if (essai && essai.v === APP_VERSION) { retirerStockage(MAJ_ESSAI); essai = null; }
+  if (essai && majCmp(APP_VERSION, essai.v) >= 0) { retirerStockage(MAJ_ESSAI); essai = null; }
   const url = './index.html?_swcheck=' + Date.now();
   const ctrl = new AbortController(), minut = setTimeout(() => ctrl.abort(), 10000);
   try {
@@ -5758,7 +5763,7 @@ async function verifierVersion() {
     if (!res.ok) return fin();
     let txt = await res.text();
     const m = txt.slice(0, 4000).match(/<meta name="currentrun-version" content="([\d.]+)">/);
-    if (!m || m[1] === APP_VERSION) return fin();
+    if (!m || majCmp(m[1], APP_VERSION) <= 0) return fin();
     const v = m[1];
     // Déjà rechargé pour cette version il y a moins de 10 min, et toujours l'ancienne : pas de boucle.
     if (essai && essai.v === v && Date.now() - essai.t < 10 * 60000) {
@@ -5794,6 +5799,8 @@ function qdnAfficher() {
   if (!APP_VERSION || document.getElementById('qdn-fond')) return;
   const pw = document.getElementById('pw-screen');
   if (pw && pw.style.display !== 'none') return;   // après le mot de passe (checkPassword rappelle)
+  const jr = document.getElementById('jr-ecran');
+  if (jr && jr.classList.contains('on')) return;   // v1.94 : jamais par-dessus le journal (prochaine ouverture)
   const vue = lireStockage(QDN_VUE);
   // Stockage bloqué (Safari « Bloquer tous les cookies ») : l'iPhone ne
   // pourrait pas retenir le OK, la fenêtre reviendrait à chaque ouverture.
@@ -5843,14 +5850,13 @@ refreshAll();
 // Auto-refresh on focus : quand l'utilisateur revient sur l'app
 // (changement d'onglet, retour depuis l'écran d'accueil, etc.)
 // Un seul listener visibilitychange pour : (1) auto-refresh des données et
-// (2) ping SW pour check d'update. Le ping SW est enregistré plus bas
-// quand le SW est prêt, on l'expose via cette variable globale.
-let pingSwUpdate = null;
+// (2) vérification de version par la page (v1.92). v1.94 : on ne demande plus
+// au service worker de vérifier (CHECK_UPDATE) : il téléchargeait la page
+// entière (~100 Ko) à chaque retour et aux 5 min, en double des 1 Ko de la page.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     autoRefreshIfStale();
-    verifierVersion();   // v1.92 : vérification par la page elle-même
-    if (pingSwUpdate) pingSwUpdate();
+    verifierVersion();
   }
 });
 
@@ -5912,40 +5918,19 @@ setInterval(() => {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    // v1.94 : plus de CHECK_UPDATE envoyé au service worker (voir plus haut).
+    // Il garde son rafraîchissement du cache à chaque ouverture de l'app.
     navigator.serviceWorker.register('service-worker.js')
-      .then(reg => {
-        // Helper : pinger le SW pour qu'il vérifie si index.html a changé
-        const pingUpdate = () => {
-          if (document.visibilityState === 'visible' && navigator.serviceWorker.controller) {
-            navigator.serviceWorker.controller.postMessage({ type: 'CHECK_UPDATE' });
-          }
-        };
-
-        // Exposer pour le listener visibilitychange partagé plus haut.
-        // Évite d'attacher un 2e listener visibilitychange juste pour le SW.
-        pingSwUpdate = pingUpdate;
-
-        // Premier ping 3 secondes après chargement (laisse l'app se stabiliser)
-        setTimeout(pingUpdate, 3000);
-
-        // Polling toutes les 5 min — mais le pingUpdate skip si onglet inactif.
-        setInterval(pingUpdate, 5 * 60 * 1000);
-      })
       .catch(() => {});  // Échec silencieux — l'app fonctionne sans SW
   });
 
-  // Écoute le message APP_UPDATED : l'app shell a changé en arrière-plan,
-  // on recharge automatiquement pour appliquer la nouvelle version
-  let reloaded = false;
+  // Message APP_UPDATED : le service worker a vu une page DIFFÉRENTE sur
+  // GitHub. v1.94 : ce n'est plus qu'un signal ; la vérification de la page
+  // décide (seulement vers une version plus récente, bandeau, attente de la
+  // fermeture du journal, pas de boucle). Le service worker rechargeait la page
+  // même vers une version plus vieille.
   navigator.serviceWorker.addEventListener('message', event => {
-    if (event.data?.type === 'APP_UPDATED' && !reloaded) {
-      // v1.87 : pas de rechargement pendant que le journal est ouvert (une
-      // prise en cours de saisie serait perdue) ; il se fera à sa fermeture.
-      const jr = document.getElementById('jr-ecran');
-      if (jr && jr.classList.contains('on')) { majEnAttente = true; return; }
-      reloaded = true;
-      setTimeout(() => location.reload(), 500);
-    }
+    if (event.data?.type === 'APP_UPDATED') { majDernierCheck = 0; verifierVersion(); }
   });
 }
 </script>
