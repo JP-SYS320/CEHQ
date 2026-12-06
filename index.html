@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta name="currentrun-version" content="1.92">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -574,6 +575,33 @@
   .bl-leg i{display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; vertical-align:-1px; background:var(--accent)}
   .bl-leg i.m{background:rgba(201,168,76,0.4)}
   .bl-autres{font-size:0.56rem; color:var(--muted); margin-top:10px; font-style:italic}
+  /* ─── Mise à jour et « Quoi de neuf » (v1.92) ─── */
+  #maj-bandeau{position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); z-index:10001;
+               background:#0e1a25; border:1px solid var(--accent); border-radius:10px; padding:12px 14px;
+               display:flex; align-items:center; gap:10px; box-shadow:0 8px 24px rgba(0,0,0,0.45);
+               font-size:0.72rem; color:var(--text); letter-spacing:0.02em; line-height:1.45}
+  #maj-bandeau b{color:var(--accent)}
+  #maj-bandeau .roue{width:16px; height:16px; border:2px solid rgba(201,168,76,0.3); border-top-color:var(--accent);
+                     border-radius:50%; flex-shrink:0; animation:majTour 0.9s linear infinite}
+  @keyframes majTour{to{transform:rotate(360deg)}}
+  #maj-bandeau button{margin-left:auto; flex-shrink:0; background:none; border:none; color:var(--muted);
+                      font-family:inherit; font-size:0.64rem; letter-spacing:0.08em; padding:8px 4px 8px 10px; cursor:pointer}
+  #qdn-fond{position:fixed; inset:0; z-index:10002; background:rgba(8,14,20,0.72); display:flex; align-items:center;
+            justify-content:center; padding:24px; touch-action:manipulation}
+  #qdn{background:var(--bg); border:1px solid rgba(201,168,76,0.45); border-radius:14px; max-width:360px; width:100%;
+       max-height:calc(100% - 20px); overflow-y:auto; padding:22px 20px 18px; box-shadow:0 12px 40px rgba(0,0,0,0.5)}
+  #qdn .t{font-family:'Playfair Display',Georgia,serif; font-style:italic; font-size:1.35rem; color:var(--text)}
+  #qdn .t b{color:var(--accent); font-weight:700}
+  #qdn .v{font-size:0.52rem; color:var(--accent); letter-spacing:0.14em; margin-top:3px}
+  #qdn ul{list-style:none; margin:16px 0 18px; padding:0}
+  #qdn li{font-size:0.7rem; color:var(--text); line-height:1.55; padding:9px 0 9px 18px; position:relative; border-top:1px solid rgba(201,168,76,0.15)}
+  #qdn li:first-child{border-top:none}
+  #qdn li:before{content:''; position:absolute; left:2px; top:15px; width:6px; height:6px; border-radius:50%; background:var(--accent)}
+  #qdn li b{color:var(--accent)}
+  #qdn li.ver{padding-left:0; font-size:0.52rem; color:var(--muted); letter-spacing:0.14em}
+  #qdn li.ver:before{display:none}
+  #qdn button{width:100%; min-height:46px; background:rgba(201,168,76,0.16); border:1px solid var(--accent); border-radius:8px;
+              color:var(--accent); font-family:inherit; font-size:0.8rem; font-weight:700; letter-spacing:0.08em; cursor:pointer}
   .jr-badge{display:inline-block; font-size:0.5rem; letter-spacing:0.1em; color:var(--accent);
             border:1px dashed rgba(201,168,76,0.55); border-radius:4px; padding:1px 5px; margin-top:3px}
   .jr-moy{font-size:0.5rem; color:var(--muted); letter-spacing:0.06em}
@@ -776,6 +804,7 @@ function checkPassword() {
     // localStorage = persistant entre les sessions (l'utilisateur ne re-saisit jamais)
     safeSetItem('auth', '1');
     document.getElementById('pw-screen').style.display = 'none';
+    if (typeof qdnAfficher === 'function') setTimeout(qdnAfficher, 600);   // v1.92
     // Force reflow header sticky — bug Safari iOS
     const h = document.querySelector('header');
     h.style.display = 'none';
@@ -917,7 +946,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.91<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:#7a8a98;letter-spacing:0.1em">v1.92<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -5673,6 +5702,118 @@ requestAnimationFrame(() => {
 });
 
 // Garder la trace du dernier refresh (mémoire seulement — pas de persistance)
+// ─── Mise à jour de l'app et « Quoi de neuf » (v1.92) ─────────────────────────
+// Constat du 6 déc. 2026 sur l'iPhone de JP (app ouverte par l'icône) : le
+// service worker trouve et garde bien la nouvelle version, mais son message
+// « recharge-toi » (APP_UPDATED) ne fait rien ; il fallait fermer complètement
+// l'app. La page vérifie donc ELLE-MÊME, sans dépendre de ce message (le
+// service worker n'est pas modifié et son mécanisme reste en place) :
+//  1. elle lit le numéro de version en tête du index.html de GitHub (1 Ko,
+//     « _swcheck » fait passer la requête hors du service worker) ;
+//  2. s'il diffère du sien, elle télécharge la page entière et la range
+//     elle-même dans le cache de l'app, affiche « Mise à jour vers la vX… »
+//     2 s, puis se recharge (après la fermeture du journal s'il est ouvert) ;
+//  3. si elle est encore sur l'ancienne version après ce rechargement
+//     (moins de 10 min), pas de boucle : un bandeau demande de fermer
+//     complètement l'app.
+// Vérifications : ouverture (+3 s), retour dans l'app, « Actualiser », toutes
+// les 5 min à l'écran ; au plus une par minute. Hors ligne : rien.
+const APP_VERSION = (document.querySelector('meta[name="currentrun-version"]') || {}).content || '';
+const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
+// Nouveautés montrées une fois par iPhone après une mise à jour. Une version
+// sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
+// (pas de données externes) : insérés tels quels.
+const NOUVEAUTES = {
+  '1.92': [
+    '<b>Journal de pêche</b> : déplie une rivière et touche « Noter une prise ». Débit, marée, pluie et température s\'ajoutent tout seuls.',
+    '<b>Bilan de saison</b> : dans le journal, touche le résumé de la saison.',
+    '<b>Plusieurs pêcheurs</b> : note les prises de ta famille et filtre le journal par pêcheur.'
+  ]
+};
+const majCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+let majDernierCheck = 0, majEnCours = false, majSecoursVu = false, majPremierCheck = true;
+function majBandeau(html, bouton) {
+  let b = document.getElementById('maj-bandeau');
+  if (!b) { b = document.createElement('div'); b.id = 'maj-bandeau'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  b.innerHTML = html + (bouton ? '<button type="button" onclick="this.parentNode.remove()">OK</button>' : '');
+}
+function majRecharger(v) {
+  safeSetItem(MAJ_ESSAI, JSON.stringify({ v, t: Date.now() }));
+  location.reload();
+}
+async function verifierVersion() {
+  const premier = majPremierCheck; majPremierCheck = false;
+  const fin = () => { if (premier) qdnAfficher(); };
+  if (!APP_VERSION || majEnCours || navigator.onLine === false) return fin();
+  if (Date.now() - majDernierCheck < 60000) return fin();
+  majDernierCheck = Date.now();
+  // Mise à jour réussie : la version visée est celle qui tourne.
+  let essai = null; try { essai = JSON.parse(lireStockage(MAJ_ESSAI) || 'null'); } catch (e) {}
+  if (essai && essai.v === APP_VERSION) { retirerStockage(MAJ_ESSAI); essai = null; }
+  const url = './index.html?_swcheck=' + Date.now();
+  const ctrl = new AbortController(), minut = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    let res = await fetch(url, { cache: 'no-store', headers: { Range: 'bytes=0-1023' }, signal: ctrl.signal });
+    if (!res.ok) return fin();
+    let txt = await res.text();
+    const m = txt.slice(0, 4000).match(/<meta name="currentrun-version" content="([\d.]+)">/);
+    if (!m || m[1] === APP_VERSION) return fin();
+    const v = m[1];
+    // Déjà rechargé pour cette version il y a moins de 10 min, et toujours l'ancienne : pas de boucle.
+    if (essai && essai.v === v && Date.now() - essai.t < 10 * 60000) {
+      if (!majSecoursVu) { majSecoursVu = true;
+        majBandeau('<span>Mise à jour presque terminée : <b>ferme complètement l\'app</b> (balaie-la vers le haut), puis rouvre-la.</span>', true); }
+      return;
+    }
+    majEnCours = true;
+    // Page entière (si le serveur n'a envoyé que le début), puis rangement dans le cache de l'app.
+    if (res.status === 206 || txt.length < 50000) {
+      res = await fetch(url + '1', { cache: 'no-store', signal: ctrl.signal });
+      if (!res.ok) { majEnCours = false; return; }
+      txt = await res.text();
+      if (!txt.includes('content="' + v + '"') || !/<\/html>\s*$/.test(txt)) { majEnCours = false; return; }
+    }
+    try {
+      const noms = (await caches.keys()).filter(k => k.startsWith('currentrun-app-'));
+      const ici = location.href.split('#')[0];
+      for (const n of noms) {
+        const c = await caches.open(n);
+        for (const k of new Set(['./', './index.html', ici]))
+          await c.put(k, new Response(txt, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+      }
+    } catch (e) {}
+    const jr = document.getElementById('jr-ecran');
+    if (jr && jr.classList.contains('on')) { majEnAttente = true; return; }   // rechargé à la fermeture du journal
+    majBandeau(`<span class="roue"></span><span>Mise à jour vers la <b>v${v}</b>…</span>`);
+    setTimeout(() => majRecharger(v), 2000);
+  } catch (e) { majEnCours = false; fin(); }
+  finally { clearTimeout(minut); }
+}
+function qdnAfficher() {
+  if (!APP_VERSION || document.getElementById('qdn-fond')) return;
+  const pw = document.getElementById('pw-screen');
+  if (pw && pw.style.display !== 'none') return;   // après le mot de passe (checkPassword rappelle)
+  const vue = lireStockage(QDN_VUE);
+  // Stockage bloqué (Safari « Bloquer tous les cookies ») : l'iPhone ne
+  // pourrait pas retenir le OK, la fenêtre reviendrait à chaque ouverture.
+  if (!safeSetItem(QDN_VUE, vue || '0')) return;
+  const vers = Object.keys(NOUVEAUTES).filter(v => majCmp(v, APP_VERSION) <= 0 && (!vue || majCmp(v, vue) > 0))
+    .sort(majCmp).slice(-3).reverse();
+  if (!vers.length) { if (vue !== APP_VERSION) safeSetItem(QDN_VUE, APP_VERSION); return; }
+  const li = vers.map(v => (vers.length > 1 ? `<li class="ver">V${v}</li>` : '') + NOUVEAUTES[v].map(t => `<li>${t}</li>`).join('')).join('');
+  document.body.insertAdjacentHTML('beforeend', `<div id="qdn-fond"><div id="qdn" role="dialog" aria-label="Quoi de neuf">
+    <div class="t">Quoi de <b>neuf</b></div><div class="v">CURRENTRUN V${APP_VERSION}</div><ul>${li}</ul>
+    <button type="button" onclick="qdnFermer()">OK</button></div></div>`);
+}
+function qdnFermer() {
+  safeSetItem(QDN_VUE, APP_VERSION);
+  const f = document.getElementById('qdn-fond'); if (f) f.remove();
+}
+setTimeout(verifierVersion, 3000);
+setInterval(() => { if (document.visibilityState === 'visible') verifierVersion(); }, 5 * 60 * 1000);
+window.addEventListener('pageshow', e => { if (e.persisted) verifierVersion(); });
+
 let lastRefreshTime = Date.now();
 const AUTO_REFRESH_THRESHOLD_MS = 10 * 60 * 1000;  // 10 minutes
 
@@ -5683,6 +5824,7 @@ const AUTO_REFRESH_THRESHOLD_MS = 10 * 60 * 1000;  // 10 minutes
 const originalRefreshAll = refreshAll;
 refreshAll = function() {
   lastRefreshTime = Date.now();
+  if (!majPremierCheck) verifierVersion();   // v1.92 : « Actualiser » et actualisations auto (au plus 1 fois/min)
   jrPlanifier();   // v1.82 : compléter les prises en attente, après les cartes
   return originalRefreshAll.apply(this, arguments);
 };
@@ -5707,13 +5849,14 @@ let pingSwUpdate = null;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     autoRefreshIfStale();
+    verifierVersion();   // v1.92 : vérification par la page elle-même
     if (pingSwUpdate) pingSwUpdate();
   }
 });
 
 // Auto-refresh on focus pour les cas où visibilitychange ne déclenche pas
 // (certaines situations sur iOS Safari)
-window.addEventListener('focus', autoRefreshIfStale);
+window.addEventListener('focus', () => { autoRefreshIfStale(); verifierVersion(); });
 
 // v1.72 : ACTUALISATION AUTOMATIQUE QUAND L'APP RESTE OUVERTE À L'ÉCRAN.
 // Jusqu'ici, l'app ne se mettait à jour qu'au RETOUR (après 10 min d'absence) :
