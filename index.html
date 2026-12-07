@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.00">
+<meta name="currentrun-version" content="2.01">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1058,7 +1058,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.00<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.01<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -5929,6 +5929,13 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
+  // v2.01 : la note est rattachée à 2.01 (et non 2.00) : un iPhone déjà passé
+  // à la v2.00 a retenu « 2.00 » comme vue (aucune note alors) et ne verrait
+  // jamais une note datée 2.00.
+  '2.01': [
+    '<b>Animations</b> : le saumon de l\'entête remonte le courant, et les icônes des cartes dépliées s\'animent (pluie, marée, lancer, saut, thermomètre).',
+    'Tout reste immobile si « Réduire les animations » est activé dans les réglages de l\'iPhone.'
+  ],
   '1.95': [
     '<b>Nouveau look</b> : thème sombre plus contrasté. Touche le soleil en haut pour un mode clair, plus lisible en plein soleil.'
   ],
