@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="1.97">
+<meta name="currentrun-version" content="1.98">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -119,7 +119,9 @@
     --muted: #d3e0e8;          --muted-rgb: 211,224,232;
     --accent: #ffcf4a;         --acc-rgb: 255,207,74;
     --up: #5cf5a8;             --up-rgb: 92,245,168;
-    --down: #ff7a77;           --down-rgb: 255,122,119;
+    /* v1.98 : rouge plus soutenu (avant #ff7a77, saumon) : la dernière barre de la
+       journée se confondait presque avec la barre dorée voisine. */
+    --down: #ff4d4a;           --down-rgb: 255,77,74;
     --down-texte: #ff9a97;
     --chaud: #ffb35c;
     --debit-color: #9fd6ff;
@@ -999,7 +1001,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v1.97<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v1.98<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
