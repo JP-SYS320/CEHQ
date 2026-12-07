@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="1.99">
+<meta name="currentrun-version" content="2.00">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -449,7 +449,37 @@
   .d-section-title { font-size: 0.62rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 0; }
   .d-icon { font-size: 1.15rem; line-height: 1; display: flex; }
   /* v1.76 : icônes au trait, dorées (remplacent les émojis) */
-  .d-icon svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .d-icon svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+  /* v2.00 : icônes animées de la carte dépliée (en boucle ; une carte repliée
+     est en display:none, donc rien ne tourne). Transformations et opacité
+     seulement. « Réduire les animations » : tout est immobile (le lancer du
+     pêcheur, animé en SMIL, est alors servi sans animation, voir ICO). */
+  .an-pluie path { animation: anGoutte 1.2s linear infinite; }
+  .an-pluie path:nth-child(2) { animation-delay: -0.4s; }
+  .an-pluie path:nth-child(3) { animation-delay: -0.8s; }
+  @keyframes anGoutte { 0% { transform: translate(0.5px,-2px); opacity: 0; } 20% { opacity: 1; } 75% { opacity: 1; }
+                        100% { transform: translate(-0.6px,2.5px); opacity: 0; } }
+  .an-v1, .an-v2 { animation: anHoule 2.4s ease-in-out infinite; }
+  .an-v2 { animation-delay: -1.2s; }
+  @keyframes anHoule { 0%,100% { transform: translate(0,0); } 25% { transform: translate(0.8px,-1px); }
+                       50% { transform: translate(0,-1.6px); } 75% { transform: translate(-0.8px,-0.6px); } }
+  .an-saut { transform-box: view-box; transform-origin: 12px 12px; animation: anSaut 4s ease-in-out infinite; }
+  @keyframes anSaut { 0%,40% { transform: translate(0,0) rotate(0); opacity: 1; }
+                      48% { transform: translate(-1px,-3.5px) rotate(-30deg); opacity: 1; }
+                      56% { transform: translate(1px,-6px) rotate(0); opacity: 1; }
+                      64% { transform: translate(3px,-3px) rotate(30deg); opacity: 1; }
+                      70% { transform: translate(3.5px,1.5px) rotate(40deg); opacity: 0; }
+                      82% { transform: translate(0,2px) rotate(0); opacity: 0; }
+                      92%,100% { transform: translate(0,0) rotate(0); opacity: 1; } }
+  .an-gerbe { transform-box: view-box; transform-origin: 13px 21px; opacity: 0; animation: anGerbe 4s ease-out infinite; }
+  @keyframes anGerbe { 0%,66% { opacity: 0; transform: scale(0.4); } 70% { opacity: 1; transform: scale(1); }
+                       84% { opacity: 0; transform: scale(1.3); } 100% { opacity: 0; } }
+  .an-mercure { stroke-dasharray: 10.5 12; stroke-dashoffset: 3.5; animation: anMercure 3.6s ease-in-out infinite; }
+  @keyframes anMercure { 0%,100% { stroke-dashoffset: 7; } 50% { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .an-pluie path, .an-v1, .an-v2, .an-saut, .an-mercure { animation: none; }
+    .an-gerbe { animation: none; opacity: 0; }
+  }
   .d-unit { font-size: 0.55rem; font-weight: 400; color: var(--muted); }
   .d-meteo .d-col { min-width: 0; }
   /* v1.86 : pluie prévue (3 jours) sous la météo du jour. Espaces de la carte
@@ -1028,7 +1058,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v1.99<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.00<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -1109,15 +1139,32 @@ const HORS_SERVICE_H = 24;
 // carte dépliée, qui changeaient de style d'un iPhone à l'autre.
 const ICO = {
   lever:   '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 3v5M9 6l3-3 3 3"/></svg>',
-  meteo:   '<svg viewBox="0 0 24 24"><path d="M7 14a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5A3.3 3.3 0 0 1 17 14H7z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/></svg>',
-  vague:   '<svg viewBox="0 0 24 24"><path d="M2 10c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 16c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg>',
-  poisson: '<svg viewBox="0 0 24 24"><path d="M3 12c3-4 7-5 11-5 3 0 5 2 6 5-1 3-3 5-6 5-4 0-8-1-11-5z"/><path d="M3 12l-1-3M3 12l-1 3"/><circle cx="16.5" cy="11" r="0.6"/></svg>',
-  thermo:  '<svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>',
+  // v2.00 : météo, vague, poisson, thermo et pêcheur sont animés (CSS .an-*).
+  meteo:   '<svg viewBox="0 0 24 24"><path d="M7 14a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.5A3.3 3.3 0 0 1 17 14H7z"/><g class="an-pluie"><path d="M8 17l-1 3"/><path d="M12 17l-1 3"/><path d="M16 17l-1 3"/></g></svg>',
+  vague:   '<svg viewBox="0 0 24 24"><path class="an-v1" d="M2 10c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path class="an-v2" d="M2 16c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg>',
+  poisson: '<svg viewBox="0 0 24 24"><g class="an-saut"><path d="M3 12c3-4 7-5 11-5 3 0 5 2 6 5-1 3-3 5-6 5-4 0-8-1-11-5z"/><path d="M3 12l-1-3M3 12l-1 3"/><circle cx="16.5" cy="11" r="0.6"/></g>'
+         + '<g class="an-gerbe"><path d="M10.5 21c1.5-1.3 3.5-1.3 5 0"/><path d="M11.5 18.5l-1-2M14.5 18.5l1-2M13 18l0-2.2"/></g></svg>',
+  // v2.00 : mercure tracé de bas en haut (y 16 → 5,5), montré par pointillé : fixe = jusqu'à y 9 comme avant.
+  thermo:  '<svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path class="an-mercure" d="M12 16V5.5"/></svg>',
   billet:  '<svg viewBox="0 0 24 24"><path d="M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14 8v10" stroke-dasharray="2 2"/></svg>',
   globe:   '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
   // v1.83 : pêcheur avec sa canne (sections Pêcheurs), horloge (Passage de la run),
   // crayon sur une feuille (Noter une prise), crochet (Enregistrer)
-  pecheur: '<svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="1.8"/><path d="M6 7v7M6 14l-2 6M6 14l2 6M6 9.5l4 1"/><path d="M10 10.5L20 3"/><path d="M20 3c.8 3 .8 6 0 9"/></svg>',
+  // v2.00 : lancer de moucheur. Canne et soie forment UN tracé dont la forme
+  // change (SMIL, lu par Safari) : repos, canne en arrière (soie qui traîne),
+  // soie tendue droite derrière, boucle vers l'avant, soie tendue devant, puis
+  // la soie retombe. 4,8 s. « Réduire les animations » : dessin fixe d'avant.
+  get pecheur() {
+    let fixe = false;
+    try { fixe = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    const corps = '<circle cx="6" cy="5" r="1.8"/><path d="M6 7v7M6 14l-2 6M6 14l2 6M6 9.5l4 1"/>';
+    if (fixe) return '<svg viewBox="0 0 24 24">' + corps + '<path d="M10 10.5L20 3"/><path d="M20 3c.8 3 .8 6 0 9"/></svg>';
+    const repos = 'M10 10.5 L20 3 Q21.2 7.5 20 12';
+    return '<svg viewBox="0 0 24 24">' + corps + '<path class="an-lancer" d="' + repos + '"><animate attributeName="d" dur="4.8s" repeatCount="indefinite" calcMode="spline"'
+      + ' keyTimes="0;0.40;0.50;0.58;0.64;0.72;0.84;1" keySplines="0 0 1 1;0.4 0 0.6 1;0.2 0 0.4 1;0.4 0 0.6 1;0.2 0 0.4 1;0.4 0 0.6 1;0 0 1 1"'
+      + ' values="' + [repos, repos, 'M10 10.5 L13.5 1 Q16 4 17 8.5', 'M10 10.5 L13.5 1 Q7.5 1 1.5 1.2',
+                       'M10 10.5 L21 5 Q13 0.5 5 1.8', 'M10 10.5 L21 5 Q23.5 5.5 26 6', repos, repos].join(';') + '"/></path></svg>';
+  },
   horloge: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
   noter:   '<svg viewBox="0 0 24 24"><path d="M13 4H5v16h14v-7"/><path d="M10 14.5l.8-3L18 4.3l2 2-7.2 7.2z"/></svg>',
   crochet: '<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg>'
