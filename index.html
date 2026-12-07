@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="1.96">
+<meta name="currentrun-version" content="1.97">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -126,7 +126,10 @@
     --pluie-fort: #8cc8ff;
     --lien: #d8dee0;
     --placeholder: #8399ab;
-    --barre-k: 1.25;           /* intensité des barres de la journée */
+    /* v1.97 : barres de la journée (sparkline) : teinte, puis opacité de la plus
+       vieille à la plus récente. Sombre : doré ; clair : gris ardoise, pour que
+       la dernière barre (vert / rouge) soit la seule en couleur. */
+    --barre-rgb: 255,207,74;   --barre-min: 0.30;   --barre-max: 0.72;
     --voile: rgba(0,0,0,0.78);
   }
   html.clair {
@@ -145,7 +148,7 @@
     --pluie-fort: #0a4fa0;
     --lien: #3d5262;
     --placeholder: #7a8a98;
-    --barre-k: 1.7;
+    --barre-rgb: 61,82,98;     --barre-min: 0.30;   --barre-max: 0.70;
     --voile: rgba(14,28,39,0.55);
   }
   /* Logos et icônes SVG écrits avec des couleurs fixes : le CSS l'emporte sur
@@ -996,7 +999,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v1.96<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v1.97<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -3879,9 +3882,15 @@ function buildSpark(history, trend) {
   if (!history?.length) return '';
   const TARGET = 24;
   // v1.76 : or de plus en plus vif vers le présent (position dans les 24 cases)
-  // v1.95 : teinte du thème, plus appuyée en clair (--barre-k)
-  const fK = parseFloat(getCSSVar('--barre-k')) || 1, acc = getCSSVar('--acc-rgb');
-  const pastCol = k => `rgba(${acc},${Math.min(1, (0.14 + 0.36 * k / (TARGET - 1)) * fK).toFixed(2)})`;
+  // v1.97 : teinte et rampe d'opacité propres au thème (--barre-rgb, --barre-min,
+  // --barre-max). Avant : or × --barre-k, de 0,18 à 0,62 en sombre et de 0,24 à 0,85
+  // en clair. Les plus vieilles barres étaient presque invisibles au soleil
+  // (contraste 1,4 à 1,5) et, en clair, la dernière barre verte ou rouge était
+  // aussi foncée que ses voisines brunes (contraste 1,3 à 1,5 entre elles).
+  const acc = getCSSVar('--acc-rgb'), bRgb = getCSSVar('--barre-rgb') || acc;
+  const bMin = parseFloat(getCSSVar('--barre-min')), bMax = parseFloat(getCSSVar('--barre-max'));
+  const b0 = Number.isFinite(bMin) ? bMin : 0.30, b1 = Number.isFinite(bMax) ? bMax : 0.72;
+  const pastCol = k => `rgba(${bRgb},${(b0 + (b1 - b0) * k / (TARGET - 1)).toFixed(2)})`;
   const ghostCol = `rgba(${acc},0.06)`;   // les fantômes restent pâles dans les deux thèmes
   const lastCol = trend === 'up'   ? 'var(--up)'
                 : trend === 'down' ? 'var(--down)'
