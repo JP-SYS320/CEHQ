@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="1.95">
+<meta name="currentrun-version" content="1.96">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -996,7 +996,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v1.95<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v1.96<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -2335,14 +2335,16 @@ async function fetchWeatherDirect(s) {
         const gem = await resGem.json();
         const hourlyTimes = gem.hourly?.time || [];
         const precip      = gem.hourly?.precipitation || [];
-        const utcOffsetMs = (Number(gem.utc_offset_seconds) || 0) * 1000;
         const now = Date.now();
         const cutoff = now - 24 * 3600 * 1000;
         let rainSum = 0, count = 0;
         for (let i = 0; i < hourlyTimes.length; i++) {
-          const localMs = new Date(hourlyTimes[i] + 'Z').getTime();
-          if (isNaN(localMs)) continue;
-          const tsUtc = localMs - utcOffsetMs;
+          // v1.96 : heure de montre du Québec convertie par msQc, heure par heure.
+          // Avant, un seul décalage (celui de maintenant) pour les 48 h : une heure
+          // d'écart pendant les 24 h qui suivent un changement d'heure.
+          const hm = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String(hourlyTimes[i]));
+          if (!hm) continue;
+          const tsUtc = msQc(hm[1], +hm[2], +hm[3]);
           // v1.75 : une valeur doit être un vrai nombre plausible. Avant, un texte
           // (« 0.2 ») était COLLÉ à la somme au lieu d'être additionné → NaN.
           const mm = precip[i] == null ? NaN : Number(precip[i]);
@@ -2435,6 +2437,25 @@ async function resolveIwlsUuid(code) {
   return null;
 }
 
+// v1.96 : HM ou BM selon les VOISINES, et non plus selon la moyenne de la
+// fenêtre. IWLS donne les extrêmes sans dire lesquels sont hauts : pleines et
+// basses mers alternent, une pleine mer est donc toujours plus haute que les
+// basses mers qui l'entourent. Avec la moyenne, une petite pleine mer d'une
+// journée très inégale (marée mixte) tombait sous la moyenne et passait pour
+// une BM. Simulé sur un an : jusqu'à 4 % des marées des cartes et 12 % des PM±
+// du journal faux selon l'inégalité ; 0 avec les voisines, dans tous les cas.
+// Valeurs dans l'ordre chronologique. Un point seul, ou un cas où l'alternance
+// n'est pas nette (voisine égale), retombe sur la règle de la moyenne.
+function mareeTypes(v) {
+  const moy = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+  return v.map((x, i) => {
+    const nb = [v[i - 1], v[i + 1]].filter(y => y !== undefined);
+    if (nb.length && nb.every(y => x > y)) return 'HM';
+    if (nb.length && nb.every(y => x < y)) return 'BM';
+    return x >= moy ? 'HM' : 'BM';
+  });
+}
+
 async function fetchTides(s) {
   // Trois codes de retour distincts pour permettre au rendu d'afficher
   // le bon message :
@@ -2449,7 +2470,9 @@ async function fetchTides(s) {
   if (!uuid) return { unavailable: true };
 
   // Cache valide pour la journée courante seulement (pas effacé au démarrage)
-  const key = `tides_${s.id}_${todayStr}`;
+  // v1.96 : « tides_v2_ » : les marées mises en cache aujourd'hui par la v1.95
+  // (classées par la moyenne) ne sont pas reprises. Purgé chaque jour avec tides_.
+  const key = `tides_v2_${s.id}_${todayStr}`;
   try {
     const cached = lireStockage(key);
     if (cached) {
@@ -2493,8 +2516,8 @@ async function fetchTides(s) {
       && Math.abs(t.value) < 100 && t.eventDate != null && !isNaN(new Date(t.eventDate).getTime()));
     if (!Array.isArray(data) || !data.length) return { unavailable: true };
 
-    const values = data.map(t => t.value);
-    const avg = values.reduce((a, b) => a + b, 0) / values.length;
+    data.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
+    const types = mareeTypes(data.map(t => t.value));   // v1.96
 
     // Seuil = minuit de demain AU QUÉBEC (v1.72 : msQc, voir plus haut).
     const tomorrowThreshold = new Date(msQc(decalerJourQc(todayStr, 1)));
@@ -2507,13 +2530,13 @@ async function fetchTides(s) {
     });
 
     const today = [], tomorrow = [];
-    data.forEach(t => {
+    data.forEach((t, k) => {
       const d = new Date(t.eventDate);
       // formatToParts pour extraire heures et minutes proprement
       const parts = torontoTimeFmt.formatToParts(d);
       const hh = parts.find(p => p.type === 'hour')?.value || '00';
       const mm = parts.find(p => p.type === 'minute')?.value || '00';
-      const entry = { time: `${hh}:${mm}`, value: t.value.toFixed(2), type: t.value >= avg ? 'HM' : 'BM' };
+      const entry = { time: `${hh}:${mm}`, value: t.value.toFixed(2), type: types[k] };
       (d < tomorrowThreshold ? today : tomorrow).push(entry);
     });
 
@@ -2930,7 +2953,7 @@ function jaugeEnNombre(txt) {
     .replace(/⅓/g, ' 1/3').replace(/⅔/g, ' 2/3')
     .replace(/,/g, '.');
   // « 5 1/2 » ou « 5 1/2 po » → entier + fraction
-  let m = s.match(/(\d+)\s+(\d+)\s*\/\s*(\d+)/);
+  let m = s.match(/(\d+)(?:\s+|\s*-\s*)(\d+)\s*\/\s*(\d+)/);   // v1.96 : « 5-1/2 » aussi
   if (m) {
     const d = parseFloat(m[3]);
     if (d > 0) return parseFloat(m[1]) + parseFloat(m[2]) / d;
@@ -4245,7 +4268,8 @@ function renderCard(stationId) {
 
   // Température eau/air — GINU via LI-COR Cloud
   // Seuils saumon : thermoregulation des 17-19 °C (these Frechette,
-  // Sainte-Marguerite), stress severe a 23 °C (seuil suivi par GINU).
+  // Sainte-Marguerite), stress severe : rouge des 22 °C (v1.96 : seuil confirme
+  // par JP ; le commentaire disait 23 °C, le code a toujours utilise 22).
   const tEauEl = card.querySelector('.dv-temp-eau');
   if (tEauEl) {
     const te = st.tempEau, ta = st.tempAir;
@@ -4480,7 +4504,8 @@ const montHhmm = h => {
   return M === 60 ? String((H+1)%24).padStart(2,'0') + ':00'
                   : String(H).padStart(2,'0') + ':' + String(M).padStart(2,'0');
 };
-const montDuree = h => Math.floor(h) + 'h' + String(Math.round((h - Math.floor(h)) * 60)).padStart(2,'0');
+// v1.96 : arrondi à la minute AVANT de séparer heures et minutes (1,999 h donnait « 1h60 »).
+const montDuree = h => { const m = Math.round(h * 60); return Math.floor(m / 60) + 'h' + String(m - Math.floor(m / 60) * 60).padStart(2,'0'); };
 
 // Écarts par rapport à la pleine mer, pour une fosse
 function montEcarts(riv, f) {
@@ -4869,17 +4894,36 @@ function jrQuandTxt(p) {
   return `${j} ${MOIS[m - 1]} · ${p.heure}`;
 }
 
-// Lune : âge en jours depuis la nouvelle lune (lunaison moyenne, ±0,5 j :
-// assez pour nommer la phase), puis le nom de la phase la plus proche.
-function jrLuneAge(t) {
-  const S = 29.530588853;
-  let a = ((t - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) % S;
-  return a < 0 ? a + S : a;
+// Lune (v1.96) : VRAIE phase, tirée de l'écart en longitude entre la Lune et le
+// Soleil (Meeus, chap. 25 et 47 : Soleil basse précision, 30 termes principaux
+// de la Lune ; erreur de l'ordre de la minute). Avant, une lunaison MOYENNE
+// depuis le 6 janv. 2000 : jusqu'à ~1 jour d'écart, nom de phase faux ~10 % du
+// temps (dont 2 prises de JP le 16 juin 2026). Contrôlé sur les 109 nouvelles et
+// pleines lunes du tableau MOON : même date pour toutes.
+const JR_LUNE_T = [[0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],[0,1,0,0,-185116],
+  [0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],[2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],
+  [1,0,0,0,-34720],[0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],[4,0,-1,0,10675],
+  [0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],[2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],
+  [2,-1,1,0,4036],[2,0,2,0,3994],[4,0,0,0,3861],[2,0,-3,0,3665],[0,1,-2,0,-2689],[2,0,-1,2,-2602],[2,-1,-2,0,2390]];
+// Écart Lune − Soleil en degrés, 0 à 360 (0 = nouvelle lune, 180 = pleine lune).
+function jrLuneElong(t) {
+  const r = Math.PI / 180, T = (t / 86400000 + 2440587.5 - 2451545) / 36525;
+  const M = 357.52911 + 35999.05029 * T;
+  const soleil = 280.46646 + 36000.76983 * T + (1.914602 - 0.004817 * T) * Math.sin(M * r)
+               + 0.019993 * Math.sin(2 * M * r) + 0.000289 * Math.sin(3 * M * r);
+  const D = 297.8501921 + 445267.1114034 * T, Mp = 134.9633964 + 477198.8675055 * T,
+        F = 93.2720950 + 483202.0175233 * T, E = 1 - 0.002516 * T;
+  let somme = 0;
+  JR_LUNE_T.forEach(([d, m, mp, f, c]) => {
+    somme += (m ? c * E : c) * Math.sin((d * D + m * M + mp * Mp + f * F) * r);
+  });
+  const lune = 218.3164477 + 481267.88123421 * T + somme / 1e6;
+  return ((lune - soleil) % 360 + 360) % 360;
 }
 function jrLuneNom(t) {
   const N = ['nouvelle lune', 'croissant', 'premier quartier', 'gibbeuse croissante',
              'pleine lune', 'gibbeuse décroissante', 'dernier quartier', 'dernier croissant'];
-  return N[Math.round(jrLuneAge(t) / 29.530588853 * 8) % 8];
+  return N[Math.round(jrLuneElong(t) / 45) % 8];
 }
 
 // ─── Stockage ────────────────────────────────────────────────────────────────
@@ -5046,10 +5090,11 @@ async function jrMaree(s, t) {
   let d; try { d = JSON.parse(r.txt); } catch (e) { return undefined; }
   d = (Array.isArray(d) ? d : []).filter(x => x && typeof x.value === 'number' && Number.isFinite(x.value)
         && Math.abs(x.value) < 100 && x.eventDate != null && !isNaN(new Date(x.eventDate).getTime()))
-      .map(x => ({ t: new Date(x.eventDate).getTime(), v: x.value }));
+      .map(x => ({ t: new Date(x.eventDate).getTime(), v: x.value }))
+      .sort((a, b) => a.t - b.t);
   if (d.length < 2) return null;
-  const moy = d.reduce((a, x) => a + x.v, 0) / d.length;
-  const hautes = d.filter(x => x.v > moy);   // même règle que les cartes
+  const types = mareeTypes(d.map(x => x.v));   // v1.96 : même règle que les cartes
+  const hautes = d.filter((x, i) => types[i] === 'HM');
   if (!hautes.length) return null;
   const pm = hautes.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
   return Math.round((t - pm.t) / 60000);
@@ -5059,13 +5104,29 @@ async function jrPluie(s, p, t) {
   const veille = decalerJourQc(p.date, -1);
   const recent = p.date >= decalerJourQc(todayStr, -90);
   const base = recent ? 'https://api.open-meteo.com/v1/forecast' : 'https://archive-api.open-meteo.com/v1/archive';
-  const r = await jrFetch(`${base}?latitude=${s.lat}&longitude=${s.lng}&hourly=precipitation`
-    + `&timezone=America%2FToronto&start_date=${veille}&end_date=${p.date}`);
-  if (r.status === 400) return null;          // date hors de portée du service
-  if (!r.ok) return undefined;
-  let j; try { j = JSON.parse(r.txt); } catch (e) { return undefined; }
+  const url = `${base}?latitude=${s.lat}&longitude=${s.lng}&hourly=precipitation`
+    + `&timezone=America%2FToronto&start_date=${veille}&end_date=${p.date}`;
+  // v1.96 : prise récente = GEM (Environnement Canada), le modèle de la pluie
+  // 24 h des cartes. S'il ne couvre pas assez d'heures, modèle par défaut.
+  const essais = recent ? [url + '&models=gem_seamless', url] : [url];
+  let ret;
+  for (const u of essais) {
+    ret = await jrPluieUrl(u, t);
+    if (typeof ret === 'number') return ret;
+    if (ret === 'reseau') return undefined;
+  }
+  if (ret === 'hors') return null;              // date hors de portée du service
+  return Date.now() - t < 10 * 86400000 ? undefined : null;   // archives en retard de ~5 j
+}
+// Somme des 24 h avant la prise : un nombre, 'hors' (400), 'reseau' (panne,
+// réponse illisible) ou 'court' (moins de 20 heures valides).
+async function jrPluieUrl(url, t) {
+  const r = await jrFetch(url);
+  if (r.status === 400) return 'hors';
+  if (!r.ok) return 'reseau';
+  let j; try { j = JSON.parse(r.txt); } catch (e) { return 'reseau'; }
   const h = j && j.hourly, tm = h && h.time, pr = h && h.precipitation;
-  if (!Array.isArray(tm) || !Array.isArray(pr)) return undefined;
+  if (!Array.isArray(tm) || !Array.isArray(pr)) return 'reseau';
   let somme = 0, n = 0;
   tm.forEach((x, i) => {
     const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String(x));
@@ -5074,8 +5135,7 @@ async function jrPluie(s, p, t) {
     const ms = msQc(m[1], +m[2], +m[3]);
     if (ms > t - 24 * 3600000 && ms <= t) { somme += v; n++; }
   });
-  if (n >= 20) return Math.round(somme * 10) / 10;
-  return Date.now() - t < 10 * 86400000 ? undefined : null;   // archives en retard de ~5 j
+  return n >= 20 ? Math.round(somme * 10) / 10 : 'court';
 }
 
 async function jrTemp(s, t) {
@@ -5521,8 +5581,10 @@ function jrBilan(an) {
   const riv = p => jrEsc(STATION_MAP[p.st].name);
   const typ = p => p.type === 'mad' ? 'madeleineau' : 'grand saumon';
   const tuile = (lab, v) => `<div><div class="d-sublabel">${lab}</div><div class="d-value">${v}</div></div>`;
-  const moyTxt = (m, lab) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.05rem">${m == null ? '–' : jrPo(Math.round(m * 2) / 2) + ' po'}</div>`
-    + `${m == null || jrLivres(m) == null ? '' : `<small>≈ ${jrNb(jrLivres(m), 1)} lb</small>`}</div>`;
+  // v1.96 : le poids est celui de la longueur AFFICHÉE (arrondie au demi-pouce).
+  const moyTxt = (m, lab) => { const r = m == null ? null : Math.round(m * 2) / 2;
+    return `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.05rem">${r == null ? '–' : jrPo(r) + ' po'}</div>`
+    + `${r == null || jrLivres(r) == null ? '' : `<small>≈ ${jrNb(jrLivres(r), 1)} lb</small>`}</div>`; };
   const rec = (lab, l1, l2) => `<div class="bl-rec"><div class="d-sublabel">${lab}</div><b>${l1}</b><div class="l2">${l2}</div></div>`;
   const lbTxt = po => { const lb = jrLivres(po); return lb == null ? '' : `<em>≈ ${jrNb(lb, 1)} lb</em>`; };
   const ou = p => [riv(p), jrJourTxt(p.date), p.fosse && jrEsc(p.fosse)].filter(Boolean).join(' · ');
