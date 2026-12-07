@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.02">
+<meta name="currentrun-version" content="2.03">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -705,6 +705,12 @@
   #qdn li.ver:before{display:none}
   #qdn button{width:100%; min-height:46px; background:rgba(var(--acc-rgb),0.16); border:1px solid var(--accent); border-radius:8px;
               color:var(--accent); font-family:inherit; font-size:0.8rem; font-weight:700; letter-spacing:0.08em; cursor:pointer}
+  /* v2.03 : image de la prise en grand, quand iOS ne peut pas la partager */
+  #jr-part{position:fixed; inset:0; z-index:10003; background:rgba(0,0,0,.88); display:flex; flex-direction:column;
+           align-items:center; justify-content:center; gap:14px; padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px)}
+  #jr-part img{max-width:100%; max-height:72vh; border-radius:10px; -webkit-touch-callout:default}
+  #jr-part .t{font-size:0.66rem; color:#d3e0e8; text-align:center; line-height:1.6}
+  #jr-part .jr-btn{max-width:280px}
   .jr-badge{display:inline-block; font-size:0.5rem; letter-spacing:0.1em; color:var(--accent);
             border:1px dashed rgba(var(--acc-rgb),0.55); border-radius:4px; padding:1px 5px; margin-top:3px}
   .jr-moy{font-size:0.5rem; color:var(--muted); letter-spacing:0.06em}
@@ -1058,7 +1064,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.02<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.03<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -1168,7 +1174,9 @@ const ICO = {
   },
   horloge: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
   noter:   '<svg viewBox="0 0 24 24"><path d="M13 4H5v16h14v-7"/><path d="M10 14.5l.8-3L18 4.3l2 2-7.2 7.2z"/></svg>',
-  crochet: '<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg>'
+  crochet: '<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></svg>',
+  // v2.03 : partager (flèche qui sort d'une boîte, comme l'icône d'iOS)
+  partage: '<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M8.5 10H6v10h12V10h-2.5"/></svg>'
 };
 
 function jourCourtFr(iso) {
@@ -5461,11 +5469,203 @@ function jrRendreForm() {
   <div class="jr-msg err" id="jr-err"></div>
   <div style="margin:0 16px">
     <button type="button" class="jr-btn or" onclick="jrEnregistrer()">${ICO.crochet}${edit ? 'Enregistrer les changements' : 'Enregistrer la prise'}</button>
+    ${edit ? `<button type="button" class="jr-btn" onclick="jrPartager('${jrEsc(f.id)}')">${ICO.partage}Partager cette prise</button>` : ''}
     ${edit ? `<button type="button" class="jr-btn danger" id="jr-suppr" onclick="jrSupprimer()">Supprimer cette prise</button>` : ''}
     <button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button>
   </div>`);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
+// ─── Partager une prise (v2.03) ──────────────────────────────────────────────
+// Décisions de JP : une page de carnet à boudin argent (œillets), le logo CR,
+// le médaillon du saumon à côté de la taille, la note écrite sur les lignes du
+// carnet, les conditions en bas ; l'image montre toujours tout. Dessinée sur un
+// canevas (1080 px de large, hauteur selon la note) et donnée à la feuille de
+// partage d'iOS. Tout se fait dans le même geste du doigt (toDataURL est
+// synchrone) : Safari refuse navigator.share après une attente. Sans partage
+// possible, l'image s'affiche en grand (appui long pour l'enregistrer).
+// L'image reprend la prise ENREGISTRÉE (pas les changements non enregistrés).
+const JR_PART_MOIS = ['JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN', 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'];
+const JR_PART_LUNE = { 'nouvelle lune': 'Nouvelle', 'croissant': 'Croiss.', 'premier quartier': 'P. quart.',
+  'gibbeuse croissante': 'Gib. cr.', 'pleine lune': 'Pleine', 'gibbeuse décroissante': 'Gib. déc.',
+  'dernier quartier': 'D. quart.', 'dernier croissant': 'D. croiss.' };
+// Saumon atlantique au trait (dessin validé par JP, repère 200 × 80, museau à droite)
+const JR_SAL = {
+  corps: 'M194 41 Q 190 30 175 27 C 150 20 105 15 66 23 Q 46 27 32 35 Q 20 25 8 16 Q 15 40 8 64 Q 20 55 32 46 Q 47 54 66 57 C 105 65 148 61 166 54 Q 184 49 194 41 Z',
+  traits: ['M194 41 Q 187 44 180 43', 'M166 29 Q 159 41 165 52', 'M127 19 L 110 4 Q 106 9 104 19', 'M48 27 Q 50 20 57 24',
+           'M158 54 Q 150 60 143 66 Q 148 58 150 56', 'M116 61 L 106 71 Q 108 66 109 62', 'M72 58 L 62 67 Q 64 62 65 58'],
+  taches: [[140, 27], [126, 31], [152, 32], [112, 25], [97, 30], [82, 27]]
+};
+const JR_PART_MOUCHE = ['M5 7.5 H 15 Q 20 7.5 20 12.5 Q 20 17.5 15.5 17.5 Q 12 17.5 12 14 l 1.8 1.2',
+  'M6 7.5 C 9 2.5 15 2 20 4.5 Q 15 5 11 7.5', 'M6.5 7.5 l -1.5 3 M8.5 7.5 l -0.5 3.2', 'M15 7.5 l 3.5 -1'];
+
+function jrPartImage(p) {
+  const W = 360, K = 3, OR = '#ffcf4a', PALE = '#d3e0e8', ARG = '#b9c0c7';
+  const SERIF = 'Georgia, "Times New Roman", serif', MONO = 'Menlo, "SF Mono", "Courier New", monospace';
+  const SANS = '-apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+  const virgule = t => String(t).replace('.', ',');
+  const s = STATION_MAP[p.st], c = p.cond || {};
+  const cv = document.createElement('canvas'), x = cv.getContext('2d');
+  // Texte espacé (les lettres une à une : letterSpacing manque aux vieux iOS)
+  const esp = (t, X, Y, sp, al) => {
+    const L = [...t], w = L.reduce((a, ch) => a + x.measureText(ch).width, 0) + sp * (L.length - 1);
+    let cx = al === 'right' ? X - w : al === 'center' ? X - w / 2 : X;
+    L.forEach(ch => { x.fillText(ch, cx, Y); cx += x.measureText(ch).width + sp; });
+    return w;
+  };
+  const coupe = (t, larg, sp) => {       // raccourcit avec « … » si trop large
+    const mes = u => [...u].reduce((a, ch) => a + x.measureText(ch).width, 0) + sp * ([...u].length - 1);
+    if (mes(t) <= larg) return t;
+    while (t.length > 1 && mes(t + '…') > larg) t = t.slice(0, -1);
+    return t.trimEnd() + '…';
+  };
+  // Note : découpée en lignes de 312 px (mesure faite avant de dimensionner)
+  // Espaces insécables entre un nombre et son unité (« 7 h » ne se coupe pas)
+  const rem = String(p.rem || '').replace(/\s+/g, ' ').trim().replace(/(\d) (h|min|mm|po|lb|m|km|°C)(?=[\s.,;:!?)»]|$)/g, '$1\u00a0$2');
+  x.font = `italic 13px ${SERIF}`;
+  const lignes = [];
+  if (rem) {
+    const mots = ('« ' + rem + ' »').split(' ');
+    let l = '';
+    mots.forEach(m => {
+      const essai = l ? l + ' ' + m : m;
+      if (x.measureText(essai).width <= 312 || !l) l = essai; else { lignes.push(l); l = m; }
+    });
+    if (l) lignes.push(l);
+  }
+  const lb = jrLivres(p.po);
+  const nL = rem ? Math.max(lignes.length, 3) : 2;
+  let H = 116 + 150 + (lb != null ? 29 : 0) + 16 + (p.mouche ? 32 : 0) + 14 + 2 + nL * 26 + 16 + 84;
+  cv.width = W * K; cv.height = Math.round(H * K);
+  x.scale(K, K); x.textBaseline = 'alphabetic';
+
+  // Page (coins arrondis), fond dégradé
+  const R = 14, T = 18;
+  x.beginPath(); x.moveTo(R, T); x.arcTo(W, T, W, H, R); x.arcTo(W, H, 0, H, R); x.arcTo(0, H, 0, T, R); x.arcTo(0, T, W, T, R); x.closePath();
+  const g = x.createRadialGradient(W / 2, T, 0, W / 2, T, 330); g.addColorStop(0, '#14202a'); g.addColorStop(0.62, '#000'); g.addColorStop(1, '#000');
+  x.fillStyle = g; x.fill();
+  // Œillets et boudin
+  for (let i = 0; i < 13; i++) {
+    const bx = 26 + i * 25.6, cx = bx + 6.5;
+    x.beginPath(); x.arc(cx, 45, 6, 0, 7); x.fillStyle = '#2a2a2a'; x.fill();
+    x.beginPath(); x.arc(cx, 45, 6.8, 0, 7); x.lineWidth = 1.6; x.strokeStyle = ARG; x.stroke();
+    x.beginPath(); x.arc(cx, 45, 7.9, 0, 7); x.lineWidth = 0.8; x.strokeStyle = 'rgba(0,0,0,.6)'; x.stroke();
+  }
+  for (let i = 0; i < 13; i++) {
+    const bx = 26 + i * 25.6, gr = x.createLinearGradient(bx + 3, 0, bx + 18, 0);
+    gr.addColorStop(0, '#6d7680'); gr.addColorStop(0.45, '#f2f4f6'); gr.addColorStop(1, '#6d7680');
+    x.beginPath(); x.moveTo(bx + 6.5, 44); x.bezierCurveTo(bx + 4.5, 28, bx + 3, 5, bx + 10, 4); x.bezierCurveTo(bx + 17, 3, bx + 18, 12, bx + 16, 18);
+    x.lineWidth = 3; x.lineCap = 'round'; x.strokeStyle = gr; x.stroke();
+  }
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  // En-tête : logo CR, « CurrentRun », date
+  x.save(); x.translate(24, 68); x.scale(26 / 64, 26 / 64); x.strokeStyle = OR;
+  x.beginPath(); x.arc(32, 32, 30, 0, 7); x.lineWidth = 1.8; x.stroke();
+  x.globalAlpha = 0.4; x.beginPath(); x.arc(32, 32, 27, 0, 7); x.lineWidth = 0.6; x.stroke();
+  x.lineWidth = 0.9; x.stroke(new Path2D('M 8 40 Q 18 33, 28 40 T 48 40 T 60 40')); x.globalAlpha = 1;
+  x.textAlign = 'center'; x.font = `italic 36px ${SERIF}`; x.fillStyle = '#fff'; x.fillText('C', 20, 44);
+  x.font = `italic 700 36px ${SERIF}`; x.fillStyle = OR; x.fillText('R', 42, 44); x.restore();
+  x.textAlign = 'left'; x.font = `italic 15px ${SERIF}`; x.fillStyle = '#fff'; x.fillText('Current', 57, 86);
+  const wc = x.measureText('Current').width; x.font = `italic 700 15px ${SERIF}`; x.fillStyle = OR; x.fillText('Run', 57 + wc, 86);
+  const [an, mo, jo] = p.date.split('-').map(Number);
+  x.font = `9px ${MONO}`; x.fillStyle = PALE; esp(`${jo} ${JR_PART_MOIS[mo - 1]} ${an} · ${p.heure}`, 336, 85, 1.44, 'right');
+  // Rivière, fosse, taille, médaillon
+  const y0 = 116;
+  let fr = 36; x.font = `italic ${fr}px ${SERIF}`;
+  while (x.measureText(s.name).width > 312 && fr > 22) { fr--; x.font = `italic ${fr}px ${SERIF}`; }
+  x.fillStyle = '#fff'; x.fillText(s.name, 24, y0 + 29);
+  if (p.fosse) { x.font = `10px ${MONO}`; x.fillStyle = OR; esp(coupe(String(p.fosse).trim().toUpperCase(), 312, 1.8), 24, y0 + 53, 1.8); }
+  // Taille : réduite au besoin pour que « 32½ PO » ne touche pas le médaillon (x 224)
+  const taille = jrPo(p.po); x.font = `13px ${MONO}`; const wPo = x.measureText('PO').width + 1.8;
+  let ft = 78; x.font = `800 ${ft}px ${SANS}`;
+  while (22 + x.measureText(taille).width + 8 + wPo > 214 && ft > 48) { ft -= 2; x.font = `800 ${ft}px ${SANS}`; }
+  x.fillStyle = '#fff'; x.fillText(taille, 22, y0 + 132);
+  const wt = x.measureText(taille).width; x.font = `13px ${MONO}`; x.fillStyle = PALE; esp('PO', 22 + wt + 8, y0 + 132, 1.8);
+  x.save(); x.translate(224, y0 + 54); x.scale(0.7, 0.7); x.strokeStyle = OR;
+  x.beginPath(); x.arc(60, 60, 56, 0, 7); x.lineWidth = 1.6; x.stroke();
+  x.globalAlpha = 0.45; x.beginPath(); x.arc(60, 60, 50.5, 0, 7); x.lineWidth = 0.7; x.stroke(); x.globalAlpha = 1;
+  x.save(); x.translate(5, 30); x.scale(0.55, 0.55); x.lineWidth = 2.9;
+  x.stroke(new Path2D(JR_SAL.corps)); JR_SAL.traits.forEach(d => x.stroke(new Path2D(d)));
+  x.beginPath(); x.arc(180, 34, 2.6, 0, 7); x.fillStyle = OR; x.fill();
+  x.globalAlpha = 0.8; x.lineWidth = 2.2; JR_SAL.taches.forEach(([a, b]) => x.stroke(new Path2D(`M${a} ${b} l3 3 M${a + 3} ${b} l-3 3`)));
+  x.globalAlpha = 1; x.restore();
+  x.globalAlpha = 0.8; x.lineWidth = 1.5; x.stroke(new Path2D('M20 82 Q 30 77 40 82 T 60 82 T 80 82 T 100 82'));
+  x.globalAlpha = 0.5; x.lineWidth = 1.2; x.stroke(new Path2D('M28 90 Q 38 86 48 90 T 68 90 T 88 90'));
+  x.globalAlpha = 1; x.restore();
+  // Poids, état, mouche
+  let y = y0 + 150;
+  if (lb != null) { x.font = `700 18px ${MONO}`; x.fillStyle = OR; x.fillText(`≈ ${virgule(jrNb(lb, 1))} lb`, 24, y + 29); y += 29; }
+  x.font = `9.5px ${MONO}`; x.fillStyle = PALE;
+  esp(`${p.type === 'mad' ? 'MADELEINEAU' : 'GRAND SAUMON'} · ${p.remis === false ? 'GARDÉ' : 'REMIS À L’EAU'}`, 24, y + 16, 1.52); y += 16;
+  if (p.mouche) {
+    x.save(); x.translate(24, y + 14); x.scale(0.75, 0.75); x.strokeStyle = OR; x.lineWidth = 1.7;
+    x.beginPath(); x.arc(3.5, 7.5, 1.3, 0, 7); x.stroke(); JR_PART_MOUCHE.forEach(d => x.stroke(new Path2D(d))); x.restore();
+    x.font = `13px ${MONO}`; x.fillStyle = '#fff'; x.fillText(coupe(String(p.mouche).trim(), 285, 0), 51, y + 14 + 13); y += 32;
+  }
+  // Carnet : la note posée sur ses lignes
+  y += 14 + 2;
+  x.font = `italic 13px ${SERIF}`;
+  for (let i = 0; i < nL; i++) {
+    if (lignes[i]) { x.fillStyle = '#e6edf1'; x.fillText(lignes[i], 24, y + 18 + i * 26); }
+    x.fillStyle = 'rgba(255,207,74,.22)'; x.fillRect(24, y + 25 + i * 26, 312, 1);
+  }
+  y += nL * 26 + 16;
+  // Conditions
+  const cols = [];
+  if (p.st === 'PATAPEDIA') { if (p.jauge) cols.push(['JAUGE', String(p.jauge), ' po']); }
+  else if (typeof c.debit === 'number') cols.push(['DÉBIT', virgule(jrDebitTxt(c.debit)), ' m³/s']);
+  if (typeof c.maree === 'number') cols.push(['MARÉE', jrPm(c.maree), '']);
+  if (typeof c.pluie === 'number') cols.push(['PLUIE 24H', virgule(jrNb(c.pluie, c.pluie < 10 && c.pluie % 1 ? 1 : 0)) + ' mm', '']);
+  cols.push(['LUNE', JR_PART_LUNE[jrLuneNom(jrInstant(p))] || '', '']);
+  x.fillStyle = 'rgba(255,207,74,.45)'; x.fillRect(24, y, 312, 1);
+  const cw = 312 / cols.length;
+  cols.forEach(([lab, val, unite], i) => {
+    const cx = 24 + cw * i + cw / 2;
+    if (i) { x.fillStyle = 'rgba(255,207,74,.25)'; x.fillRect(24 + cw * i, y + 11, 1, 29); }
+    x.font = `7.5px ${MONO}`; x.fillStyle = PALE; esp(lab, cx, y + 18, 1.2, 'center');
+    x.font = `700 13.5px ${MONO}`; const w1 = x.measureText(val).width; x.font = `8px ${MONO}`; const w2 = unite ? x.measureText(unite).width : 0;
+    const gx = cx - (w1 + w2) / 2;
+    x.font = `700 13.5px ${MONO}`; x.fillStyle = '#fff'; x.fillText(val, gx, y + 35);
+    if (unite) { x.font = `8px ${MONO}`; x.fillStyle = PALE; x.fillText(unite, gx + w1, y + 35); }
+  });
+  // Pied
+  x.font = `8px ${MONO}`; x.fillStyle = '#8399ab';
+  const qui = jrPecheur(p);
+  if (qui) esp(coupe('PRISE DE ' + qui.toUpperCase(), 150, 1.44), 24, y + 66, 1.44);
+  esp('NOTÉ AVEC CURRENTRUN', 336, y + 66, 1.44, 'right');
+  return cv;
+}
+
+function jrPartager(id) {
+  const p = jrLire().find(q => q.id === id); if (!jrValide(p)) return;
+  let url;
+  try { url = jrPartImage(p).toDataURL('image/png'); } catch (e) { jrErreur('Impossible de créer l’image de la prise.'); return; }
+  const nom = ('prise-' + STATION_MAP[p.st].name + '-' + p.date).normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Za-z0-9-]+/g, '-').toLowerCase() + '.png';
+  let fichier = null;
+  try {
+    const bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    fichier = new File([u8], nom, { type: 'image/png' });
+  } catch (e) {}
+  let ok = false;
+  try { ok = !!(fichier && navigator.canShare && navigator.canShare({ files: [fichier] })); } catch (e) {}
+  if (ok) {
+    // Annulé par l'utilisateur (AbortError) : rien. Autre refus : l'image en grand.
+    navigator.share({ files: [fichier] }).catch(e => { if (!e || e.name !== 'AbortError') jrPartApercu(url); });
+    return;
+  }
+  jrPartApercu(url);
+}
+// Sans feuille de partage : l'image en grand, à garder par un appui long.
+function jrPartApercu(url) {
+  jrPartFermer();
+  document.body.insertAdjacentHTML('beforeend', `<div id="jr-part" role="dialog" aria-label="Image de la prise">
+    <img src="${url}" alt="Image de la prise">
+    <div class="t">Appuie longuement sur l’image pour l’enregistrer ou l’envoyer.</div>
+    <button type="button" class="jr-btn" onclick="jrPartFermer()">Fermer</button></div>`);
+}
+function jrPartFermer() { const e = document.getElementById('jr-part'); if (e) e.remove(); }
+
 function jrLbHtml(po) {
   const lb = jrLivres(po);
   return lb == null
@@ -5931,6 +6131,9 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
+  '2.03': [
+    '<b>Partager une prise</b> : dans le journal, ouvre une prise et touche « Partager cette prise ». Une page de carnet prête à envoyer par texto.'
+  ],
   // v2.01 : la note est rattachée à 2.01 (et non 2.00) : un iPhone déjà passé
   // à la v2.00 a retenu « 2.00 » comme vue (aucune note alors) et ne verrait
   // jamais une note datée 2.00.
