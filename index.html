@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.04">
+<meta name="currentrun-version" content="2.05">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1064,7 +1064,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.04<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.05<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4964,16 +4964,29 @@ function buildCards() {
 // laisse « absente » : on réessaiera à la prochaine actualisation.
 const JR_CLE = 'journal_prises';
 const JR_PROXY = 'https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=';
-const JR_CHARTE = {19:2.7,20:3.1,21:3.4,22:4.2,23:5.0,24:5.8,25:6.6,26:7.4,27:8.2,28:9.0,29:9.8,30:10.7,
-  31:11.8,32:12.4,33:13.7,34:15.2,35:16.7,36:18.2,37:19.7,38:21.2,39:22.7,40:24.2,41:25.7,42:27.2,43:28.7,
-  44:30.3,45:31.8,46:33.3,47:34.8,48:36.3};
+// v2.05 : Salmomètre de la Fédération du saumon atlantique, publié par Pêches et
+// Océans (guide du pêcheur « La ligne » 2026-2027) : poids (lb) au demi-pouce, de
+// 19 à 52½ po, longueur du bout du museau à la fourche de la queue. Le tableau
+// n'a pas de ligne à 20½ ni à 37½ po : point milieu des voisines (3,3 et 20,5).
+// Remplace la charte d'avant (pouces entiers, 19 à 48 po, 31 po à 11,8 lb au lieu
+// de 11,6 : erreur de transcription repérée à la revalidation).
+const JR_CHARTE = {
+  19:2.7,19.5:2.9,20:3.1,20.5:3.3,21:3.4,21.5:3.8,22:4.2,22.5:4.6,23:5,23.5:5.4,
+  24:5.8,24.5:6.2,25:6.6,25.5:7,26:7.4,26.5:7.8,27:8.2,27.5:8.6,28:9,28.5:9.4,
+  29:9.8,29.5:10.3,30:10.7,30.5:11.1,31:11.6,31.5:12,32:12.4,32.5:13,33:13.7,33.5:14.5,
+  34:15.2,34.5:16,35:16.7,35.5:17.5,36:18.2,36.5:19,37:19.7,37.5:20.5,38:21.2,38.5:22,
+  39:22.7,39.5:23.5,40:24.2,40.5:25,41:25.7,41.5:26.5,42:27.2,42.5:28,43:28.7,43.5:29.5,
+  44:30.3,44.5:31,45:31.8,45.5:32.5,46:33.3,46.5:34,47:34.8,47.5:35.5,48:36.3,48.5:37,
+  49:37.8,49.5:38.5,50:39.3,50.5:40,51:40.8,51.5:41.5,52:42.3,52.5:43
+};
 const JR_LIVRE = '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg>';
 
-// Poids estimé selon la charte (interpolé entre deux pouces), null hors charte.
+// Poids estimé selon le Salmomètre, null hors tableau. Longueur au demi-pouce :
+// lecture directe ; autre valeur : interpolée entre les deux demi-pouces voisins.
 function jrLivres(po) {
-  if (typeof po !== 'number' || !(po >= 19 && po <= 48)) return null;
-  const a = Math.floor(po), b = Math.ceil(po);
-  return a === b ? JR_CHARTE[a] : JR_CHARTE[a] + (JR_CHARTE[b] - JR_CHARTE[a]) * (po - a);
+  if (typeof po !== 'number' || !(po >= 19 && po <= 52.5)) return null;
+  const a = Math.floor(po * 2) / 2, b = Math.ceil(po * 2) / 2;
+  return a === b ? JR_CHARTE[a] : JR_CHARTE[a] + (JR_CHARTE[b] - JR_CHARTE[a]) * (po - a) / 0.5;
 }
 const jrEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // 31.5 → « 31½ »
@@ -5678,9 +5691,9 @@ function jrPartFermer() { const e = document.getElementById('jr-part'); if (e) e
 function jrLbHtml(po) {
   const lb = jrLivres(po);
   return lb == null
-    ? `<span style="font-size:0.6rem;color:var(--muted)">${po == null ? 'Poids estimé selon la charte' : 'Hors charte (19 à 48 po)'}</span>`
+    ? `<span style="font-size:0.6rem;color:var(--muted)">${po == null ? 'Poids estimé selon la charte' : 'Hors charte (19 à 52½ po)'}</span>`
     : `<span style="font-size:1rem;font-weight:700;color:var(--accent)">≈ ${jrNb(lb, 1)} lb</span>
-       <span style="font-size:0.5rem;color:var(--muted);letter-spacing:0.08em">&nbsp;CHARTE CGRMP</span>`;
+       <span style="font-size:0.5rem;color:var(--muted);letter-spacing:0.08em">&nbsp;SALMOMÈTRE</span>`;
 }
 function jrSeg(btn, champ, val) {
   btn.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
