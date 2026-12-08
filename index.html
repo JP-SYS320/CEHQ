@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.05">
+<meta name="currentrun-version" content="2.06">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -413,6 +413,31 @@
   .sparkline-row { margin-top: 4px; height: 36px; position: relative; margin-bottom: 10px; }
   .spark-bars { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 2px; }
   .spark-bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 2px; }
+  /* v2.06 : cartes squelettes pendant le PREMIER chargement (aucune donnée
+     encore) : des formes grises balayées par un reflet, au lieu de « ··· » et
+     de « N/D » qui faisaient croire à une absence de données. */
+  @keyframes sqLueur { from { background-position: -160px 0; } to { background-position: 220px 0; } }
+  .sq-bloc { display: block; border-radius: 6px;
+             background: rgba(var(--text-rgb),0.07) linear-gradient(90deg, transparent 0, rgba(var(--text-rgb),0.12) 50%, transparent 100%) no-repeat;
+             background-size: 160px 100%; animation: sqLueur 1.3s linear infinite; }
+  .sq-val { width: 78px; height: 24px; }
+  .trend-badge.trend-sq { background: none; border: none; padding: 0; }
+  .sq-badge { width: 86px; height: 22px; border-radius: 999px; }
+  .card.sq .prevision-mini { position: relative; }
+  .card.sq .prevision-mini svg text { visibility: hidden; }
+  .sq-prev { position: absolute; left: 8%; right: 8%; top: 9px; height: 10px; }
+  .spark-bar.sq-bloc { height: 34%; border-radius: 2px 2px 0 0; }
+  /* v2.06 : éclat quand le débit (ou la jauge) change après une actualisation */
+  @keyframes eclat {
+    0%   { color: var(--accent); text-shadow: 0 0 14px rgba(var(--acc-rgb),0.9), 0 0 28px rgba(var(--acc-rgb),0.5); transform: scale(1.06); }
+    25%  { color: var(--accent); text-shadow: 0 0 10px rgba(var(--acc-rgb),0.7), 0 0 20px rgba(var(--acc-rgb),0.35); transform: scale(1); }
+    100% { text-shadow: 0 0 0 rgba(var(--acc-rgb),0); }
+  }
+  .debit-value.eclat { animation: eclat 1.8s ease-out 1; transform-origin: right center; }
+  @media (prefers-reduced-motion: reduce) {
+    .sq-bloc { animation: none; background-image: none; }
+    .debit-value.eclat { animation: none; }
+  }
   .toggle-label {
     position: absolute; bottom: -32px; right: 0;
     color: var(--muted); line-height: 1;
@@ -1064,7 +1089,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.05<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.06<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4083,8 +4108,19 @@ function renderCard(stationId) {
   // La jauge CGRMP est un TEXTE (« 5½ »), pas un nombre : aucun toFixed, aucune
   // unité ajoutée. On ne sait pas dans quelle unité la CGRMP la publie et on ne
   // l'invente pas.
+  // v2.06 : squelette tant que la carte n'a pas encore de débit (premier
+  // chargement) : débit, badge et mini-prévision en formes grises. Les barres
+  // aussi, sauf si l'historique gardé en mémoire peut déjà les dessiner. À une
+  // actualisation (débit déjà connu), rien ne change ; une source en panne
+  // retrouve son « N/D » une fois le chargement fini.
+  const sq = stationId === 'PATAPEDIA' ? (!st.pata && !st.pataFini)
+           : (st.status === 'loading' || st.status === 'idle') && st.debit === null;
+  const sqBarres = sq && (stationId === 'PATAPEDIA' || !(st._histCache || []).length);
+  card.classList.toggle('sq', sq);
   const debitEl = card.querySelector('.debit-value');
-  if (stationId === 'PATAPEDIA') {
+  if (sq) {
+    debitEl.innerHTML = '<span class="sq-bloc sq-val"></span>';
+  } else if (stationId === 'PATAPEDIA') {
     const h = st.pata?.hauteur;
     debitEl.textContent = h || (st.pata || st.pataFini ? '—' : '···');
     debitEl.style.color = h ? 'var(--debit-color)' : 'var(--muted)';
@@ -4098,16 +4134,28 @@ function renderCard(stationId) {
     debitEl.textContent = '—';
     debitEl.style.color = 'var(--muted)';
   }
+  // v2.06 : éclat quand la valeur affichée CHANGE (jamais au premier affichage ;
+  // « ··· » pendant une actualisation ne compte pas : on compare au dernier
+  // chiffre montré).
+  const vAff = sq ? '' : debitEl.textContent;
+  if (/\d/.test(vAff)) {
+    if (st._vAff && st._vAff !== vAff) { debitEl.classList.remove('eclat'); void debitEl.offsetWidth; debitEl.classList.add('eclat'); }
+    st._vAff = vAff;
+  }
 
   // Tendance
   const tb = card.querySelector('.trend-badge');
-  if (stationId === 'PATAPEDIA') {
+  if (sq) {
+    tb.style.display = ''; tb.className = 'trend-badge trend-sq'; tb.innerHTML = '<span class="sq-bloc sq-badge"></span>';
+  }
+  else if (stationId === 'PATAPEDIA') {
     // Jauge manuelle au demi-pouce : contrairement au débit, deux relevés
     // identiques sont FRÉQUENTS et parfaitement réels — pas du bruit de
     // capteur. « Stable » est donc une information, pas un pis-aller, et
     // afficher Montante ou Descendante à sa place serait faux.
     const t = st.pata?.tendance;
     tb.style.display = t ? '' : 'none';
+    if (!t) { tb.className = 'trend-badge trend-nd'; tb.textContent = ''; }   // v2.06 : vide le squelette
     if (t === 'up')          { tb.className = 'trend-badge trend-up';   tb.textContent = 'Montante'; }
     else if (t === 'down')   { tb.className = 'trend-badge trend-down'; tb.textContent = 'Descendante'; }
     else if (t === 'stable') { tb.className = 'trend-badge trend-nd';   tb.textContent = 'Stable'; }
@@ -4127,7 +4175,9 @@ function renderCard(stationId) {
   const hist = st._histCache || [];
   const vals = mesuresRecentes(hist, 24).slice(-24).map(h => h.debit);
   const sparkEl = card.querySelector('.spark-bars');
-  if ((st.debit === null || horsService) && !vals.length) {
+  if (sqBarres) {
+    sparkEl.innerHTML = Array(24).fill('<div class="spark-bar sq-bloc"></div>').join('');
+  } else if ((st.debit === null || horsService) && !vals.length) {
     // Aucune donnée — afficher 24 barres fantômes uniformes
     sparkEl.innerHTML = Array(24).fill(0).map(() =>
       `<div class="spark-bar" style="height:8%;background:rgba(var(--acc-rgb),0.06)"></div>`
@@ -4144,7 +4194,8 @@ function renderCard(stationId) {
   const prevEl = card.querySelector('.prevision-mini');
   const debitForPrev = st.debit !== null ? st.debit
                       : (vals.length ? vals[vals.length - 1] : null);
-  if (prevEl) prevEl.innerHTML = buildPrevisionMini(debitForPrev, horsService ? null : st.trend, st.prevision, stationId);
+  if (prevEl) prevEl.innerHTML = buildPrevisionMini(debitForPrev, horsService ? null : st.trend, st.prevision, stationId)
+                               + (sq && !SANS_PREVISION.has(stationId) ? '<span class="sq-bloc sq-prev"></span>' : '');
 
   // Message statut
   const msg = card.querySelector('.status-msg');
