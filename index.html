@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.03">
+<meta name="currentrun-version" content="2.04">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1064,7 +1064,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.03<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.04<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -5618,14 +5618,23 @@ function jrPartImage(p) {
   cols.push(['LUNE', JR_PART_LUNE[jrLuneNom(jrInstant(p))] || '', '']);
   x.fillStyle = 'rgba(255,207,74,.45)'; x.fillRect(24, y, 312, 1);
   const cw = 312 / cols.length;
+  // v2.04 : une taille commune pour les valeurs, réduite si l'une d'elles ne tient
+  // pas dans sa colonne (« D. croiss. » débordait sur la ligne voisine sur iPhone).
+  let fv = 13.5;
+  const tient = () => cols.every(([, val, unite]) => {
+    x.font = `700 ${fv}px ${MONO}`; const a = x.measureText(val).width;
+    x.font = `${Math.min(8, fv * 0.6)}px ${MONO}`; return a + (unite ? x.measureText(unite).width : 0) <= cw - 10;
+  });
+  while (!tient() && fv > 9) fv -= 0.5;
   cols.forEach(([lab, val, unite], i) => {
     const cx = 24 + cw * i + cw / 2;
     if (i) { x.fillStyle = 'rgba(255,207,74,.25)'; x.fillRect(24 + cw * i, y + 11, 1, 29); }
     x.font = `7.5px ${MONO}`; x.fillStyle = PALE; esp(lab, cx, y + 18, 1.2, 'center');
-    x.font = `700 13.5px ${MONO}`; const w1 = x.measureText(val).width; x.font = `8px ${MONO}`; const w2 = unite ? x.measureText(unite).width : 0;
+    const fu = `${Math.min(8, fv * 0.6)}px ${MONO}`;
+    x.font = `700 ${fv}px ${MONO}`; const w1 = x.measureText(val).width; x.font = fu; const w2 = unite ? x.measureText(unite).width : 0;
     const gx = cx - (w1 + w2) / 2;
-    x.font = `700 13.5px ${MONO}`; x.fillStyle = '#fff'; x.fillText(val, gx, y + 35);
-    if (unite) { x.font = `8px ${MONO}`; x.fillStyle = PALE; x.fillText(unite, gx + w1, y + 35); }
+    x.font = `700 ${fv}px ${MONO}`; x.fillStyle = '#fff'; x.fillText(val, gx, y + 35);
+    if (unite) { x.font = fu; x.fillStyle = PALE; x.fillText(unite, gx + w1, y + 35); }
   });
   // Pied
   x.font = `8px ${MONO}`; x.fillStyle = '#8399ab';
