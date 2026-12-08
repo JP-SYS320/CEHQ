@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.09">
+<meta name="currentrun-version" content="2.10">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -673,6 +673,13 @@
   .jr-taille b{display:block; font-size:1.05rem; color:var(--text)}
   .jr-taille span{font-size:0.5rem; color:var(--muted); letter-spacing:0.1em}
   .jr-annee{font-size:0.55rem; color:var(--accent); letter-spacing:0.15em; margin:14px 16px 0}
+  /* v2.10 : menu des saisons. 16 px minimum : sinon l'iPhone zoome au toucher. */
+  .jr-saison{display:flex; align-items:center; gap:10px; margin:14px 16px 0}
+  .jr-saison .jr-annee{margin:0}
+  .jr-saison select{-webkit-appearance:none; appearance:none; font-family:inherit; font-size:16px; font-weight:700; color:var(--accent);
+    background:rgba(var(--acc-rgb),0.12) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ffcf4a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px;
+    border:1px solid var(--accent); border-radius:8px; padding:6px 36px 6px 12px; min-height:36px}
+  html.clair .jr-saison select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237d5a0c' stroke-width='2'/%3E%3C/svg%3E")}
   .jr-vide{text-align:center; padding:26px 10px; color:var(--muted); font-size:0.7rem; line-height:1.8}
   .jr-note{margin:8px 16px; font-size:0.52rem; color:var(--muted); text-align:center; line-height:1.6}
   .jr-msg{margin:10px 16px 0; font-size:0.62rem; text-align:center; line-height:1.6; color:var(--up)}
@@ -1097,7 +1104,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.09<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.10<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -5134,6 +5141,8 @@ const jrEcrire = liste => !jrBloque && safeSetItem(JR_CLE, JSON.stringify(liste)
 // s'applique à la liste, au résumé et au bilan.
 const JR_MOI = 'journal_moi', JR_DERNIER = 'journal_pecheur_dernier';
 let jrFiltre = null;   // null = tous les pêcheurs
+// v2.10 : saison affichée dans le journal (menu déroulant) ; null = la plus récente.
+let jrSaison = null;
 const jrNomPropre = t => String(t ?? '').replace(/[\u0000-\u001f]/g, '').trim().replace(/\s+/g, ' ').slice(0, 30);
 const jrMoi = () => jrNomPropre(lireStockage(JR_MOI));
 const jrPecheur = p => jrNomPropre(p && p.pecheur) || jrMoi();
@@ -5423,6 +5432,7 @@ function jrFermer() {
   document.body.style.overflow = '';
   jrVue = null; jrForm = null;
   jrFiltre = null;   // v1.91 : le filtre des pêcheurs ne survit pas à la fermeture du journal
+  jrSaison = null;   // v2.10 : la saison non plus ; le journal rouvre sur la plus récente
   // v1.87 : une nouvelle version est arrivée pendant que le journal était
   // ouvert ; on l'applique maintenant que rien n'est en cours de saisie.
   if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); }
@@ -5837,6 +5847,7 @@ function jrEnregistrer() {
   // v1.91 : une prise d'un autre pêcheur que celui du filtre serait cachée
   // juste après « Prise enregistrée » ; on revient à « Tous ».
   if (jrFiltre && !jrMemeNom(jrPecheur(p), jrFiltre)) jrFiltre = null;
+  jrSaison = p.date.slice(0, 4);   // v2.10 : on montre la saison de la prise enregistrée
   jrOuvrirJournal(f.id ? 'Prise modifiée.' : 'Prise enregistrée.');
   jrPlanifier(300);
 }
@@ -5855,6 +5866,9 @@ function jrSupprimer() {
 
 // ─── Liste ───────────────────────────────────────────────────────────────────
 function jrFiltrer(btn) { jrFiltre = btn.dataset.nom || null; jrOuvrirJournal(); }
+// v2.10 : décisions de JP : une saison à la fois, choisie dans un menu
+// déroulant (roulette de l'iPhone) ; la plus récente par défaut.
+function jrChoisirSaison(sel) { jrSaison = sel.value; jrOuvrirJournal(); }
 function jrOuvrirJournal(msg) {
   const tout = jrLire().filter(jrValide).sort(jrTri), noms = jrPecheurs(tout);
   // Filtre : seulement s'il y a au moins deux pêcheurs ; un nom disparu revient à « Tous ».
@@ -5881,9 +5895,15 @@ function jrOuvrirJournal(msg) {
   let html = msg ? `<div class="jr-msg">${jrEsc(msg)}</div>` : '';
   if (noms.length > 1) html += `<div class="jr-puces jr-filtre"><button type="button" class="${jrFiltre ? '' : 'on'}" onclick="jrFiltrer(this)">Tous</button>`
     + noms.map(n => `<button type="button" class="${jrMemeNom(n, jrFiltre) ? 'on' : ''}" data-nom="${jrEsc(n)}" onclick="jrFiltrer(this)">${jrEsc(n)}</button>`).join('') + '</div>';
+  // v2.10 : une seule saison affichée ; menu dès qu'il y en a deux. Une saison
+  // sans prise (pour le pêcheur filtré, par exemple) revient à la plus récente.
+  if (!saisons.some(z => z.a === jrSaison)) jrSaison = saisons.length ? saisons[0].a : null;
+  const titreSaison = z => saisons.length < 2 ? `<div class="jr-annee">SAISON ${z.a}</div>`
+    : `<label class="jr-saison"><span class="jr-annee">SAISON</span><select onchange="jrChoisirSaison(this)" aria-label="Saison affichée">`
+      + saisons.map(x => `<option value="${x.a}"${x.a === z.a ? ' selected' : ''}>${x.a}</option>`).join('') + '</select></label>';
   html += !saisons.length
     ? `<div class="mont-bloc"><div class="jr-vide">Aucune prise notée pour l'instant.<br>Pour en noter une, déplie la carte de la rivière et touche « Noter une prise ».</div></div>`
-    : saisons.map(z => `<div class="jr-annee">SAISON ${z.a}</div>
+    : saisons.filter(z => z.a === jrSaison).map(z => `${titreSaison(z)}
         <div class="mont-bloc jr-resume-bloc" style="margin-top:6px" onclick="jrBilan('${z.a}')"><div class="jr-resume">${tuile('Prises', z.prises.length)}${tuile('Grands', z.prises.filter(p => p.type !== 'mad').length)}${tuile('Mad.', z.prises.filter(p => p.type === 'mad').length)}</div>
           <div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
         <div class="mont-bloc">${z.prises.map(entree).join('')}</div>`).join('');
