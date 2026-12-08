@@ -2,8 +2,11 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.08">
+<meta name="currentrun-version" content="2.09">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
+     pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
+<meta name="color-scheme" content="dark light">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -110,6 +113,11 @@
      couleurs passent par ces variables ; les « -rgb » servent aux teintes
      transparentes : rgba(var(--acc-rgb), 0.2). Le JS lit les couleurs du
      thème par getCSSVar() (cache vidé à chaque bascule) pour les dessins SVG. */
+  /* v2.09 : les éléments natifs (calendrier, horloge, curseur) suivent le
+     thème de l'app, pas le réglage du téléphone. « only » en clair : Safari ne
+     doit jamais assombrir le mode plein soleil (Adaptive Dark Mode, iOS 27.3). */
+  :root { color-scheme: dark; }
+  html.clair { color-scheme: light only; }
   :root {
     --bg: #000000;
     --surface: #0b1218;
@@ -1089,7 +1097,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.08<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.09<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
