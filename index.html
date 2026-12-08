@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.06">
+<meta name="currentrun-version" content="2.07">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -1089,7 +1089,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.06<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.07<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4194,8 +4194,14 @@ function renderCard(stationId) {
   const prevEl = card.querySelector('.prevision-mini');
   const debitForPrev = st.debit !== null ? st.debit
                       : (vals.length ? vals[vals.length - 1] : null);
-  if (prevEl) prevEl.innerHTML = buildPrevisionMini(debitForPrev, horsService ? null : st.trend, st.prevision, stationId)
-                               + (sq && !SANS_PREVISION.has(stationId) ? '<span class="sq-bloc sq-prev"></span>' : '');
+  // v2.07 : le squelette de la mini-prévision seulement si elle n'a rien à
+  // dessiner (« N/D »). À l'ouverture, l'historique en mémoire et la prévision
+  // arrivent souvent avant le débit : la courbe est alors réelle et le
+  // squelette la recouvrait.
+  if (prevEl) {
+    const pm = buildPrevisionMini(debitForPrev, horsService ? null : st.trend, st.prevision, stationId);
+    prevEl.innerHTML = pm + (sq && !SANS_PREVISION.has(stationId) && pm.includes('>N/D</text>') ? '<span class="sq-bloc sq-prev"></span>' : '');
+  }
 
   // Message statut
   const msg = card.querySelector('.status-msg');
