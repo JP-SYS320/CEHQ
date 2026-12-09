@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.21">
+<meta name="currentrun-version" content="2.22">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1150,7 +1150,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.21<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.22<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4692,6 +4692,16 @@ const FOSSES = {
       ['Secteur 6', 'contingenté · 4 perches/jour', [[48, 'Le Silice', 0], [49, 'Les Chenaux', 0], [50, 'Le Phénomène', 0], [51, 'Le Four', 0], [52, 'Le Petit Rapide', 0], [53, 'Le Grand Tamagodi', 0, 0, 'at']]],
       ['Secteur 7', 'non contingenté', [[54, 'Le Moulin', 0], [55, 'La Fumeuse', 0], [56, 'Fosse Cuoq', 0], [57, 'Le Cap Seize', 0, 0, 'at'], ['57A', 'Fosse John', 0], [58, 'Le Vivier', 0], [59, 'Fosse Pénomect', 0], [60, 'Fosse de la Grande Batture', 0], [61, 'Le Grand Frai', 0], [62, 'Le Bassin', 0], [63, 'La Côte de Glace', 0], [64, 'Fosse des Piliers', 0], [65, 'Fosse Simoneau', 0], [66, 'L’Orignal', 0], [67, 'Le Vieux Tentage', 0, 0, 't'], [68, 'Les Merisiers', 0], [69, 'Le Vison', 0], [70, 'Le Chevreuil', 0], [71, 'Le Castor', 0, 0, 'at'], [72, 'La Côte aux Perches', 0]]],
       ['Secteur 8', 'contingenté · 6 perches/jour', [[73, 'La Sauteuse', 0], [74, 'Fosse Gaudreau', 0, 0, 'at'], [75, 'Fosse Antonio', 0], [76, 'L’Ours', 0], [77, 'Les Aulnes', 0], [78, 'La Cage', 0], [79, 'La Truite', 0, 0, 'at']]]
+    ] },
+  'MITIS': { avenza: 'https://link.avenza.com/29BD', carte: 'cartes/mitis-2023.jpg', zoom: 5,
+    types: { t: ['c', 'Fosse à traverser'], x: ['x', 'Éliminée par la crue'] },
+    source: 'Carte de la ZEC Rivière Mitis (CGPSRM, 2023)',
+    note: 'Secteur V (Mistigougèche, en amont de la 7) : pêche interdite.',
+    sect: [
+      ['Secteur II', 'non contingenté', [[1, 'Débarcadère', 0], [2, 'Neigette', 't'], [3, 'Falaise', 't'], ['3A', 'Galypel', 0], ['3B', 'Ciré', 0], ['3C', 'L’île', 0], [4, 'Cran', 0], [5, 'Reposante', 0]]],
+      ['Secteur III', 'non contingenté', [[6, 'Portage', 0], [7, 'Chalet', 0], [8, 'Feuillue', 0], [9, 'Clocher', 0], [10, 'Pourquoi pas', 0], [11, 'Pause', 0], [12, 'Vieille maison', 0], [13, 'Les 3 roches', 0], [14, 'Marécages', 'x'], [15, 'Panier', 't'], [16, 'Castor', 0, 0, 'a'], [17, 'L’écart', 0], [18, 'Côte-à-Tuer', 0], [19, 'Batture', 0], [20, 'Rocaille', 0], [21, 'Cèdres', 't'], [22, 'Croche', 0, 0, 'at'], [23, 'Chenail', 't'], [24, 'Miroir bas', 0], [25, 'Miroir haut', 0, 0, 'at'], [26, 'Chevreuil', 0], [28, 'Les hauteurs', 0], [29, 'Peuplier', 0], [30, 'Vallon', 0], [31, 'Prise d’eau', 0, 0, 'a'], [32, 'Mouches', 'x'], [33, 'Rivière Rouge', 0, 0, 'at']]],
+      ['Secteur III-B', 'contingenté', [[27, 'Les 3 inconnus', 0, 0, 'at']]],
+      ['Secteur IV · Mistigougèche', 'contingenté', [[1, 'Mitiwi', 't'], [2, 'Pont Mistigou', 0, 0, 'at'], [3, 'Les cascades', 0], [4, 'La Reid', 't'], [5, 'Draveurs', 0, 0, 'at'], [6, 'Le plateau', 0], [7, 'Griswold', 0, 0, 'at']]]
     ] },
   'PATAPEDIA': { avenza: 'https://link.avenza.com/skUN', carte: 'cartes/patapedia-2015.jpg', zoom: 6,
     source: 'Carte de la rivière Patapédia, CGRMP (2015)',
