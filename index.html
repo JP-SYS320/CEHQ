@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.16">
+<meta name="currentrun-version" content="2.17">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1146,7 +1146,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.16<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.17<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4636,9 +4636,21 @@ const FOSSES = {
       ['Secteur B', '', [[13, 'À Mercier', 0], [14, 'Trou à balle', 0], [15, 'Du détour', 0], [16, 'Allard', 0], [17, 'Nancy brook', 0], [18, 'McClender', 0], [19, 'Du platin', 0], [20, 'Leblanc', 0], [21, 'Longue', 0], [22, 'Arthur', 0], [23, 'Kenney', 0], [24, 'Landry', 0], [25, 'Du vieux chemin', 0], [26, 'De la pointe', 0]]],
       ['Secteur C', 'contingenté', [[27, 'Devil’s pool', 0], [28, 'Coulée', 0], [29, 'Runnell', 0], [30, 'Du cap', 0], [31, 'L’agace', 0], [32, 'À Bois', 0], [33, 'Du marcheur', 0], [34, 'Canot', 0], [35, 'Du Rocky', 0], [36, 'Du vieux pont', 0], [37, 'Du Keys', 0], [38, 'De la batture', 0], [39, 'Pointe brûlée', 0], [40, 'Du ravage', 0], [41, 'L’oubliée', 0], [42, 'De l’épitaphe', 0], [43, 'Du camping', 0], [44, 'Petit castor', 0], [45, 'Castor', 0], [46, 'Croche', 0], [47, 'Roche blanche', 0], [48, 'Jumelle', 0], [49, 'Fantôme', 0]]],
       ['Secteur D', '', [[50, 'Du pêcheur', 0], [51, 'Indian falls', 0], [52, 'Des deux chemins', 0], [53, 'Du pont', 0], [54, 'Du peuplier', 0], [55, 'De la mouche', 0], [56, 'De la côte', 0], [57, 'De la roche', 0]]]
+    ] },
+  'PATAPEDIA': { avenza: 'https://link.avenza.com/skUN', carte: 'cartes/patapedia-2015.jpg', zoom: 6,
+    source: 'Carte de la rivière Patapédia, CGRMP (2015)',
+    note: null,   // décision de JP : 29 en zone 3 seulement, 40 en zone 1 seulement
+    sect: [
+      ['Secteur 1', '', [[1, '2 Mille', 0], [2, 'Rapide McNight', 0], [3, 'Jumeau du Bas', 0], [4, 'Jumeau', 0], [5, 'Trois Iles', 0], [6, '4 Mille', 0], [7, 'Rapide de l’Ile', 0], [8, 'Price', 0], [9, 'Ravin Brûlé', 0], [10, '5 Mille', 0], [11, 'Salière de Chevreuil', 0], [12, 'Bassins', 0], [13, 'Gooderich', 0], [14, 'Cabane de Wyer', 0], [15, 'Grand Indien', 0]]],
+      ['Secteur 2 · zone 3', '', [[16, 'Dernière Chance', 0], [17, 'Sentier', 0], [18, 'Cèdre', 0], [19, 'Bouleau', 0], [20, 'Volet', 0], [21, 'Coude du Diable', 0], [22, '10 Mille', 0], [23, 'Bas 11 Mille', 0], [24, '11 Mille', 0], [25, '11 Mille en Haut', 0], [26, '12 Mille', 0], [27, 'Ile du 12 Mille', 0], [28, '13 ½ Mille', 0], [29, 'Embâcle du 14 Mille', 0]]],
+      ['Secteur 2 · zone 2', '', [[30, '15 ½ Mille', 0], [31, 'Portes de l’Enfer', 0], [32, 'Hewitt', 0], [33, 'Ruisseau Pollard', 0], [34, 'Le Pont 17 Mille', 0], [35, 'Miroir', 0], [36, 'Roche Bleue', 0], [37, 'Fosse à Baignade', 0], [38, 'Débarcadère de Pratt', 0], [39, '19 Mille', 0]]],
+      ['Secteur 2 · zone 1', '', [[40, 'Bas Glover', 0], [41, 'Glover', 0], [42, 'Dos de Baleine', 0], [43, 'Home', 0], [44, 'Berge Rouge', 0], [45, 'Fosse des Aulnes', 0], [46, 'Saillie', 0], [47, 'Ancre', 0], [48, 'Petit Indien', 0], [49, 'Cabine', 0], [50, 'Frontière', 0]]],
+      ['Secteur 3', '', [[51, 'Ravin de Sillars', 0], [52, 'Fosse Jolie', 0], [53, 'Commodore', 0], [54, 'Fosse du chevreuil', 0], [55, '23 Mille', 0], [56, 'Vanderbilt', 0], [57, '24 Mille', 0], [58, 'Fosse de la Coulée', 0], [59, 'Fosse de L’Ours', 0], [60, 'Englehart', 0], [61, 'Roche Blanche', 0], [62, 'Salmon Hole', 0], [63, '25 Mille', 0], [64, 'Ruisseau de la Prairie', 0], [65, 'Champ de Bleuets', 0], [66, 'Fosse Albini', 0], [67, 'Sans Nom', 0], [68, 'Loutre', 0], [69, 'Du Rocher', 0], [70, 'Fourche', 0]]]
     ] }
 };
-function fosNb(id) { const f = FOSSES[id]; return f ? f.sect.reduce((t, x) => t + x[2].length, 0) : 0; }
+// v2.17 : une fosse à la limite de deux zones (Patapédia 29 et 40) paraît dans
+// les deux, comme sur la carte, mais ne compte qu'une fois.
+function fosNb(id) { const f = FOSSES[id]; return f ? new Set(f.sect.flatMap(x => x[2].map(p => p[0] + '|' + p[1]))).size : 0; }
 function fosHtml(id) {
   // v2.11 : un bouton dans la carte dépliée ; la liste s'ouvre en plein écran.
   // v2.12 : à droite de « Noter une prise », sur la même ligne.
@@ -4681,7 +4693,7 @@ function fosOuvrir(id) {
   jrVue = 'fosses'; jrForm = null;
   // v2.12 : la carte est préchargée pour qu'elle soit là plus tard, même sans réseau.
   if (f.carte) { const im = new Image(); im.src = f.carte; }
-  jrMontrer(`Fosses <b>${s.name}</b><span>${fosNb(id)} fosses · ${f.sect.length} secteurs</span>`, html);
+  jrMontrer(`Fosses <b>${s.name}</b><span>${fosNb(id)} fosses · ${new Set(f.sect.map(x => x[0].split(' · ')[0])).size} secteurs</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
 
