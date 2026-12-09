@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.19">
+<meta name="currentrun-version" content="2.20">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -568,6 +568,7 @@
   .fo-n{flex:0 0 auto; width:28px; height:20px; border-radius:10px; border:1.5px solid var(--accent); color:var(--accent);
         font-size:0.58rem; display:flex; align-items:center; justify-content:center; box-sizing:border-box}
   .fo-n.x{border-style:dashed; border-color:var(--muted); color:var(--muted)}   /* v2.19 : fosse éliminée par la crue */
+  .fo-n.b{border-radius:2px 2px 11px 11px; border-color:var(--down-texte); color:var(--down-texte)}   /* v2.20 : embarcation requise (coque) */
   .fo-n.c{border-radius:3px; border-color:var(--debit-color); background:rgba(var(--acc-rgb),0); color:var(--debit-color)}
   .fo-note{font-size:0.6rem; color:var(--down-texte); margin-top:8px}
   /* v2.14 : types d'accès (Dartmouth) — rond vert, carré bleu, losange blanc */
@@ -1147,7 +1148,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.19<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.20<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4657,6 +4658,25 @@ const FOSSES = {
       ['Amont à gué', '2 pêcheurs/jour', [[46, 'Cap-Seize', 't'], [47, 'Repose', 0]]],
       ['Amont avec guides et canot', '4 pêcheurs/jour', [[48, 'Cartier', 0], [49, 'Roger Pelletier', 0], [50, 'L’Islet 2', 0], [51, 'Tourette', 0], [52, 'Grand-Volume', 0], [53, 'Cachée', 0], [54, 'Colonel', 0], [55, 'Petit-Saut', 0], [56, 'Dos-de-Cheval', 0], [57, 'Rivière-à-Martre', 0], [58, 'Cèdres', 0], [59, 'Grand-Plaqué', 0], [60, 'Grande-Fosse', 0]]],
       ['Amont à gué', '2 pêcheurs/jour', [[61, 'Petite-Place', 0], [62, 'Batture', 0], [63, 'Madame', 't'], [64, 'Plaqué-Malade', 0], [65, 'Caribou', 'x'], [66, 'L’Islet 3', 0], [67, 'Ruisseau', 0], [68, 'Malcom', 't']]]
+    ] },
+  '020404': { avenza: 'https://link.avenza.com/JEPz', carte: 'cartes/york-2025.jpg', zoom: 4,
+    types: { p: ['p', 'Terrain plat'], m: ['m', 'Pentes douces à moyennes'], a: ['a', 'Pentes abruptes et escaliers'], b: ['b', 'Embarcation requise'] },
+    legNote: 'Temps de marche indiqué ; sans temps : moins de 5 min.',
+    source: 'Dépliant des rivières York, Dartmouth et Saint-Jean, Saumon Gaspé (2025)',
+    note: null,
+    sect: [
+      ['Secteur 1', '', [[2, 'Petite Fourche', 'p'], [3, 'Petit Saumon', 'p', 7], [4, 'Roche Plate', 'p', 8], [5, 'Butler', 'p', 8], [6, 'Forbes', 'p', 6], [7, 'Baillargeon', 'p'], [8, 'Wayne Taylor', 'p'], [9, 'Huit Bouleaux', 'p']]],
+      ['Secteur 2', '', [[10, 'Grande Fourche', 'p', 5], ['10½', 'Entre Fosse', 'p']]],
+      ['Secteur 3', '', [[11, 'Jean-Paul Duguay', 'p', 5], [12, 'Bluff', 'p', 8]]],
+      ['Secteur 4', '', [[13, 'L’Île', 'b'], [14, 'Ruth', 'b'], [15, 'Carter', 'b'], [16, 'Maitland', 'b'], [17, 'Dog Run', 'b'], [18, 'Dog', 'b'], [19, 'Still', 'p', 5], [20, 'Cèdre', 'p'], [21, 'Gros Saumon', 'p', 5], [22, 'Alfred', 'm', 15]]],
+      ['Secteur 5', '', [[23, 'Araback', 'a', 12], [30, 'Sentier', 'a', 15], [32, 'Garry', 'a', 8], [33, 'Upper Garry', 'm', 5]]],
+      ['Secteur 6', '', [[36, 'Dexter', 'p'], [37, 'Fairbanks', 'p'], [38, 'Murdoch', 'p'], [39, 'Cuve', 'p', 5]]],
+      ['Secteur 7', '', [[40, 'La Chute', 'a'], [41, 'Viviane', 'm', 8], [46, 'Guard Rail', 'a', 20], [48, 'Gorge', 'a', 10], [51, 'Castor', 'a', 12]]],
+      ['Secteur 8', '', [[52, 'Offie', 'a', 12], [53, 'Spruin Rock', 'p', 5]]],
+      ['Secteur 9', '', [[54, 'Écluse', 'm', 8], [56, 'Orignal', 'm', 6], [57, 'Terry', 'p', 5], [58, 'Keg', 'p', 8], [60, 'Pine Hill', 'p'], [61, 'La Montagnard', 'p']]],
+      ['Secteur 10', '', [[0, 'Vicaire', 'p'], [65, 'Pont', 'p'], [66, 'Stony Beaver Dam', 'p'], [68, 'Random', 'p'], [69, 'Patch', 'p']]],
+      ['Secteur 11', '', [[70, 'Truite', 'm', 8], [71, 'Doctor', 'p']]],
+      ['Secteur 12', '', [[0, 'White House (lorsque disponible)', 'p']]]
     ] },
   'PATAPEDIA': { avenza: 'https://link.avenza.com/skUN', carte: 'cartes/patapedia-2015.jpg', zoom: 6,
     source: 'Carte de la rivière Patapédia, CGRMP (2015)',
