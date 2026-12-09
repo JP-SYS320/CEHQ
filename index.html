@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.20">
+<meta name="currentrun-version" content="2.21">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -569,6 +569,8 @@
         font-size:0.58rem; display:flex; align-items:center; justify-content:center; box-sizing:border-box}
   .fo-n.x{border-style:dashed; border-color:var(--muted); color:var(--muted)}   /* v2.19 : fosse éliminée par la crue */
   .fo-n.b{border-radius:2px 2px 11px 11px; border-color:var(--down-texte); color:var(--down-texte)}   /* v2.20 : embarcation requise (coque) */
+  .fo-ic{display:inline-flex; gap:3px; margin-left:5px; vertical-align:-1px}   /* v2.21 : abri, toilettes */
+  .fo-ic svg{width:12px; height:12px; fill:none; stroke:var(--accent); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
   .fo-n.c{border-radius:3px; border-color:var(--debit-color); background:rgba(var(--acc-rgb),0); color:var(--debit-color)}
   .fo-note{font-size:0.6rem; color:var(--down-texte); margin-top:8px}
   /* v2.14 : types d'accès (Dartmouth) — rond vert, carré bleu, losange blanc */
@@ -1148,7 +1150,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.20<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.21<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4678,6 +4680,19 @@ const FOSSES = {
       ['Secteur 11', '', [[70, 'Truite', 'm', 8], [71, 'Doctor', 'p']]],
       ['Secteur 12', '', [[0, 'White House (lorsque disponible)', 'p']]]
     ] },
+  '021601': { avenza: 'https://link.avenza.com/FUbU', carte: 'cartes/matane-2019.jpg', zoom: 6,
+    source: 'Carte des secteurs de la rivière Matane (2019)',
+    note: 'Saison du 15 juin au 30 septembre. Petite rivière Matane (sanctuaire) et rivière La Truite : pêche interdite.',
+    sect: [
+      ['Secteur 1', 'non contingenté', [[1, 'Le Rapide de la Roche à Camel', 0]]],
+      ['Secteur 2', 'contingenté · 2 perches/jour', [[2, 'Fosse Léonard', 0]]],
+      ['Secteur 3', 'non contingenté', [[3, 'Le Cap Dubé', 0], [4, 'La Petite Montagne', 0], ['4A', 'L’Étang', 0], [12, 'La Coulée des Bassins', 0], [13, 'La Coulée des Frissons', 0], [14, 'Le Tuyau', 0], [15, 'Les Cèdres', 0], [16, 'Les Tufs', 0], [17, 'Le Cran rouge', 0], [18, 'Fosse Johnson', 0]]],
+      ['Secteur 4', 'contingenté · 4 perches/jour', [[19, 'La Snell', 0], [20, 'La Côte à Tuer', 0, 0, 'a'], [21, 'Les Roches', 0], [22, 'Les Mouches', 0], [23, 'Fosse Lebreux', 0, 0, 't']]],
+      ['Secteur 5', 'non contingenté', [['23A', 'Bermond-Turcotte', 0], [24, 'La Boucanerie', 0], [25, 'Le Panier', 0, 0, 'a'], [26, 'Le Ruisseau Gagnon', 0], ['26A', 'Fosse Marilyn', 0], [27, 'La Vieille', 0], [28, 'La Petite Matane', 0, 0, 'at'], ['28A', 'La Bastien', 0], [29, 'Le Billot', 0], ['29A', 'Le Pourquoi-Pas', 0], [30, 'Fosse Gagnon', 0], [31, 'La Fosse Rouge', 0], [32, 'Les Bouleaux', 0], [33, 'La Falaise', 0], [34, 'Le Quai de Pierres', 0], [35, 'Le Cran Noir', 0], [36, 'Le Chenail', 0], [37, 'La Cachée', 0], [38, 'Le Lot Inculte', 0], [39, 'Fosse aux Caprices', 0], [40, 'La Coulée des Seaux', 0], ['40A', 'Le Repos', 0], [41, 'Le Quai de Bois', 0], [42, 'La Tour', 0], [43, 'La Plus Lente', 0], [44, 'La Bécateron', 0], [45, 'Le Petit Tamagodi', 0], [46, 'Le Pont d’Amqui', 0], [47, 'La Surprise', 0]]],
+      ['Secteur 6', 'contingenté · 4 perches/jour', [[48, 'Le Silice', 0], [49, 'Les Chenaux', 0], [50, 'Le Phénomène', 0], [51, 'Le Four', 0], [52, 'Le Petit Rapide', 0], [53, 'Le Grand Tamagodi', 0, 0, 'at']]],
+      ['Secteur 7', 'non contingenté', [[54, 'Le Moulin', 0], [55, 'La Fumeuse', 0], [56, 'Fosse Cuoq', 0], [57, 'Le Cap Seize', 0, 0, 'at'], ['57A', 'Fosse John', 0], [58, 'Le Vivier', 0], [59, 'Fosse Pénomect', 0], [60, 'Fosse de la Grande Batture', 0], [61, 'Le Grand Frai', 0], [62, 'Le Bassin', 0], [63, 'La Côte de Glace', 0], [64, 'Fosse des Piliers', 0], [65, 'Fosse Simoneau', 0], [66, 'L’Orignal', 0], [67, 'Le Vieux Tentage', 0, 0, 't'], [68, 'Les Merisiers', 0], [69, 'Le Vison', 0], [70, 'Le Chevreuil', 0], [71, 'Le Castor', 0, 0, 'at'], [72, 'La Côte aux Perches', 0]]],
+      ['Secteur 8', 'contingenté · 6 perches/jour', [[73, 'La Sauteuse', 0], [74, 'Fosse Gaudreau', 0, 0, 'at'], [75, 'Fosse Antonio', 0], [76, 'L’Ours', 0], [77, 'Les Aulnes', 0], [78, 'La Cage', 0], [79, 'La Truite', 0, 0, 'at']]]
+    ] },
   'PATAPEDIA': { avenza: 'https://link.avenza.com/skUN', carte: 'cartes/patapedia-2015.jpg', zoom: 6,
     source: 'Carte de la rivière Patapédia, CGRMP (2015)',
     note: null,   // décision de JP : 29 en zone 3 seulement, 40 en zone 1 seulement
@@ -4691,6 +4706,11 @@ const FOSSES = {
 };
 // v2.17 : une fosse à la limite de deux zones (Patapédia 29 et 40) paraît dans
 // les deux, comme sur la carte, mais ne compte qu'une fois.
+// v2.21 : services près d'une fosse (Matane), comme les pictogrammes de la carte.
+const FO_IC = {
+  a: ['<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5"/></svg>', 'Abri'],
+  t: ['<svg viewBox="0 0 24 24"><circle cx="7" cy="4.5" r="2"/><circle cx="17" cy="4.5" r="2"/><path d="M7 8v13M4.5 9h5l.5 7M17 8l-3 9h6l-3-9M15.5 17v4M18.5 17v4"/></svg>', 'Toilettes']
+};
 function fosNb(id) { const f = FOSSES[id]; return f ? new Set(f.sect.flatMap(x => x[2].map(p => p[0] + '|' + p[1]))).size : 0; }
 function fosHtml(id) {
   // v2.11 : un bouton dans la carte dépliée ; la liste s'ouvre en plein écran.
@@ -4723,10 +4743,13 @@ function fosOuvrir(id) {
   const boutons = [f.carte && `<button type="button" class="detail-link" onclick="fosCarte('${id}')">${ICO.carte}<span>Carte</span></button>`,
     f.avenza && `<a class="detail-link" href="${f.avenza}" target="_blank">${ICO.globe}<span>Ouvrir dans Avenza</span></a>`].filter(Boolean).join('');
   const T = f.types || {};
-  const ligne = ([n, nom, t, min]) => `<div class="fo-l"><b class="fo-n${T[t] && T[t][0] ? ' ' + T[t][0] : ''}">${n ? String(n).padStart(2, '0') : '–'}</b><span>${nom || ''}${min ? `<small class="fo-min">${nom ? ' · ' : ''}${min} min</small>` : ''}</span></div>`;
+  // v2.21 : 5e élément facultatif, les services près de la fosse (a = abri, t = toilettes).
+  const ic = (x = '') => [...x].map(k => FO_IC[k] && FO_IC[k][0]).filter(Boolean).join('');
+  const ligne = ([n, nom, t, min, sv]) => `<div class="fo-l"><b class="fo-n${T[t] && T[t][0] ? ' ' + T[t][0] : ''}">${n ? String(n).padStart(2, '0') : '–'}</b><span>${nom || ''}${min ? `<small class="fo-min">${nom ? ' · ' : ''}${min} min</small>` : ''}${sv ? `<i class="fo-ic">${ic(sv)}</i>` : ''}</span></div>`;
   const utilises = Object.keys(T).filter(k => f.sect.some(x => x[2].some(p => String(p[2]) === k)));
+  const svc = Object.keys(FO_IC).filter(k => f.sect.some(x => x[2].some(p => (p[4] || '').includes(k))));
   const html = (boutons ? `<div class="detail-links" style="margin:12px 16px 0">${boutons}</div>` : '')
-    + (utilises.length ? `<div class="fo-leg" style="margin:12px 16px 0">${utilises.map(k => `<span><b class="fo-n${T[k][0] ? ' ' + T[k][0] : ''}">00</b>${T[k][1]}</span>`).join('')}</div>` : '')
+    + (utilises.length || svc.length ? `<div class="fo-leg" style="margin:12px 16px 0">${utilises.map(k => `<span><b class="fo-n${T[k][0] ? ' ' + T[k][0] : ''}">00</b>${T[k][1]}</span>`).join('')}${svc.map(k => `<span><i class="fo-ic">${FO_IC[k][0]}</i>${FO_IC[k][1]}</span>`).join('')}</div>` : '')
     + (f.legNote ? `<div class="fo-legnote">${f.legNote}</div>` : '')
     + f.sect.map(([sec, q, L]) => `<div class="jr-annee">${sec.toUpperCase()}${q ? `<small class="fo-q">${q}</small>` : ''}</div><div class="mont-bloc fo-grille" style="margin-top:6px">${L.map(ligne).join('')}</div>`).join('')
     + (f.note ? `<div class="fo-note" style="margin:0 16px">${f.note}</div>` : '')
