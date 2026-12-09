@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.14">
+<meta name="currentrun-version" content="2.15">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -542,11 +542,8 @@
   button.detail-link{background:none; font-family:inherit; cursor:pointer; -webkit-appearance:none; appearance:none; width:100%}
   .jr-duo .jr-btn{margin-top:0; padding:12px 6px; gap:6px; letter-spacing:0.02em; white-space:nowrap}
   /* v2.12 : carte de la rivière, plein écran par-dessus la liste des fosses */
-  #fo-carte{position:fixed; inset:0; z-index:10001; background:var(--bg); display:flex; flex-direction:column}
-  .fo-c-tete{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:calc(env(safe-area-inset-top) + 12px) 16px 10px; border-bottom:1px solid var(--border)}
-  .fo-c-titre{font-family:Georgia, serif; font-style:italic; font-size:1.05rem; color:var(--text)}
-  .fo-c-titre b{color:var(--accent)}
-  .fo-c-titre span{display:block; font:0.5rem 'SF Mono', monospace; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-top:2px}
+  #fo-carte{position:fixed; inset:0; z-index:10001; background:var(--bg); display:flex; flex-direction:column;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   .fo-c-zone{flex:1; overflow:auto; -webkit-overflow-scrolling:touch}
   .fo-c-zone img{display:block; width:100%; height:auto}
   .fo-c-zone img.zoom{max-width:none}
@@ -1149,7 +1146,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.14<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.15<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4621,6 +4618,15 @@ const FOSSES = {
       ['Secteur 5', '', [[34, '', ''], [35, 'Toad Pool', 'p'], [36, 'Coude', 'p'], [37, '', 'p', 5], [38, 'Little Salmon Hole', 'm'], [39, 'Big Salmon Hole', 'p', 5], [40, '', 'm'], [41, 'Jam', 'm', 9], [43, 'Post Brook', 'p'], [44, 'Dumaresq', 'p', 9]]],
       ['Secteur 6', '', [[48, 'Paul-Émile', 'a', 20], [50, '', 'p', 5]]],
       ['Secteur 7', '', [[51, 'Moose Bogan', 'p']]]
+    ] },
+  '011509': { avenza: 'https://link.avenza.com/ncRz', carte: 'cartes/matapedia-2018.jpg', zoom: 6,
+    source: 'Carte de la rivière Matapédia, CGRMP (2018)',
+    note: null,
+    sect: [
+      ['Secteur 1', '', [[1, 'Lawlor', 0], [2, 'Pont Mercier', 0], [3, 'Delaney', 0], [4, 'Îles', 0], [5, 'Duncan Hole', 0], ['6A', 'Haley', 0], ['6B', 'Haley', 0], [7, 'Lawlor’s Rock', 0], [8, 'Cheator', 0], [9, 'Pot Hole', 0], [10, 'Ryan', 0], [11, 'Tobique Home', 0], [12, 'Railroad d’en Bas', 0], [13, 'Alexander', 0], [14, 'Ruisseau de l’Indien', 0], [15, 'Ruisseau Gilmour', 0], [16, 'Ted’s Rock', 0], [17, 'Prentiss', 0], [18, 'Lyons', 0], [19, 'Mann', 0], [20, 'Gulch', 0], [21, 'Habersham', 0], [22, 'McKiel', 0], [23, 'Ruisseau Clark', 0], [24, 'Cold Spring Home', 0], [25, 'Bowl', 0], [26, 'Three Islands', 0], [27, 'Jim’s Rock', 0], [28, 'Millstream', 0], [29, 'Station d’en Bas', 0], [30, 'Foot of Island', 0], [31, 'Fraser d’en Bas', 0], [32, 'Fraser Home', 0], [33, 'Fraser d’en Haut', 0], [34, 'Mirror', 0], [35, 'Glover’s Rock', 0], [36, 'Porte de l’Enfer', 0], [37, 'Rocher Angus', 0], [38, 'Assemetquagan', 0], [39, 'Railroad', 0]]],
+      ['Secteur 2', '', [[40, 'Falls', 0], [41, 'Richard', 0], [42, 'Rocheuse', 0], [43, 'Murdock d’en Bas', 0], [44, 'Murdock', 0], [45, 'Wheelock', 0], [46, 'Johnson', 0], [47, 'Stephenson', 0], [48, 'Glen Emma', 0], [49, 'Gerrer Home', 0], [50, 'Kennedy', 0], [51, 'Passe de l’Île', 0], [52, 'Milnikek', 0], [53, 'Orme', 0], [54, 'Source', 0], [55, 'Shed d’en Bas', 0], [56, 'Bogan', 0], [57, 'Shed', 0], [58, 'Hughie', 0], [59, 'McNeil d’en Bas', 0], [60, 'McNeil', 0], [61, 'Edgar', 0]]],
+      ['Secteur 3', '', [[62, 'Brown', 0], [63, 'Île du Chien', 0], [64, 'Pont Couvert', 0], [65, 'Omer', 0], [66, 'Alice d’en Bas', 0], [67, 'Fraser', 0], [68, 'Caswell', 0], [69, 'Rocher French', 0], [70, 'Cullen', 0], [71, 'Rocher Lepage', 0], [72, 'Sans Nom', 0], [73, 'Low Water', 0], [74, 'Salmon Hole', 0], [75, 'Monnick', 0], [76, 'Beaurivage', 0], [77, 'Pont Beaurivage', 0], [78, 'Florence', 0], [79, 'Adams d’en Bas', 0], [80, 'Adams d’en Haut', 0], [81, 'Lepage', 0], [82, 'Pont du Chemin de Fer', 0], [83, 'Ruisseau Fortin', 0], [84, 'Grosse Roche', 0], [85, 'Matalik d’en Bas', 0], [86, 'Matalik', 0], [87, 'Heppell', 0], [88, 'Wyer', 0], [89, 'Blais', 0], [90, 'Pont Plante', 0], [91, 'Douglas', 0], [92, 'Coude du Diable', 0], [93, 'Wainwright', 0], [94, 'Peter', 0], ['94A', 'Pierre à Luc', 0], [95, 'Coude d’Alec', 0], [96, 'Station', 0], [97, 'Matamajaw Home', 0], [98, 'Fourches', 0]]],
+      ['Secteur 4', '', [[99, 'Princesse-Louise', 0], [100, 'Sir-Allan', 0], [101, 'Alice', 0], [102, 'Singerly', 0], [103, 'Trois Îles', 0], [104, 'Barrage', 0]]]
     ] }
 };
 function fosNb(id) { const f = FOSSES[id]; return f ? f.sect.reduce((t, x) => t + x[2].length, 0) : 0; }
@@ -4635,7 +4641,9 @@ function fosCarte(id) {
   const f = FOSSES[id]; if (!f || !f.carte) return;
   let e = document.getElementById('fo-carte');
   if (!e) { e = document.createElement('div'); e.id = 'fo-carte'; document.body.appendChild(e); }
-  e.innerHTML = `<div class="fo-c-tete"><div class="fo-c-titre">Carte <b>${STATION_MAP[id].name}</b><span>Toucher pour zoomer</span></div>
+  // v2.15 : même en-tête que le journal et les fosses (.mont-tete : 24 px sous
+  // la barre d'état), sinon « Fermer » tombait dans le flou d'iOS.
+  e.innerHTML = `<div class="mont-tete"><h2>Carte <b>${STATION_MAP[id].name}</b><span>Toucher pour zoomer</span></h2>
       <button type="button" class="mont-fermer" onclick="document.getElementById('fo-carte').remove()">✕ Fermer</button></div>
     <div class="fo-c-zone"><img alt="Carte des fosses" src="${f.carte}" data-zoom="${f.zoom || 3}" onclick="fosZoom(event, this)"
       onerror="this.replaceWith(Object.assign(document.createElement('div'), { className: 'fo-c-err', textContent: 'Carte non disponible sans réseau. Elle restera sur cet iPhone après une première ouverture avec réseau.' }))"></div>`;
