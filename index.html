@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.18">
+<meta name="currentrun-version" content="2.19">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -567,6 +567,7 @@
   .fo-l span{min-width:0; overflow-wrap:anywhere; line-height:1.2}
   .fo-n{flex:0 0 auto; width:28px; height:20px; border-radius:10px; border:1.5px solid var(--accent); color:var(--accent);
         font-size:0.58rem; display:flex; align-items:center; justify-content:center; box-sizing:border-box}
+  .fo-n.x{border-style:dashed; border-color:var(--muted); color:var(--muted)}   /* v2.19 : fosse éliminée par la crue */
   .fo-n.c{border-radius:3px; border-color:var(--debit-color); background:rgba(var(--acc-rgb),0); color:var(--debit-color)}
   .fo-note{font-size:0.6rem; color:var(--down-texte); margin-top:8px}
   /* v2.14 : types d'accès (Dartmouth) — rond vert, carré bleu, losange blanc */
@@ -1146,7 +1147,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.18<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.19<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4646,6 +4647,16 @@ const FOSSES = {
       ['Secteur F', 'non contingenté', [[27, 'New River', 0], [28, 'Des Bouleaux', 1], [29, 'Ruisseau Burton', 1], [30, 'Pin Rouge', 1], [31, 'Oxbow', 0], [32, 'Jim', 0], [33, 'Chaine en bas', 0], [34, 'Chaine de Roches', 0], [35, 'Chaine en haut', 1], [36, 'Henderson', 0], [37, 'Ruisseau McGregor', 0]]],
       ['Secteur B · partie 2', 'contingenté', [[38, 'McGregor', 1], [39, 'Gros Remous (Big Eddy)', 0]]],
       ['Secteur C', 'non contingenté', [[40, 'Étrille (Curry Comb)', 1], [41, 'Deschênes', 0], [42, 'Brûlé (Burnt)', 0], [43, 'Arthur (Arthur Rock)', 0], [44, 'Rapide (Falls)', 0], [45, 'Fourches', 0], [0, 'Run à Leduc', 0]]]
+    ] },
+  '021407': { avenza: 'https://link.avenza.com/mRTW', carte: 'cartes/sainte-anne-2021.jpg', zoom: 6,
+    types: { t: ['c', 'Traversée'], x: ['x', 'Éliminée par la crue'] },
+    source: 'Dépliant de la rivière Sainte-Anne, Destination Chic-Chocs (2021)',
+    note: 'Rivière entièrement contingentée. Saison du 15 juin au 30 septembre.',
+    sect: [
+      ['Aval', '14 pêcheurs/jour', [[8, 'Hibou', 0], [9, 'Plaqué-Martin', 0], [10, 'Gadelle', 0], [11, 'Épinette-Rouge', 0], [12, 'Étrave', 'x'], [13, 'Plaqué', 0], [14, 'Tête', 0], [15, 'Coude', 0], [16, 'Bassin', 0], [17, 'Cuvillier', 0], [18, 'Hogan', 0], [19, 'Sérénité', 0], [20, 'Piquée', 0], [21, 'Cran', 0], [22, 'Germaine', 0], [23, 'Plaqué-maison', 0], [24, 'Fosse-aux-Fers', 0], [25, 'Bouleaux', 0], [26, 'L’Islet', 't'], [27, 'Strawbridge', 0], [28, 'Pierre Blanche', 0], [29, 'Patate', 0], [30, 'Petit Castor', 0], [31, 'Castor', 0], [32, 'Phillys', 't'], [33, 'Low', 0], [34, 'Wason', 0], [35, 'Beaumont', 0], [36, 'Henriette', 0], [37, 'La Roche', 0], [38, 'Petit Islet', 0], [39, 'Jean', 0], [40, 'Cran Rapide', 't'], [41, 'Rets', 0], [42, 'Cécile', 0], [43, 'Breton', 0], [44, 'Pins', 0], [45, 'Wilson', 0]]],
+      ['Amont à gué', '2 pêcheurs/jour', [[46, 'Cap-Seize', 't'], [47, 'Repose', 0]]],
+      ['Amont avec guides et canot', '4 pêcheurs/jour', [[48, 'Cartier', 0], [49, 'Roger Pelletier', 0], [50, 'L’Islet 2', 0], [51, 'Tourette', 0], [52, 'Grand-Volume', 0], [53, 'Cachée', 0], [54, 'Colonel', 0], [55, 'Petit-Saut', 0], [56, 'Dos-de-Cheval', 0], [57, 'Rivière-à-Martre', 0], [58, 'Cèdres', 0], [59, 'Grand-Plaqué', 0], [60, 'Grande-Fosse', 0]]],
+      ['Amont à gué', '2 pêcheurs/jour', [[61, 'Petite-Place', 0], [62, 'Batture', 0], [63, 'Madame', 't'], [64, 'Plaqué-Malade', 0], [65, 'Caribou', 'x'], [66, 'L’Islet 3', 0], [67, 'Ruisseau', 0], [68, 'Malcom', 't']]]
     ] },
   'PATAPEDIA': { avenza: 'https://link.avenza.com/skUN', carte: 'cartes/patapedia-2015.jpg', zoom: 6,
     source: 'Carte de la rivière Patapédia, CGRMP (2015)',
