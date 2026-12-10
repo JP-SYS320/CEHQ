@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.24">
+<meta name="currentrun-version" content="2.25">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1151,7 +1151,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.24<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.25<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4729,6 +4729,18 @@ const FOSSES = {
       ['Secteur 5', 'contingenté · 4 perches', [[39, '', 0], [40, '', 0], [41, '', 0], [42, '', 0]]],
       ['ZEC 43-79', 'non contingenté', [[43, '', 0], [44, '', 0], [45, '', 0], [46, '', 0], [47, '', 0], [48, '', 0], [49, '', 0], [50, '', 0], [51, '', 0], [52, '', 0], [53, '', 0], [54, '', 0], [55, '', 0], [56, '', 0], [57, '', 0], [58, '', 0], [59, '', 0], [60, '', 0], [61, '', 0], [62, '', 0], [63, '', 0], [64, '', 0], [65, '', 0], [66, '', 0], [67, '', 0], [68, '', 0], [69, '', 0], [70, '', 0], [71, '', 0], [72, '', 0], [73, '', 0], [74, '', 0], [75, '', 0], [76, '', 0], [77, '', 0], [78, '', 0], [79, '', 0]]],
       ['ZEC 80-92', '', [[80, '', 0], [81, '', 0], [82, '', 0], [83, '', 0], [84, '', 0], [85, '', 0], [86, '', 0], [87, '', 0], [88, '', 0], [89, '', 0], [90, '', 0], [91, '', 0], [92, '', 0]]]
+    ] },
+  // v2.25 : secteurs de la carte Avenza (FQSA, avril 2023) ; décisions de JP :
+  // 1A = 4 pêcheurs, fosses 11 à 18 dans le secteur 1B.
+  '070204': { avenza: 'https://link.avenza.com/xBWA', carte: 'cartes/escoumins.jpg', zoom: 3,
+    types: { b: ['b', 'Embarcation seulement'] },
+    source: 'Carte des secteurs de pêche, CGRSE ; secteurs : carte Avenza FQSA (avril 2023)',
+    note: 'La baie (en aval du pont du village) : non contingentée.',
+    sect: [
+      ['Secteur 1A', 'contingenté · 4 pêcheurs', [['1A', '', 0]]],
+      ['Secteur aval', 'non contingenté', [[2, '', 0], [3, '', 0], [4, '', 0], [5, '', 0], [6, '', 0], [7, '', 0], [8, '', 0], [9, '', 0], [10, '', 0]]],
+      ['Secteur 1B', 'contingenté · 8 perches/jour', [[11, '', 0], [12, '', 0], [13, '', 0], [14, '', 0], [15, '', 0], [16, '', 0], [17, '', 0], [18, '', 0], [19, '', 0], [20, '', 0], [21, '', 0], [22, '', 0], [23, '', 0]]],
+      ['Secteur amont', 'non contingenté', [[24, '', 'b'], [25, '', 'b'], [26, '', 'b'], [27, '', 'b'], [28, '', 'b'], [29, '', 'b'], [30, '', 'b'], [31, '', 'b'], [32, '', 'b'], [33, '', 'b'], [34, '', 0], [35, '', 0], [36, '', 0], [37, '', 0], [38, '', 0], [39, '', 0], [40, '', 0], [41, '', 0], [42, '', 0], [43, '', 0], [44, '', 0], [45, '', 0], [46, '', 0], [47, '', 0], [48, '', 0], [49, '', 0], [50, '', 0], [51, '', 0], [52, '', 0], [53, '', 0], [54, '', 0], [55, '', 0], [56, '', 0], [57, '', 0], [58, '', 0], [59, '', 0], [60, '', 0], [61, '', 0], [62, '', 0], [63, '', 0], [64, '', 0], [65, '', 0], [66, '', 0]]]
     ] },
   'PATAPEDIA': { avenza: 'https://link.avenza.com/skUN', carte: 'cartes/patapedia-2015.jpg', zoom: 6,
     source: 'Carte de la rivière Patapédia, CGRMP (2015)',
