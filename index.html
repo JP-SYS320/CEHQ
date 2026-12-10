@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.32">
+<meta name="currentrun-version" content="2.33">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1133,7 +1133,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.32<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.33<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4607,13 +4607,13 @@ const FOSSES = {
     source: 'Dépliant des rivières York, Dartmouth et Saint-Jean, Saumon Gaspé (2025)',
     note: null,
     sect: [
-      ['Secteur 1', '', [[3, 'Diotte', 'p'], [5, 'Narcisse', 'p'], [6, 'Bill Island', 'p'], [7, 'Freddy', 'p'], [8, 'Fortin', 'p'], [9, 'Petite Fourche', 'p'], [10, 'Smoke', 'p'], [12, 'Adams', 'p'], [13, 'Stony Brook', 'p'], [14, 'Run', 'p'], [15, 'Lemay', 'p'], [16, 'Home', 'p', 5], [17, 'Grave', 'p', 5], [18, 'Snake', 'p', 5], [19, 'Smiley', 'p'], [20, '', 'm'], [21, 'Lower Lady Step', 'p'], [22, 'Upper Lady Step', 'p']]],
-      ['Secteur 2', '', [[24, 'Rock', 'a', 10], [25, 'Spring Rock', 'a', 5], [26, 'Tent', 'a', 5], [27, 'Ladder', 'a', 5], [28, 'Gorge', 'a', 10]]],
-      ['Secteur 3', '', [[29, 'Ledges', 'a'], [30, 'Johnson Island', 'p'], [31, 'L’Île', 'p']]],
-      ['Secteur 4', '', [[32, 'Breeder', 'p']]],
-      ['Secteur 5', '', [[34, '', ''], [35, 'Toad Pool', 'p'], [36, 'Coude', 'p'], [37, '', 'p', 5], [38, 'Little Salmon Hole', 'm'], [39, 'Big Salmon Hole', 'p', 5], [40, '', 'm'], [41, 'Jam', 'm', 9], [43, 'Post Brook', 'p'], [44, 'Dumaresq', 'p', 9]]],
-      ['Secteur 6', '', [[48, 'Paul-Émile', 'a', 20], [50, '', 'p', 5]]],
-      ['Secteur 7', '', [[51, 'Moose Bogan', 'p']]]
+      ['Secteur 1', 'non contingenté', [[3, 'Diotte', 'p'], [5, 'Narcisse', 'p'], [6, 'Bill Island', 'p'], [7, 'Freddy', 'p'], [8, 'Fortin', 'p'], [9, 'Petite Fourche', 'p'], [10, 'Smoke', 'p'], [12, 'Adams', 'p'], [13, 'Stony Brook', 'p'], [14, 'Run', 'p'], [15, 'Lemay', 'p'], [16, 'Home', 'p', 5], [17, 'Grave', 'p', 5], [18, 'Snake', 'p', 5], [19, 'Smiley', 'p'], [20, '', 'm'], [21, 'Lower Lady Step', 'p'], [22, 'Upper Lady Step', 'p']]],
+      ['Secteur 2', '4 perches', [[24, 'Rock', 'a', 10], [25, 'Spring Rock', 'a', 5], [26, 'Tent', 'a', 5], [27, 'Ladder', 'a', 5], [28, 'Gorge', 'a', 10]]],
+      ['Secteur 3', 'non contingenté', [[29, 'Ledges', 'a'], [30, 'Johnson Island', 'p'], [31, 'L’Île', 'p']]],
+      ['Secteur 4', '2 perches', [[32, 'Breeder', 'p']]],
+      ['Secteur 5', 'non contingenté', [[34, '', ''], [35, 'Toad Pool', 'p'], [36, 'Coude', 'p'], [37, '', 'p', 5], [38, 'Little Salmon Hole', 'm'], [39, 'Big Salmon Hole', 'p', 5], [40, '', 'm'], [41, 'Jam', 'm', 9], [43, 'Post Brook', 'p'], [44, 'Dumaresq', 'p', 9]]],
+      ['Secteur 6', '2 perches', [[48, 'Paul-Émile', 'a', 20], [50, '', 'p', 5]]],
+      ['Secteur 7', '2 perches', [[51, 'Moose Bogan', 'p']]]
     ] },
   '011509': { avenza: 'https://link.avenza.com/ncRz', carte: 'cartes/matapedia-2018.jpg', zoom: 6,
     source: 'Carte de la rivière Matapédia, CGRMP (2018)',
@@ -4628,10 +4628,10 @@ const FOSSES = {
     source: 'Carte de la rivière, ZEC de la rivière Nouvelle (2017)',
     note: null,
     sect: [
-      ['Secteur A', '', [[1, 'À Narcisse', 0], [2, 'Des fourches', 0], [3, 'Du traitement', 0], [4, 'Des barrières', 0], [5, 'À Titi', 0], [6, 'Du pont de Miguasha', 0], [7, 'De l’érable', 0], [8, 'Back road', 0], [9, 'Du pont de fer', 0], [10, 'De la halte', 0], [11, 'À Mann', 0], [12, 'Du village', 0]]],
-      ['Secteur B', '', [[13, 'À Mercier', 0], [14, 'Trou à balle', 0], [15, 'Du détour', 0], [16, 'Allard', 0], [17, 'Nancy brook', 0], [18, 'McClender', 0], [19, 'Du platin', 0], [20, 'Leblanc', 0], [21, 'Longue', 0], [22, 'Arthur', 0], [23, 'Kenney', 0], [24, 'Landry', 0], [25, 'Du vieux chemin', 0], [26, 'De la pointe', 0]]],
+      ['Secteur A', 'non contingenté', [[1, 'À Narcisse', 0], [2, 'Des fourches', 0], [3, 'Du traitement', 0], [4, 'Des barrières', 0], [5, 'À Titi', 0], [6, 'Du pont de Miguasha', 0], [7, 'De l’érable', 0], [8, 'Back road', 0], [9, 'Du pont de fer', 0], [10, 'De la halte', 0], [11, 'À Mann', 0], [12, 'Du village', 0]]],
+      ['Secteur B', 'non contingenté', [[13, 'À Mercier', 0], [14, 'Trou à balle', 0], [15, 'Du détour', 0], [16, 'Allard', 0], [17, 'Nancy brook', 0], [18, 'McClender', 0], [19, 'Du platin', 0], [20, 'Leblanc', 0], [21, 'Longue', 0], [22, 'Arthur', 0], [23, 'Kenney', 0], [24, 'Landry', 0], [25, 'Du vieux chemin', 0], [26, 'De la pointe', 0]]],
       ['Secteur C', 'contingenté', [[27, 'Devil’s pool', 0], [28, 'Coulée', 0], [29, 'Runnell', 0], [30, 'Du cap', 0], [31, 'L’agace', 0], [32, 'À Bois', 0], [33, 'Du marcheur', 0], [34, 'Canot', 0], [35, 'Du Rocky', 0], [36, 'Du vieux pont', 0], [37, 'Du Keys', 0], [38, 'De la batture', 0], [39, 'Pointe brûlée', 0], [40, 'Du ravage', 0], [41, 'L’oubliée', 0], [42, 'De l’épitaphe', 0], [43, 'Du camping', 0], [44, 'Petit castor', 0], [45, 'Castor', 0], [46, 'Croche', 0], [47, 'Roche blanche', 0], [48, 'Jumelle', 0], [49, 'Fantôme', 0]]],
-      ['Secteur D', '', [[50, 'Du pêcheur', 0], [51, 'Indian falls', 0], [52, 'Des deux chemins', 0], [53, 'Du pont', 0], [54, 'Du peuplier', 0], [55, 'De la mouche', 0], [56, 'De la côte', 0], [57, 'De la roche', 0]]]
+      ['Secteur D', 'non contingenté', [[50, 'Du pêcheur', 0], [51, 'Indian falls', 0], [52, 'Des deux chemins', 0], [53, 'Du pont', 0], [54, 'Du peuplier', 0], [55, 'De la mouche', 0], [56, 'De la côte', 0], [57, 'De la roche', 0]]]
     ] },
   '010902': { avenza: 'https://link.avenza.com/cCHV', carte: 'cartes/petite-cascapedia-2016.jpg', zoom: 3,
     types: { 0: ['', 'À gué ou en canot'], 1: ['c', 'En canot'] },
@@ -4659,18 +4659,18 @@ const FOSSES = {
     source: 'Dépliant des rivières York, Dartmouth et Saint-Jean, Saumon Gaspé (2025)',
     note: null,
     sect: [
-      ['Secteur 1', '', [[2, 'Petite Fourche', 'p'], [3, 'Petit Saumon', 'p', 7], [4, 'Roche Plate', 'p', 8], [5, 'Butler', 'p', 8], [6, 'Forbes', 'p', 6], [7, 'Baillargeon', 'p'], [8, 'Wayne Taylor', 'p'], [9, 'Huit Bouleaux', 'p']]],
-      ['Secteur 2', '', [[10, 'Grande Fourche', 'p', 5], ['10½', 'Entre Fosse', 'p']]],
-      ['Secteur 3', '', [[11, 'Jean-Paul Duguay', 'p', 5], [12, 'Bluff', 'p', 8]]],
-      ['Secteur 4', '', [[13, 'L’Île', 'b'], [14, 'Ruth', 'b'], [15, 'Carter', 'b'], [16, 'Maitland', 'b'], [17, 'Dog Run', 'b'], [18, 'Dog', 'b'], [19, 'Still', 'p', 5], [20, 'Cèdre', 'p'], [21, 'Gros Saumon', 'p', 5], [22, 'Alfred', 'm', 15]]],
-      ['Secteur 5', '', [[23, 'Araback', 'a', 12], [30, 'Sentier', 'a', 15], [32, 'Garry', 'a', 8], [33, 'Upper Garry', 'm', 5]]],
-      ['Secteur 6', '', [[36, 'Dexter', 'p'], [37, 'Fairbanks', 'p'], [38, 'Murdoch', 'p'], [39, 'Cuve', 'p', 5]]],
-      ['Secteur 7', '', [[40, 'La Chute', 'a'], [41, 'Viviane', 'm', 8], [46, 'Guard Rail', 'a', 20], [48, 'Gorge', 'a', 10], [51, 'Castor', 'a', 12]]],
-      ['Secteur 8', '', [[52, 'Offie', 'a', 12], [53, 'Spruin Rock', 'p', 5]]],
-      ['Secteur 9', '', [[54, 'Écluse', 'm', 8], [56, 'Orignal', 'm', 6], [57, 'Terry', 'p', 5], [58, 'Keg', 'p', 8], [60, 'Pine Hill', 'p'], [61, 'La Montagnard', 'p']]],
-      ['Secteur 10', '', [[0, 'Vicaire', 'p'], [65, 'Pont', 'p'], [66, 'Stony Beaver Dam', 'p'], [68, 'Random', 'p'], [69, 'Patch', 'p']]],
-      ['Secteur 11', '', [[70, 'Truite', 'm', 8], [71, 'Doctor', 'p']]],
-      ['Secteur 12', '', [[0, 'White House (lorsque disponible)', 'p']]]
+      ['Secteur 1', 'non contingenté', [[2, 'Petite Fourche', 'p'], [3, 'Petit Saumon', 'p', 7], [4, 'Roche Plate', 'p', 8], [5, 'Butler', 'p', 8], [6, 'Forbes', 'p', 6], [7, 'Baillargeon', 'p'], [8, 'Wayne Taylor', 'p'], [9, 'Huit Bouleaux', 'p']]],
+      ['Secteur 2', '2 perches', [[10, 'Grande Fourche', 'p', 5], ['10½', 'Entre Fosse', 'p']]],
+      ['Secteur 3', '2 perches', [[11, 'Jean-Paul Duguay', 'p', 5], [12, 'Bluff', 'p', 8]]],
+      ['Secteur 4', '8 perches', [[13, 'L’Île', 'b'], [14, 'Ruth', 'b'], [15, 'Carter', 'b'], [16, 'Maitland', 'b'], [17, 'Dog Run', 'b'], [18, 'Dog', 'b'], [19, 'Still', 'p', 5], [20, 'Cèdre', 'p'], [21, 'Gros Saumon', 'p', 5], [22, 'Alfred', 'm', 15]]],
+      ['Secteur 5', 'non contingenté', [[23, 'Araback', 'a', 12], [30, 'Sentier', 'a', 15], [32, 'Garry', 'a', 8], [33, 'Upper Garry', 'm', 5]]],
+      ['Secteur 6', '6 perches', [[36, 'Dexter', 'p'], [37, 'Fairbanks', 'p'], [38, 'Murdoch', 'p'], [39, 'Cuve', 'p', 5]]],
+      ['Secteur 7', 'non contingenté', [[40, 'La Chute', 'a'], [41, 'Viviane', 'm', 8], [46, 'Guard Rail', 'a', 20], [48, 'Gorge', 'a', 10], [51, 'Castor', 'a', 12]]],
+      ['Secteur 8', '2 perches', [[52, 'Offie', 'a', 12], [53, 'Spruin Rock', 'p', 5]]],
+      ['Secteur 9', '6 perches', [[54, 'Écluse', 'm', 8], [56, 'Orignal', 'm', 6], [57, 'Terry', 'p', 5], [58, 'Keg', 'p', 8], [60, 'Pine Hill', 'p'], [61, 'La Montagnard', 'p']]],
+      ['Secteur 10', 'non contingenté', [[0, 'Vicaire', 'p'], [65, 'Pont', 'p'], [66, 'Stony Beaver Dam', 'p'], [68, 'Random', 'p'], [69, 'Patch', 'p']]],
+      ['Secteur 11', '2 perches', [[70, 'Truite', 'm', 8], [71, 'Doctor', 'p']]],
+      ['Secteur 12', 'contingenté', [[0, 'White House (lorsque disponible)', 'p']]]
     ] },
   '021601': { avenza: 'https://link.avenza.com/FUbU', carte: 'cartes/matane-2019.jpg', zoom: 6,
     source: 'Carte des secteurs de la rivière Matane (2019)',
@@ -4803,7 +4803,8 @@ function fosOuvrir(id) {
   // avec sa légende. Les autres renseignements restent dans FOSSES mais ne sont plus affichés.
   const perches = q => { const m = /(\d+)\s*(?:perches|pêcheurs)(?:\/jour| max)?( par fosse)?/.exec(q || ''); return m ? `contingenté · ${m[1]} perches` : ''; };   // v2.29 : « contingenté » devant le nombre, sans « par fosse » (JP)
   // v2.29 : « non contingenté(e) » pour les secteurs sans perches qui le sont (demande de JP).
-  const etiq = q => perches(q) || ((/non contingentée?/.exec(q || '') || [''])[0]);
+  // v2.33 : « contingenté(e) » seul quand le nombre de perches n'est pas connu (demande de JP).
+  const etiq = q => perches(q) || ((/(?:non )?contingentée?/.exec(q || '') || [''])[0]);
   const branche = q => { const m = /Branche [^·]+/.exec(q || ''); return m ? ' · ' + m[0].trim() : ''; };
   const T = f.types || {};
   const elim = t => T[t] && T[t][0] === 'x';
