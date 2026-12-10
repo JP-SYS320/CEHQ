@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.23">
+<meta name="currentrun-version" content="2.24">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -571,6 +571,7 @@
   .fo-n.b{border-radius:2px 2px 11px 11px; border-color:var(--down-texte); color:var(--down-texte)}   /* v2.20 : embarcation requise (coque) */
   .fo-ic{display:inline-flex; gap:3px; margin-left:5px; vertical-align:-1px}   /* v2.21 : abri, toilettes */
   .fo-ic svg{width:12px; height:12px; fill:none; stroke:var(--accent); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+  .fo-grille.fo-nums{grid-template-columns:repeat(auto-fill, minmax(34px, 1fr))}   /* v2.24 : numéros seuls (rivière à Mars) */
   .fo-n.c{border-radius:3px; border-color:var(--debit-color); background:rgba(var(--acc-rgb),0); color:var(--debit-color)}
   .fo-note{font-size:0.6rem; color:var(--down-texte); margin-top:8px}
   /* v2.14 : types d'accès (Dartmouth) — rond vert, carré bleu, losange blanc */
@@ -1150,7 +1151,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.23<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.24<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -3219,9 +3220,14 @@ async function fetchPatapedia() {
     if (!page.ok) return null;
     const html = page.html;
 
+    // v2.24 : les entités (&lt; &gt; &amp; &quot; &#39;) sont décodées, puis les
+    // balises retirées une deuxième fois : un « &lt;img …&gt; » dans une cellule
+    // ne s'affiche plus tel quel dans la carte (il était déjà inerte).
     const nett = x => x.replace(/<[^>]*>/g, ' ')
                        .replace(/&nbsp;/gi, ' ')
                        .replace(/&#160;/g, ' ')
+                       .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#0*39;/g, "'").replace(/&amp;/gi, '&')
+                       .replace(/<[^>]*(>|$)/g, ' ')
                        .replace(/\s+/g, ' ')
                        .trim();
 
@@ -4458,7 +4464,8 @@ function renderCard(stationId) {
       if (p?.secteurs?.length) {
         // v1.75 : textes de la page CGRMP échappés avant d'entrer dans la page.
         // On neutralise < > " ; une entité (« &lt; ») reste du texte inerte.
-        const esc = v => String(v ?? '').replace(/[<>"]/g, ch => ({ '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+        // v2.24 : « & » aussi, pour qu'une entité reste du texte et ne redevienne pas « < ».
+        const esc = v => String(v ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
         secEl.innerHTML = p.secteurs.map(x =>
           `<div style="display:flex;align-items:baseline;gap:6px;padding:4px 0;
                        border-bottom:1px solid rgba(var(--acc-rgb),0.12)">
@@ -4710,6 +4717,19 @@ const FOSSES = {
       ['Secteur aval', 'non contingenté', [[1, 'Fosse Parent', 0], [2, 'Fosse du Vieux Moulin', 0], [3, 'Fosse de la Côte de Glaise', 0], [4, 'Fosse du Ruisseau Levasseur', 0], [5, 'Fosse Petit Pot', 0], [6, 'La Grande Fosse', 0], [7, 'Fosse de la Lame', 0], [8, 'Fosse Rapide', 0], [9, 'Fosse de l’Eau Haute', 0], [10, 'Fosse de la Croix', 0], [11, 'Fosse de l’Île', 0], ['12a', 'Fosse du Saut (côté Ouest)', 0], ['12b', 'Fosse Pot (côté Est)', 0], [13, 'Fosse de la Baie', 0]]],
       ['Secteur en amont', 'non contingenté', [['27a', 'Fosse 27a', 0], [27, 'Fosse 27', 0], [28, 'Fosse 28', 0], [29, 'Fosse 29', 0], [30, 'Fosse 30', 0], [31, 'Fosse 31', 0], [32, 'Fosse 32', 0], [33, 'Fosse 33', 0], [34, 'Fosse de la Rivière Noire', 0], [35, 'Fosse Le trottoir', 0], [36, 'Fosse Le croche', 0], [37, 'Fosse 37', 0], [38, 'Fosse 38', 0], [39, 'Fosse 39', 0], [40, 'Fosse 40', 0], [41, 'Fosse de la Lagune', 0], [42, 'Fosse du Cran', 0], [43, 'Fosse de l’Îlet', 0], [44, 'Fosse du Coteau des Trembles (La Pointe)', 0], [45, 'Fosse de la Rivière Blanche', 0], [46, 'Fosse des Pins', 0], [47, 'Fosse du Ruisseau du Lac Chaud', 0], [48, 'Fosse de la Pêche-à-l’Anguille', 0]]]
     ] },
+  // v2.24 : la carte ne donne que des numéros (pas de noms) ; décision de JP :
+  // la grille des numéros, ZEC 80-92 comme au tableau (pas les indications truite).
+  '060704': { avenza: 'https://link.avenza.com/tQcV', carte: 'cartes/mars-2011.jpg', zoom: 3,
+    source: 'Carte « Fosses et accès », Contact Nature Rivière-à-Mars',
+    note: 'Pêche à la mouche. Enregistrement à la passe migratoire. Secteurs 4 et 5 : tirage 48 h. Fosses 43 à 79 : droits d’accès ZEC en plus.',
+    sect: [
+      ['Secteur 1', 'non contingenté', [[1, '', 0], [2, '', 0], [3, '', 0], [4, '', 0], [5, '', 0], [6, '', 0], [7, '', 0], [8, '', 0], [9, '', 0], [10, '', 0], [11, '', 0], [12, '', 0]]],
+      ['Secteur 2', 'non contingenté', [[13, '', 0], [14, '', 0], [15, '', 0], [16, '', 0], [17, '', 0], [18, '', 0], [19, '', 0], [20, '', 0], [21, '', 0], [22, '', 0], [23, '', 0], [24, '', 0], [25, '', 0], [26, '', 0], [27, '', 0], [28, '', 0], [29, '', 0], [30, '', 0], [31, '', 0], [32, '', 0], [33, '', 0], [34, '', 0], [35, '', 0], [36, '', 0]]],
+      ['Secteur 4', 'contingenté · 5 perches', [[37, '', 0], [38, '', 0], ['38A', '', 0]]],
+      ['Secteur 5', 'contingenté · 4 perches', [[39, '', 0], [40, '', 0], [41, '', 0], [42, '', 0]]],
+      ['ZEC 43-79', 'non contingenté', [[43, '', 0], [44, '', 0], [45, '', 0], [46, '', 0], [47, '', 0], [48, '', 0], [49, '', 0], [50, '', 0], [51, '', 0], [52, '', 0], [53, '', 0], [54, '', 0], [55, '', 0], [56, '', 0], [57, '', 0], [58, '', 0], [59, '', 0], [60, '', 0], [61, '', 0], [62, '', 0], [63, '', 0], [64, '', 0], [65, '', 0], [66, '', 0], [67, '', 0], [68, '', 0], [69, '', 0], [70, '', 0], [71, '', 0], [72, '', 0], [73, '', 0], [74, '', 0], [75, '', 0], [76, '', 0], [77, '', 0], [78, '', 0], [79, '', 0]]],
+      ['ZEC 80-92', '', [[80, '', 0], [81, '', 0], [82, '', 0], [83, '', 0], [84, '', 0], [85, '', 0], [86, '', 0], [87, '', 0], [88, '', 0], [89, '', 0], [90, '', 0], [91, '', 0], [92, '', 0]]]
+    ] },
   'PATAPEDIA': { avenza: 'https://link.avenza.com/skUN', carte: 'cartes/patapedia-2015.jpg', zoom: 6,
     source: 'Carte de la rivière Patapédia, CGRMP (2015)',
     note: null,   // décision de JP : 29 en zone 3 seulement, 40 en zone 1 seulement
@@ -4768,7 +4788,7 @@ function fosOuvrir(id) {
   const html = (boutons ? `<div class="detail-links" style="margin:12px 16px 0">${boutons}</div>` : '')
     + (utilises.length || svc.length ? `<div class="fo-leg" style="margin:12px 16px 0">${utilises.map(k => `<span><b class="fo-n${T[k][0] ? ' ' + T[k][0] : ''}">00</b>${T[k][1]}</span>`).join('')}${svc.map(k => `<span><i class="fo-ic">${FO_IC[k][0]}</i>${FO_IC[k][1]}</span>`).join('')}</div>` : '')
     + (f.legNote ? `<div class="fo-legnote">${f.legNote}</div>` : '')
-    + f.sect.map(([sec, q, L]) => `<div class="jr-annee">${sec.toUpperCase()}${q ? `<small class="fo-q">${q}</small>` : ''}</div><div class="mont-bloc fo-grille" style="margin-top:6px">${L.map(ligne).join('')}</div>`).join('')
+    + f.sect.map(([sec, q, L]) => `<div class="jr-annee">${sec.toUpperCase()}${q ? `<small class="fo-q">${q}</small>` : ''}</div><div class="mont-bloc fo-grille${L.every(p => !p[1]) ? ' fo-nums' : ''}" style="margin-top:6px">${L.map(ligne).join('')}</div>`).join('')
     + (f.note ? `<div class="fo-note" style="margin:0 16px">${f.note}</div>` : '')
     + `<div class="jr-note">Source : ${f.source}. La liste est dans l'app : elle s'affiche sans réseau.</div>`;
   jrVue = 'fosses'; jrForm = null;
