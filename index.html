@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.29">
+<meta name="currentrun-version" content="2.30">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1158,7 +1158,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.29<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.30<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4596,6 +4596,9 @@ function renderCard(stationId) {
 // répond à toute navigation par index.html : l'app se rechargeait, cartes
 // repliées, sans jamais montrer la carte. Une image n'est pas une navigation :
 // le service worker la garde (cache-first), donc elle reste visible sans réseau.
+// v2.30 (audit) : RÈGLE — une carte remplacée prend un NOUVEAU nom de fichier
+// (ex. « cartes/york-2025-v2.jpg »). Le service worker garde les images pour
+// toujours (cache-first) : sous le même nom, les iPhone garderaient l'ancienne.
 const FOSSES = {
   '010802': { avenza: 'https://link.avenza.com/zCFZ', carte: 'cartes/zec-bonaventure-2022.jpg',
     types: { 0: ['', 'À gué ou en canot'], 1: ['c', 'Canot recommandé'] },
@@ -6520,6 +6523,28 @@ try {
   }
   toRemove.forEach(k => localStorage.removeItem(k));
 } catch(e) {}
+purgerCacheReseau();   // v2.30
+}
+// v2.30 (audit) : le service worker garde une copie de chaque réponse des API
+// (« currentrun-data-* »). L'adresse des marées IWLS contient l'heure du relevé
+// (from/to) : chaque relevé ajoutait une copie qui ne pouvait plus jamais servir,
+// jamais effacée (quelques Mo par an). Une fois par jour, on retire les copies
+// des marées dont la période est finie depuis plus de 2 jours. Rien d'autre
+// n'est touché, et le service worker reste tel quel.
+async function purgerCacheReseau() {
+  try {
+    if (!('caches' in window)) return;
+    const limite = Date.now() - 2 * 86400000;
+    for (const n of (await caches.keys()).filter(k => k.startsWith('currentrun-data-'))) {
+      const c = await caches.open(n);
+      for (const req of await c.keys()) {
+        const u = new URL(req.url);
+        if (u.hostname !== 'api-iwls.dfo-mpo.gc.ca' || !u.pathname.endsWith('/data')) continue;
+        const fin = Date.parse(u.searchParams.get('to') || '');
+        if (!(fin > limite)) await c.delete(req);
+      }
+    }
+  } catch (e) {}
 }
 purgerCachesAnciens();
 
@@ -6572,6 +6597,13 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
+  // v2.30 : une seule note pour tout ce qui est arrivé depuis la v2.03 (audit : la liste n'avait pas suivi).
+  '2.30': [
+    '<b>Noter une prise</b> : déplie une rivière et touche « Noter une prise », à côté de « Fosses ». Débit, marée, pluie et température s\'ajoutent tout seuls.',
+    '<b>Fosses</b> : 16 rivières ont maintenant un bouton « Fosses » dans leur carte dépliée. La liste des fosses par secteur, avec les perches, s\'affiche même sans réseau.',
+    '<b>Carte de la rivière</b> : dans la fenêtre Fosses, « Carte » montre la carte dans l\'app ; touche-la pour zoomer. Elle reste sur le téléphone après une première ouverture. « Ouvrir dans Avenza » ouvre la carte géolocalisée.',
+    '<b>Journal</b> : les prises des saisons passées se choisissent dans le menu en haut du journal.'
+  ],
   '2.03': [
     '<b>Partager une prise</b> : dans le journal, ouvre une prise et touche « Partager cette prise ». Une page de carnet prête à envoyer par texto.'
   ],
