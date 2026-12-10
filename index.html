@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.25">
+<meta name="currentrun-version" content="2.26">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1151,7 +1151,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.25<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.26<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4742,6 +4742,14 @@ const FOSSES = {
       ['Secteur 1B', 'contingenté · 8 perches/jour', [[11, '', 0], [12, '', 0], [13, '', 0], [14, '', 0], [15, '', 0], [16, '', 0], [17, '', 0], [18, '', 0], [19, '', 0], [20, '', 0], [21, '', 0], [22, '', 0], [23, '', 0]]],
       ['Secteur amont', 'non contingenté', [[24, '', 'b'], [25, '', 'b'], [26, '', 'b'], [27, '', 'b'], [28, '', 'b'], [29, '', 'b'], [30, '', 'b'], [31, '', 'b'], [32, '', 'b'], [33, '', 'b'], [34, '', 0], [35, '', 0], [36, '', 0], [37, '', 0], [38, '', 0], [39, '', 0], [40, '', 0], [41, '', 0], [42, '', 0], [43, '', 0], [44, '', 0], [45, '', 0], [46, '', 0], [47, '', 0], [48, '', 0], [49, '', 0], [50, '', 0], [51, '', 0], [52, '', 0], [53, '', 0], [54, '', 0], [55, '', 0], [56, '', 0], [57, '', 0], [58, '', 0], [59, '', 0], [60, '', 0], [61, '', 0], [62, '', 0], [63, '', 0], [64, '', 0], [65, '', 0], [66, '', 0]]]
     ] },
+  // v2.26 : la carte marque les fosses contingentées d'un carré (1, 2, 19, 24), les autres d'un rond.
+  '060102': { avenza: 'https://link.avenza.com/2CRn', carte: 'cartes/petit-saguenay.jpg', zoom: 3,
+    types: { 0: ['', 'Non contingentée'], c: ['c', 'Contingentée'] },
+    source: 'Carte de la rivière Petit-Saguenay',
+    note: 'Code d’éthique : au plus deux remises à l’eau par jour ; rotation obligatoire dans les fosses.',
+    sect: [
+      ['Toute la rivière', '', [[1, 'Le Fjord', 'c'], [2, 'Estuaire', 'c'], [3, 'Les Brouillards', 0], [4, 'Le Cimetière', 0], [5, 'Le Cran', 0], [6, 'Arthur Côté', 0], [7, 'Long Remous', 0], [8, 'Gillepsie', 0], [9, 'La Cascade', 0], [10, 'Le Barrage', 0], [11, 'Les Quatre-Temps', 0], [12, 'Déluge', 0], [13, 'Caro', 0], [14, 'Cheval Tom (A+B)', 0], [15, 'Les Rochers', 0], [16, 'La Poussière', 0], [17, 'La Tête du Rapide', 0], [18, 'Le Petit-Bras', 0], [19, 'La Chute du Portage', 'c'], [20, 'Le Moulin à Bardeaux', 0], [21, 'L’Escalier', 0], [22, 'L’Inconnu', 0], [23, 'Le Débarcadère', 0], [24, 'Chute St-Antoine', 'c']]]
+    ] },
   'PATAPEDIA': { avenza: 'https://link.avenza.com/skUN', carte: 'cartes/patapedia-2015.jpg', zoom: 6,
     source: 'Carte de la rivière Patapédia, CGRMP (2015)',
     note: null,   // décision de JP : 29 en zone 3 seulement, 40 en zone 1 seulement
@@ -4806,7 +4814,8 @@ function fosOuvrir(id) {
   jrVue = 'fosses'; jrForm = null;
   // v2.12 : la carte est préchargée pour qu'elle soit là plus tard, même sans réseau.
   if (f.carte) { const im = new Image(); im.src = f.carte; }
-  jrMontrer(`Fosses <b>${s.name}</b><span>${fosNb(id)} fosses · ${new Set(f.sect.map(x => x[0].split(' · ')[0])).size} secteurs</span>`, html);
+  const nbSec = new Set(f.sect.map(x => x[0].split(' · ')[0])).size;   // v2.26 : « secteurs » seulement s'il y en a plusieurs
+  jrMontrer(`Fosses <b>${s.name}</b><span>${fosNb(id)} fosses${nbSec > 1 ? ` · ${nbSec} secteurs` : ''}</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
 
