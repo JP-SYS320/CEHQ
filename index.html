@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.30">
+<meta name="currentrun-version" content="2.31">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -224,7 +224,6 @@
   .site-title.brand { flex-shrink: 0; }
 
   .site-title { font-family: Georgia, serif; font-size: 1.15rem; font-style: italic; color: var(--text); letter-spacing: 0.02em; line-height: 1.1; }
-  .site-subtitle { font-size: 0.5rem; color: var(--accent); letter-spacing: 0.18em; text-transform: uppercase; margin-top: 2px; }
 
   /* ─── Branding CurrentRun ─── */
   .brand {
@@ -410,13 +409,6 @@
     opacity: 0.85;
   }
   .prevision-mini svg { width: 100%; height: 28px; display: block; }
-  .prevision-mini-label {
-    font-size: 0.52rem;
-    color: var(--muted);
-    letter-spacing: 0.12em;
-    margin-top: 2px;
-    text-align: center;
-  }
 
   .sparkline-row { margin-top: 4px; height: 36px; position: relative; margin-bottom: 10px; }
   .spark-bars { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 2px; }
@@ -528,7 +520,6 @@
   .d-value-accent { font-size: 1.05rem; font-weight: 700; color: var(--accent); line-height: 1.2; }
   .d-value-rain { font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.2; }
   .d-sublabel { font-size: 0.5rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
-  .d-subbox { background: var(--sub-bg); border-radius: 6px; padding: 7px 9px; }
   .d-divider-v { width: 1px; background: rgba(var(--acc-rgb),0.25); margin: 2px 0; }
   .d-section-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
   .d-row { display: flex; align-items: stretch; text-align: center; }
@@ -548,48 +539,23 @@
   .fo-c-zone img{display:block; width:100%; height:auto}
   .fo-c-zone img.zoom{max-width:none}
   .fo-c-err{padding:24px 16px; font-size:0.7rem; color:var(--muted); text-align:center}
-  /* v2.11 : fosses (repliées par défaut) */
-  .fo-tete{display:flex; align-items:center; gap:6px; width:100%; background:none; border:0; padding:0; color:inherit; font:inherit; text-align:left; cursor:pointer}
-  .fo-titre{font-size:0.8rem; color:var(--accent); letter-spacing:0.04em}
-  .fo-nb{font-size:0.55rem; color:var(--muted); border:1px solid rgba(var(--acc-rgb),0.35); border-radius:10px; padding:1px 7px}
-  .fo-chev{width:16px; height:16px; margin-left:auto; stroke:var(--accent); fill:none; stroke-width:2; transition:transform .2s}
-  .fosses.ouvert .fo-chev{transform:rotate(180deg)}
-  .fo-corps{display:none}
-  .fosses.ouvert .fo-corps{display:block}
-  .fo-leg{display:flex; gap:14px; font-size:0.55rem; color:var(--muted); margin:8px 0 2px}
+  /* Fosses (v2.11 → v2.28). v2.31 (audit) : une seule règle par élément ; retirés les styles
+     des pastilles, du temps de marche, des pictogrammes, des notes et du premier menu replié. */
+  .fo-leg{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:0.55rem; color:var(--muted); margin:8px 0 2px}
   .fo-leg span{display:flex; align-items:center; gap:5px}
   .fo-leg .fo-n{color:transparent}
-  .fo-sec{font-size:0.55rem; color:var(--accent); letter-spacing:0.15em; margin:10px 0 4px; font-weight:700}
-  .fo-sec small{font-weight:400; color:var(--muted); letter-spacing:0.05em; margin-left:6px}
   .fo-grille{display:grid; grid-template-columns:1fr 1fr; gap:6px 8px}
+  .fo-grille.fo-nums{grid-template-columns:repeat(auto-fill, minmax(34px, 1fr))}   /* v2.24 : numéros seuls */
   .fo-q{font-size:inherit; color:var(--muted); letter-spacing:0.05em; margin-left:8px}
-  .fo-l{display:flex; align-items:center; gap:6px; font-size:0.7rem; color:var(--text); min-width:0}
+  .fo-l{display:flex; align-items:center; gap:6px; font-size:0.7rem; color:var(--text); min-width:0; padding-bottom:5px}
   .fo-l span{min-width:0; overflow-wrap:anywhere; line-height:1.2}
-  .fo-n{flex:0 0 auto; width:28px; height:20px; border-radius:10px; border:1.5px solid var(--accent); color:var(--accent);
-        font-size:0.58rem; display:flex; align-items:center; justify-content:center; box-sizing:border-box}
-  .fo-n.x{border-style:dashed; border-color:var(--muted); color:var(--muted)}   /* v2.19 : fosse éliminée par la crue */
-  .fo-n.b{border-radius:2px 2px 11px 11px; border-color:var(--down-texte); color:var(--down-texte)}   /* v2.20 : embarcation requise (coque) */
-  .fo-ic{display:inline-flex; gap:3px; margin-left:5px; vertical-align:-1px}   /* v2.21 : abri, toilettes */
-  .fo-ic svg{width:12px; height:12px; fill:none; stroke:var(--accent); stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
-  .fo-grille.fo-nums{grid-template-columns:repeat(auto-fill, minmax(34px, 1fr))}   /* v2.24 : numéros seuls (rivière à Mars) */
-  /* v2.28 : numéro de fosse en pancarte de bois sur poteau (choix de JP) */
-  .fo-n{width:30px; height:22px; border:0; border-radius:3px; background:#6b4a2f; color:#f5ead0; font-weight:700;
-        box-shadow:inset 0 0 0 2px #6b4a2f, inset 0 0 0 3px #f5ead0; position:relative; overflow:visible}
+  /* v2.28 : numéro en pancarte de bois sur poteau (choix de JP) */
+  .fo-n{flex:0 0 auto; width:30px; height:22px; box-sizing:border-box; display:flex; align-items:center; justify-content:center;
+        position:relative; overflow:visible; border:0; border-radius:3px; background:#6b4a2f; color:#f5ead0;
+        font-size:0.58rem; font-weight:700; box-shadow:inset 0 0 0 2px #6b4a2f, inset 0 0 0 3px #f5ead0}
   .fo-n::after{content:''; position:absolute; left:50%; bottom:-6px; width:3px; height:6px; margin-left:-1.5px; background:#8a6a45; border-radius:0 0 1px 1px}
-  .fo-l{padding-bottom:5px}
   .fo-n.x{background:transparent; color:var(--muted); box-shadow:none; border:1.5px dashed var(--muted)}   /* éliminée par la crue */
   .fo-n.x::after{background:var(--muted); opacity:0.6}
-  .fo-n.c{border-radius:3px; border-color:var(--debit-color); background:rgba(var(--acc-rgb),0); color:var(--debit-color)}
-  .fo-note{font-size:0.6rem; color:var(--down-texte); margin-top:8px}
-  /* v2.14 : types d'accès (Dartmouth) — rond vert, carré bleu, losange blanc */
-  .fo-leg{flex-wrap:wrap; row-gap:6px}
-  .fo-legnote{font-size:0.55rem; color:var(--muted); margin:6px 16px 0}
-  .fo-min{color:var(--muted); font-size:0.6rem; white-space:nowrap}
-  .fo-n.p{border-color:var(--up); color:var(--up)}
-  .fo-n.m{border-radius:3px; border-color:var(--debit-color); color:var(--debit-color)}
-  .fo-n.a{border:0; border-radius:0; background:var(--text); color:var(--bg); font-weight:700;
-    clip-path:polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%)}
-  .fo-src{font-size:0.5rem; color:var(--muted); margin-top:6px; text-align:right}
   .detail-link {
     display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0;
     font-size: 0.68rem; color: var(--accent); text-decoration: none; letter-spacing: 0.02em;
@@ -599,7 +565,6 @@
   .detail-link svg { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .detail-link.off { color: var(--muted); border-color: rgba(var(--muted-rgb),0.25); cursor: default; }
   .detail-link:active { opacity: 0.65; }
-  .detail-nd { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; }
 
   footer { padding: 16px; text-align: center; font-size: 0.52rem; color: var(--muted); letter-spacing: 0.08em; border-top: 1px solid var(--border); margin-top: 8px; }
 
@@ -1158,7 +1123,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.30<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.31<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4792,11 +4757,6 @@ const FOSSES = {
 };
 // v2.17 : une fosse à la limite de deux zones (Patapédia 29 et 40) paraît dans
 // les deux, comme sur la carte, mais ne compte qu'une fois.
-// v2.21 : services près d'une fosse (Matane), comme les pictogrammes de la carte.
-const FO_IC = {
-  a: ['<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5.5 9.5V20h13V9.5"/></svg>', 'Abri'],
-  t: ['<svg viewBox="0 0 24 24"><circle cx="7" cy="4.5" r="2"/><circle cx="17" cy="4.5" r="2"/><path d="M7 8v13M4.5 9h5l.5 7M17 8l-3 9h6l-3-9M15.5 17v4M18.5 17v4"/></svg>', 'Toilettes']
-};
 function fosNb(id) { const f = FOSSES[id]; return f ? new Set(f.sect.flatMap(x => x[2].map(p => p[0] + '|' + p[1]))).size : 0; }
 function fosHtml(id) {
   // v2.11 : un bouton dans la carte dépliée ; la liste s'ouvre en plein écran.
@@ -4827,7 +4787,7 @@ function fosZoom(ev, img) {
 function fosOuvrir(id) {
   const f = FOSSES[id], s = STATION_MAP[id]; if (!f) return;
   const boutons = [f.carte && `<button type="button" class="detail-link" onclick="fosCarte('${id}')">${ICO.carte}<span>Carte</span></button>`,
-    f.avenza && `<a class="detail-link" href="${f.avenza}" target="_blank">${ICO.globe}<span>Ouvrir dans Avenza</span></a>`].filter(Boolean).join('');
+    f.avenza && `<a class="detail-link" href="${f.avenza}" target="_blank" rel="noopener">${ICO.globe}<span>Ouvrir dans Avenza</span></a>`].filter(Boolean).join('');
   // v2.28 : la liste ne montre que le numéro, le nom, le secteur et le nombre de perches
   // (décision de JP). Seule exception : la fosse éliminée par la crue (type x), en pointillé,
   // avec sa légende. Les autres renseignements restent dans FOSSES mais ne sont plus affichés.
@@ -5128,7 +5088,7 @@ function buildCards() {
       const ico = /🎫/.test(l.label) ? ICO.billet : ICO.globe;
       const txt = l.label.replace(/^\s*(🎫|🌐)\s*/, '');
       return l.url
-        ? `<a class="detail-link" href="${l.url}" target="_blank" onclick="event.stopPropagation()">${ico}<span>${txt}</span></a>`
+        ? `<a class="detail-link" href="${l.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${ico}<span>${txt}</span></a>`
         : `<span class="detail-link off">${ico}<span>${txt}</span></span>`;
     };
     const linksHtml = s.links === null
@@ -5139,7 +5099,7 @@ function buildCards() {
     const sansCehq = (s.id === 'MITIS' || s.id === 'PATAPEDIA');
     const nameHtml = sansCehq
       ? s.name
-      : `<a href="${cehqUrl}" target="_blank" onclick="event.stopPropagation()" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--lien)">${s.name}</a>`;
+      : `<a href="${cehqUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--lien)">${s.name}</a>`;
     const sousTitre = s.id === 'PATAPEDIA' ? "HAUTEUR D'EAU — CGRMP"
                     : s.id === 'MITIS'     ? 'AUCUNE STATION CEHQ'
                     :                        `STATION ${s.id}`;
