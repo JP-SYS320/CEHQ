@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.31">
+<meta name="currentrun-version" content="2.32">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -965,10 +965,20 @@ function retirerStockage(key) {
   try { localStorage.removeItem(key); } catch (e) {}
 }
 
-function checkPassword() {
+// v2.32 (audit, point 8) : le mot de passe n'est plus écrit dans le code (dépôt public).
+// On compare l'empreinte SHA-256 de « currentrun: » + le mot tapé. Les amis déjà
+// entrés (auth = 1 sur leur iPhone) ne voient aucune différence.
+const MDP_EMPREINTE = '4dd9dce9ed812238c398ed54c1157f862ffce037f1aaa4596edd0a2a24eacb1e';
+async function mdpEmpreinte(txt) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('currentrun:' + txt));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+async function checkPassword() {
   const input = document.getElementById('pw-input');
   const error = document.getElementById('pw-error');
-  if (input.value === 'Undertaker') {
+  let bon = false;
+  try { bon = (await mdpEmpreinte(input.value)) === MDP_EMPREINTE; } catch (e) {}
+  if (bon) {
     // localStorage = persistant entre les sessions (l'utilisateur ne re-saisit jamais)
     safeSetItem('auth', '1');
     document.getElementById('pw-screen').style.display = 'none';
@@ -1123,7 +1133,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.31<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.32<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
