@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.26">
+<meta name="currentrun-version" content="2.27">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1151,7 +1151,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.26<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.27<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4749,6 +4749,25 @@ const FOSSES = {
     note: 'Code d’éthique : au plus deux remises à l’eau par jour ; rotation obligatoire dans les fosses.',
     sect: [
       ['Toute la rivière', '', [[1, 'Le Fjord', 'c'], [2, 'Estuaire', 'c'], [3, 'Les Brouillards', 0], [4, 'Le Cimetière', 0], [5, 'Le Cran', 0], [6, 'Arthur Côté', 0], [7, 'Long Remous', 0], [8, 'Gillepsie', 0], [9, 'La Cascade', 0], [10, 'Le Barrage', 0], [11, 'Les Quatre-Temps', 0], [12, 'Déluge', 0], [13, 'Caro', 0], [14, 'Cheval Tom (A+B)', 0], [15, 'Les Rochers', 0], [16, 'La Poussière', 0], [17, 'La Tête du Rapide', 0], [18, 'Le Petit-Bras', 0], [19, 'La Chute du Portage', 'c'], [20, 'Le Moulin à Bardeaux', 0], [21, 'L’Escalier', 0], [22, 'L’Inconnu', 0], [23, 'Le Débarcadère', 0], [24, 'Chute St-Antoine', 'c']]]
+    ] },
+  // v2.27 : carte de l'Association de la rivière Sainte-Marguerite (2024) ; rond = à gué
+  // seulement, carré = à gué ou en canot ; zones contingentées selon les poissons de la carte.
+  '062803': { avenza: 'https://link.avenza.com/zmCG', carte: 'cartes/sainte-marguerite-2024.jpg', zoom: 4,
+    types: { 0: ['', 'À gué seulement'], c: ['c', 'À gué ou en canot'] },
+    source: 'Carte de la rivière Sainte-Marguerite, Association de la rivière Sainte-Marguerite et FQSA (2024)',
+    note: 'Zone 7B (baie Sainte-Marguerite) : non contingentée. Zone 8B : 8 autres fosses sans nom ni numéro (voir la carte). Sanctuaires en amont des deux bras : pêche interdite.',
+    sect: [
+      ['Zone 1', 'non contingentée', [[1, '', 'c'], [2, '', 'c'], [3, '', 0], [4, '', 0], [5, '', 'c'], [6, '', 'c'], [7, '', 0], [8, '', 0], ['8A', '', 'c'], [9, '', 'c'], [10, '', 'c'], [11, '', 'c'], [12, '', 'c']]],
+      ['Zone 2', 'contingentée', [[13, '', 'c'], [14, '', 'c'], [15, '', 'c'], [16, '', 'c'], [17, '', 'c'], ['17A', '', 'c'], [18, '', 'c'], [19, '', 'c'], [20, '', 'c'], [21, '', 'c'], [22, '', 0], [23, '', 0], ['23A', '', 'c'], [24, '', 'c'], [25, '', 'c'], [26, '', 'c'], [27, '', 'c'], [28, '', 0]]],
+      ['Zone 3', 'non contingentée', [[29, '', 'c'], ['29A', '', 'c'], [30, '', 'c'], [31, '', 'c'], [32, '', 'c'], [33, '', 'c'], [34, '', 'c'], ['34A', '', 'c'], [35, '', 'c'], ['35A', '', 0], [36, '', 0], [37, '', 0], [38, '', 0], [39, '', 0], [40, '', 0], [41, '', 0], [42, '', 0]]],
+      ['Zone 4', 'contingentée', [['43A', '', 0], [43, '', 0], [44, '', 'c'], [45, '', 'c'], ['45A', '', 0], [46, '', 'c'], [47, '', 0], [48, '', 'c'], [49, '', 'c'], [50, '', 'c'], ['50A', '', 0], [51, '', 0], [52, '', 0], [53, '', 0], ['53A', '', 0], [54, '', 0], [55, '', 0], [56, '', 0], [57, '', 0], [58, '', 0], [59, '', 'c']]],
+      ['Zone Big Pool', 'contingentée', [[60, '', 0], [61, '', 'c'], [62, '', 0], [63, '', 0], [64, '', 0]]],
+      ['Zone Onézime', 'contingentée', [[65, '', 0], [66, '', 0], [67, '', 'c'], [68, '', 0], [69, '', 0]]],
+      ['Zone Saint-Germain', 'contingentée', [[70, '', 0], [71, '', 0], [72, '', 'c'], [73, '', 'c'], [74, '', 0]]],
+      ['Zone Dampool', 'contingentée', [[75, '', 'c'], [76, '', 'c'], [77, '', 'c']]],
+      ['Zone 8A · Nord-Est', '', [[0, 'Pied des Bœufs', 0], [0, 'Tête des Bœufs', 0]]],
+      ['Zone 8C · Nord-Est', '', [[0, 'Ours', 0]]],
+      ['Zone 8B · Nord-Est', '', [[0, 'Orignal', 0], [0, 'West', 0]]]
     ] },
   'PATAPEDIA': { avenza: 'https://link.avenza.com/skUN', carte: 'cartes/patapedia-2015.jpg', zoom: 6,
     source: 'Carte de la rivière Patapédia, CGRMP (2015)',
