@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.35">
+<meta name="currentrun-version" content="2.36">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -739,6 +739,23 @@
   .bl-leg i.m{background:rgba(var(--acc-rgb),0.4)}
   .bl-autres{font-size:0.56rem; color:var(--muted); margin-top:10px; font-style:italic}
   /* ─── Mise à jour et « Quoi de neuf » (v1.92) ─── */
+
+  /* v2.36 : bandeau d'installation (piste 1) et rappel de sauvegarde du journal (piste 2) */
+  #inst-bandeau{position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); z-index:10000;
+                background:var(--surface); border:1px solid var(--accent); border-radius:12px; padding:14px 14px 12px;
+                box-shadow:0 8px 24px rgba(0,0,0,0.45); font-size:0.7rem; color:var(--text); line-height:1.5}
+  #inst-bandeau .t{font-family:'Playfair Display',serif; font-style:italic; font-size:1rem; margin-bottom:6px}
+  #inst-bandeau .t b{color:var(--accent)}
+  #inst-bandeau ol{margin:6px 0 8px 18px; padding:0}
+  #inst-bandeau li{margin:3px 0}
+  #inst-bandeau .ico{display:inline-block; width:14px; height:14px; vertical-align:-2px; stroke:var(--accent); fill:none; stroke-width:2}
+  #inst-bandeau .av{font-size:0.62rem; color:var(--down-texte); margin:4px 0 10px}
+  #inst-bandeau button{width:100%; padding:9px; border-radius:8px; border:1px solid rgba(var(--acc-rgb),0.45);
+                       background:none; color:var(--accent); font:inherit; font-size:0.68rem; letter-spacing:0.04em}
+  .jr-rappel{margin:12px 16px 0; padding:12px 14px; border:1px solid var(--accent); border-radius:10px; background:rgba(var(--acc-rgb),0.08)}
+  .jr-rappel .t{font-size:0.62rem; letter-spacing:0.15em; color:var(--accent); font-weight:700}
+  .jr-rappel p{margin:6px 0 10px; font-size:0.68rem; color:var(--text); line-height:1.5}
+  .jr-rappel div{display:grid; grid-template-columns:1fr 1fr; gap:10px}
   #maj-bandeau{position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); z-index:10001;
                background:var(--surface); border:1px solid var(--accent); border-radius:10px; padding:12px 14px;
                display:flex; align-items:center; gap:10px; box-shadow:0 8px 24px rgba(0,0,0,0.45);
@@ -1134,7 +1151,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.35<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.36<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -6176,6 +6193,24 @@ function jrFiltrer(btn) { jrFiltre = btn.dataset.nom || null; jrOuvrirJournal();
 // v2.10 : décisions de JP : une saison à la fois, choisie dans un menu
 // déroulant (roulette de l'iPhone) ; la plus récente par défaut.
 function jrChoisirSaison(sel) { jrSaison = sel.value; jrOuvrirJournal(); }
+// ─── v2.36 : rappel de sauvegarde du journal (piste 2) ──────────────────────
+// Le journal n'existe que sur ce téléphone. Rappel en haut du journal quand des
+// prises ne sont dans aucun export : 5 ou plus, ou au moins une et pas
+// d'export depuis 30 jours. « Plus tard » : de retour après 3 jours.
+const JR_EXPORT = 'jr_export', JR_RAPPEL = 'jr_rappel_tard';
+function jrNonExportees(tout) {
+  let t = 0; try { t = (JSON.parse(lireStockage(JR_EXPORT) || 'null') || {}).t || 0; } catch (e) {}
+  return { t, n: tout.filter(p => !(p.cree <= t)).length };
+}
+function jrRappelHtml(tout) {
+  const { t, n } = jrNonExportees(tout); if (!n) return '';
+  const tard = +(lireStockage(JR_RAPPEL) || 0); if (tard && Date.now() - tard < 3 * 86400000) return '';   // « Plus tard » : de retour après 3 jours (JP)
+  if (n < 5 && t && Date.now() - t < 30 * 86400000) return '';
+  return `<div class="jr-rappel"><div class="t">SAUVEGARDE</div>
+    <p>${n > 1 ? `${n === tout.length ? 'Tes ' : ''}${n} prises ne sont` : n === tout.length ? 'Ta prise n\'est' : '1 prise n\'est'} que sur ce téléphone. Si l'app est supprimée ou si tu changes de téléphone, ${n > 1 ? 'elles seraient perdues' : 'elle serait perdue'}. « Exporter » en garde une copie dans Fichiers ou iCloud.</p>
+    <div><button type="button" class="jr-btn" onclick="jrExporter()">Exporter</button><button type="button" class="jr-btn" onclick="jrRappelTard()">Plus tard</button></div></div>`;
+}
+function jrRappelTard() { safeSetItem(JR_RAPPEL, String(Date.now())); jrOuvrirJournal(); }
 function jrOuvrirJournal(msg) {
   const tout = jrLire().filter(jrValide).sort(jrTri), noms = jrPecheurs(tout);
   // Filtre : seulement s'il y a au moins deux pêcheurs ; un nom disparu revient à « Tous ».
@@ -6200,6 +6235,7 @@ function jrOuvrirJournal(msg) {
   };
   const tuile = (lab, n) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.4rem">${n}</div></div>`;
   let html = msg ? `<div class="jr-msg">${jrEsc(msg)}</div>` : '';
+  html += jrRappelHtml(tout);   // v2.36
   if (noms.length > 1) html += `<div class="jr-puces jr-filtre"><button type="button" class="${jrFiltre ? '' : 'on'}" onclick="jrFiltrer(this)">Tous</button>`
     + noms.map(n => `<button type="button" class="${jrMemeNom(n, jrFiltre) ? 'on' : ''}" data-nom="${jrEsc(n)}" onclick="jrFiltrer(this)">${jrEsc(n)}</button>`).join('') + '</div>';
   // v2.10 : une seule saison affichée ; menu dès qu'il y en a deux. Une saison
@@ -6366,6 +6402,8 @@ async function jrExporter() {
     const fichier = new File([blob], nom, { type: 'text/csv' });
     if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
       await navigator.share({ files: [fichier], title: nom });
+      safeSetItem(JR_EXPORT, JSON.stringify({ t: Date.now() }));   // v2.36
+      if (document.querySelector('#jr-ecran .jr-rappel')) jrOuvrirJournal();
       return jrMsg(`${liste.length} prise${liste.length > 1 ? 's' : ''} exportée${liste.length > 1 ? 's' : ''}.`);
     }
   } catch (e) {
@@ -6376,6 +6414,8 @@ async function jrExporter() {
   a.href = URL.createObjectURL(blob); a.download = nom;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  safeSetItem(JR_EXPORT, JSON.stringify({ t: Date.now() }));   // v2.36
+  if (document.querySelector('#jr-ecran .jr-rappel')) jrOuvrirJournal();
   jrMsg('Fichier téléchargé.');
 }
 function jrLireCsv(txt) {
@@ -6690,10 +6730,52 @@ function qdnAfficher() {
     <div class="t">Quoi de <b>neuf</b></div><div class="v">CURRENTRUN V${APP_VERSION}</div><ul>${li}</ul>
     <button type="button" onclick="qdnFermer()">OK</button></div></div>`);
 }
+
+// ─── v2.36 : bandeau d'installation (piste 1) ────────────────────────────────
+// Ouverte dans un onglet de navigateur plutôt que par l'icône : on explique
+// comment l'ajouter à l'écran d'accueil, et que le journal ne suit pas.
+// Dans Messenger, Facebook ou Instagram : on ne peut pas l'installer d'ici, on
+// explique comment l'ouvrir dans Safari. « Plus tard » : de retour le lendemain.
+const INST_PLUS_TARD = 'inst_plus_tard';
+function instMode() {
+  if (window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches) return null;
+  const ua = navigator.userAgent || '';
+  if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram/i.test(ua)) return 'appli';
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  return null;   // ordinateur : rien
+}
+function instAfficher() {
+  const mode = instMode(); if (!mode || document.getElementById('inst-bandeau')) return;
+  const pw = document.getElementById('pw-screen'); if (pw && pw.style.display !== 'none') return;
+  if (document.getElementById('qdn-fond')) return;
+  const t = +(lireStockage(INST_PLUS_TARD) || 0); if (t && Date.now() - t < 86400000) return;   // « Plus tard » : de retour le lendemain (JP)
+  const partage = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+  const corps = {
+    ios: `<div class="t">Installe <b>CurrentRun</b></div>
+      <ol><li>Touche ${partage} <b>Partager</b>, en bas de Safari.</li><li>Choisis <b>« Sur l'écran d'accueil »</b>.</li><li>Touche <b>Ajouter</b>, puis ouvre l'app par son icône.</li></ol>
+      <div class="av">Le journal noté ici, dans Safari, ne suit pas dans l'icône.</div>`,
+    android: `<div class="t">Installe <b>CurrentRun</b></div>
+      <ol><li>Touche <b>⋮</b>, en haut de Chrome.</li><li>Choisis <b>« Ajouter à l'écran d'accueil »</b>.</li><li>Ouvre ensuite l'app par son icône.</li></ol>
+      <div class="av">Le journal noté ici, dans Chrome, ne suit pas dans l'icône.</div>`,
+    appli: `<div class="t">Ouvre <b>CurrentRun</b> dans Safari</div>
+      <ol><li>Touche <b>•••</b> ou ${partage}, en haut ou en bas de l'écran.</li><li>Choisis <b>« Ouvrir dans Safari »</b> (ou « Ouvrir dans le navigateur »).</li><li>Dans Safari, ajoute-la à l'écran d'accueil.</li></ol>
+      <div class="av">Ici, dans Messenger, l'app ne peut pas s'installer et le journal ne serait pas gardé.</div>`
+  }[mode];
+  const b = document.createElement('div'); b.id = 'inst-bandeau'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Installer CurrentRun');
+  b.innerHTML = corps + `<button type="button" onclick="instPlusTard()">Plus tard</button>`;
+  document.body.appendChild(b);
+}
+function instPlusTard() {
+  safeSetItem(INST_PLUS_TARD, String(Date.now()));
+  const b = document.getElementById('inst-bandeau'); if (b) b.remove();
+}
 function qdnFermer() {
   safeSetItem(QDN_VUE, APP_VERSION);
   const f = document.getElementById('qdn-fond'); if (f) f.remove();
+  setTimeout(instAfficher, 600);   // v2.36
 }
+setTimeout(instAfficher, 4500);   // v2.36 : après le mot de passe et le « Quoi de neuf »
 setTimeout(verifierVersion, 3000);
 setInterval(() => { if (document.visibilityState === 'visible') verifierVersion(); }, 5 * 60 * 1000);
 window.addEventListener('pageshow', e => { if (e.persisted) verifierVersion(); });
