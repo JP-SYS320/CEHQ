@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.34">
+<meta name="currentrun-version" content="2.35">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -546,6 +546,7 @@
   .fo-leg .fo-n{color:transparent}
   .fo-grille{display:grid; grid-template-columns:1fr 1fr; gap:6px 8px}
   .fo-grille.fo-nums{grid-template-columns:repeat(auto-fill, minmax(34px, 1fr))}   /* v2.24 : numéros seuls */
+  .jr-annee.fo-st{font-size:0.62rem}   /* v2.35 (audit, point 10) : titres de secteur ≈ 10 px au lieu de 9 (fosses seulement) */
   .fo-q{font-size:inherit; color:var(--muted); letter-spacing:0.05em; margin-left:8px}
   .fo-l{display:flex; align-items:center; gap:6px; font-size:0.7rem; color:var(--text); min-width:0; padding-bottom:5px}
   .fo-l span{min-width:0; overflow-wrap:anywhere; line-height:1.2}
@@ -1133,7 +1134,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.34<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.35<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4596,10 +4597,10 @@ const FOSSES = {
       ['Zone A', 'contingenté', [[24, 'Trout Brook', 0], [25, 'Little Curly', 0], [0, 'Skimenac', 0], [26, 'New Derreen', 0], [27, 'Big Jack', 0], [0, 'Mrs. Guest', 0], [28, 'Big Curly', 0], [0, 'Anson', 0], [29, 'Maple', 0], [30, 'Limestone', 0], [0, 'Paul Martin’s Run', 0], [31, 'Lower Jam', 0], [32, 'Upper Jam', 0], [33, 'Dimock', 0]]],
       ['Secteur B', 'contingenté · guides et canot (selon le niveau d’eau)', [[34, 'Douglas', 0], [35, 'Big Pico', 0], [36, 'Little Pico', 0], [37, 'Turner Brook', 0], [0, 'Jeannie Turner Rock', 0], [0, 'Stanley', 0], [38, 'Big Camp', 0], [39, 'Little Camp', 0], [40, 'Boar’s Back Rock', 0], [41, 'Morency Island', 0], [42, 'Van Allen, Captain', 0], [43, 'Lower Joe Martin', 0], [0, 'Upper Joe Martin', 0], [44, 'Patterson’s Ledge', 0], [0, 'Hole in the River', 0], [0, 'Addalins Ledge', 0], [45, 'Little Jonathan', 0], [46, 'Little Jonathan Brook', 0], [0, 'Bird Cage', 0], [47, 'Big Jonathan', 0], [0, 'The Landing', 0]]],
       ['Secteur C', 'contingenté · guides et canot (selon le niveau d’eau)', [[48, 'Jerome Rock', 0], [49, 'Button Rapids', 0], [50, 'Big John', 0], [51, 'Old Tracadie', 0], [52, 'McGregor', 0], [53, 'Cadwalader', 0], [54, 'Lower Lost Channel', 0], [55, 'Upper Lost Channel', 0], [0, 'Josh’s Rapids', 0], [56, 'Lady Florence', 0], [57, 'Charlie Valley Rock', 0], [58, 'Charlie Valley', 0], [60, 'Lower Murdock', 0], [61, 'Upper Murdock', 0], [0, 'Louie', 0], [0, 'Caribou Crossing', 0], [0, 'Scow Channel', 0], [0, 'No Name', 0], [62, 'Little Berry Mountain', 0], [0, 'New Pool', 0], [63, 'Square Forks', 0], [64, 'Porcupine', 0], [65, 'Foot of Falls', 0], [66, 'Head of Falls', 0], [67, 'Tracadie', 0], [68, 'Eagle Rock', 0], [69, 'Three Islands', 0], [70, 'Upper Three Islands', 0], [71, 'Cold Water Brook', 0], [72, 'Bull’s Eye', 0], [73, 'Berry Mountain', 0], [0, 'Louie’s Hole', 0], ['73A', 'Brush Pile', 0], [74, 'Lazy Bogan', 0], [0, 'Frasers', 0], [75, 'Canoe Run', 0], [76, 'Parsons', 0], ['76A', 'Born Again', 0], [77, 'Forks', 0]]],
-      ['Secteur D2', 'Branche du Lac · à gué · 2 pêcheurs par fosse', [[78, '', 0], [79, '', 0], [80, 'Montgomery', 0], [81, 'Gerry\'s Rock', 0], ['81a', '', 0], [82, '', 0], [87, 'Stairs', 0], [88, '', 0], [89, '', 0], ['89a', '', 0], ['89b', '', 0]]],
-      ['Secteur D1', 'Branche du Lac · guides et canot (selon le niveau d’eau) · 4 pêcheurs', [[90, 'Scow Bogan', 0], [91, 'Lynn\'s Brook', 0], [94, 'Alder Island', 0], [96, 'Hunter\'s Point', 0], [97, 'Miner', 0]]],
-      ['Secteur E2', 'Branche aux Saumons · à gué · 4 pêcheurs', [[100, 'Gordon', 0], [101, 'Ludger 2 (Dump)', 0], [102, 'Ludger 1', 0], [103, 'Indian Brook (Meg\'s)', 0], [104, '', 0], [105, 'Slide', 0]]],
-      ['Secteur E1', 'Branche aux Saumons · pêche guidée · 2 pêcheurs', [[106, 'Back-up', 0], [107, 'Home Pool', 0]]]
+      ['Secteur D2', 'Lake Branch · à gué · 2 pêcheurs par fosse', [[78, '', 0], [79, '', 0], [80, 'Montgomery', 0], [81, 'Gerry\'s Rock', 0], ['81a', '', 0], [82, '', 0], [87, 'Stairs', 0], [88, '', 0], [89, '', 0], ['89a', '', 0], ['89b', '', 0]]],
+      ['Secteur D1', 'Lake Branch · guides et canot (selon le niveau d’eau) · 4 pêcheurs', [[90, 'Scow Bogan', 0], [91, 'Lynn\'s Brook', 0], [94, 'Alder Island', 0], [96, 'Hunter\'s Point', 0], [97, 'Miner', 0]]],
+      ['Secteur E2', 'Salmon Branch · à gué · 4 pêcheurs', [[100, 'Gordon', 0], [101, 'Ludger 2 (Dump)', 0], [102, 'Ludger 1', 0], [103, 'Indian Brook (Meg\'s)', 0], [104, '', 0], [105, 'Slide', 0]]],
+      ['Secteur E1', 'Salmon Branch · pêche guidée · 2 pêcheurs', [[106, 'Back-up', 0], [107, 'Home Pool', 0]]]
     ] },
   '020602': { avenza: 'https://link.avenza.com/TeG2', carte: 'cartes/dartmouth-2025.jpg', zoom: 4,
     types: { p: ['p', 'Terrain plat'], m: ['m', 'Pentes douces à moyennes'], a: ['a', 'Pentes abruptes et escaliers'] },
@@ -4799,18 +4800,18 @@ function fosOuvrir(id) {
   // v2.28 : la liste ne montre que le numéro, le nom, le secteur et le nombre de perches
   // (décision de JP). Seule exception : la fosse éliminée par la crue (type x), en pointillé,
   // avec sa légende. Les autres renseignements restent dans FOSSES mais ne sont plus affichés.
-  const perches = q => { const m = /(\d+)\s*(?:perches|pêcheurs)(?:\/jour| max)?( par fosse)?/.exec(q || ''); return m ? `contingenté · ${m[1]} perches${/tout le secteur/.test(q) ? ' (tout le secteur)' : ''}` : ''; };   // v2.34 : Patapédia, secteur 2 en trois zones   // v2.29 : « contingenté » devant le nombre, sans « par fosse » (JP)
+  const perches = q => { const m = /(\d+)\s*(?:perches|pêcheurs)(?:\/jour| max)?( par fosse)?/.exec(q || ''); return m ? `contingenté · ${m[1]} perches` : ''; };   // v2.35 : plus de « (tout le secteur) » (JP)   // v2.29 : « contingenté » devant le nombre, sans « par fosse » (JP)
   // v2.29 : « non contingenté(e) » pour les secteurs sans perches qui le sont (demande de JP).
   // v2.33 : « contingenté(e) » seul quand le nombre de perches n'est pas connu (demande de JP).
   const etiq = q => perches(q) || ((/(?:non )?contingentée?/.exec(q || '') || [''])[0]);
-  const branche = q => { const m = /Branche [^·]+/.exec(q || ''); return m ? ' · ' + m[0].trim() : ''; };
+  const branche = q => { const m = /Branche [^·]+|\b\w+ Branch\b/.exec(q || ''); return m ? ' · ' + m[0].trim() : ''; };   // v2.35 : Lake Branch, Salmon Branch (JP)
   const T = f.types || {};
   const elim = t => T[t] && T[t][0] === 'x';
   const ligne = ([n, nom, t]) => `<div class="fo-l"><b class="fo-n${elim(t) ? ' x' : ''}">${n ? String(n).padStart(2, '0') : '–'}</b><span>${nom || ''}</span></div>`;
   const aElim = f.sect.some(x => x[2].some(p => elim(p[2])));
   const html = (boutons ? `<div class="detail-links" style="margin:12px 16px 0">${boutons}</div>` : '')
     + (aElim ? `<div class="fo-leg" style="margin:12px 16px 0"><span><b class="fo-n x">00</b>Éliminée par la crue</span></div>` : '')
-    + f.sect.map(([sec, q, L]) => `<div class="jr-annee">${(sec + branche(q)).toUpperCase()}${etiq(q) ? `<small class="fo-q">${etiq(q)}</small>` : ''}</div><div class="mont-bloc fo-grille${L.every(p => !p[1]) ? ' fo-nums' : ''}" style="margin-top:6px">${L.map(ligne).join('')}</div>`).join('')
+    + f.sect.map(([sec, q, L]) => `<div class="jr-annee fo-st">${(sec + branche(q)).toUpperCase()}${etiq(q) ? `<small class="fo-q">${etiq(q)}</small>` : ''}</div><div class="mont-bloc fo-grille${L.every(p => !p[1]) ? ' fo-nums' : ''}" style="margin-top:6px">${L.map(ligne).join('')}</div>`).join('')
     + '<div style="height:16px"></div>';
   jrVue = 'fosses'; jrForm = null;
   // v2.12 : la carte est préchargée pour qu'elle soit là plus tard, même sans réseau.
