@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.33">
+<meta name="currentrun-version" content="2.34">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1133,7 +1133,7 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.33<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.34<span id="stockageEtat"></span></div>
 </footer>
 
 <script>
@@ -4593,9 +4593,9 @@ const FOSSES = {
     source: 'Carte de la rivière Cascapédia, Société Cascapédia (2015, révisée 2016)',
     note: null,
     sect: [
-      ['Zone A', '', [[24, 'Trout Brook', 0], [25, 'Little Curly', 0], [0, 'Skimenac', 0], [26, 'New Derreen', 0], [27, 'Big Jack', 0], [0, 'Mrs. Guest', 0], [28, 'Big Curly', 0], [0, 'Anson', 0], [29, 'Maple', 0], [30, 'Limestone', 0], [0, 'Paul Martin’s Run', 0], [31, 'Lower Jam', 0], [32, 'Upper Jam', 0], [33, 'Dimock', 0]]],
-      ['Secteur B', 'guides et canot (selon le niveau d’eau)', [[34, 'Douglas', 0], [35, 'Big Pico', 0], [36, 'Little Pico', 0], [37, 'Turner Brook', 0], [0, 'Jeannie Turner Rock', 0], [0, 'Stanley', 0], [38, 'Big Camp', 0], [39, 'Little Camp', 0], [40, 'Boar’s Back Rock', 0], [41, 'Morency Island', 0], [42, 'Van Allen, Captain', 0], [43, 'Lower Joe Martin', 0], [0, 'Upper Joe Martin', 0], [44, 'Patterson’s Ledge', 0], [0, 'Hole in the River', 0], [0, 'Addalins Ledge', 0], [45, 'Little Jonathan', 0], [46, 'Little Jonathan Brook', 0], [0, 'Bird Cage', 0], [47, 'Big Jonathan', 0], [0, 'The Landing', 0]]],
-      ['Secteur C', 'guides et canot (selon le niveau d’eau)', [[48, 'Jerome Rock', 0], [49, 'Button Rapids', 0], [50, 'Big John', 0], [51, 'Old Tracadie', 0], [52, 'McGregor', 0], [53, 'Cadwalader', 0], [54, 'Lower Lost Channel', 0], [55, 'Upper Lost Channel', 0], [0, 'Josh’s Rapids', 0], [56, 'Lady Florence', 0], [57, 'Charlie Valley Rock', 0], [58, 'Charlie Valley', 0], [60, 'Lower Murdock', 0], [61, 'Upper Murdock', 0], [0, 'Louie', 0], [0, 'Caribou Crossing', 0], [0, 'Scow Channel', 0], [0, 'No Name', 0], [62, 'Little Berry Mountain', 0], [0, 'New Pool', 0], [63, 'Square Forks', 0], [64, 'Porcupine', 0], [65, 'Foot of Falls', 0], [66, 'Head of Falls', 0], [67, 'Tracadie', 0], [68, 'Eagle Rock', 0], [69, 'Three Islands', 0], [70, 'Upper Three Islands', 0], [71, 'Cold Water Brook', 0], [72, 'Bull’s Eye', 0], [73, 'Berry Mountain', 0], [0, 'Louie’s Hole', 0], ['73A', 'Brush Pile', 0], [74, 'Lazy Bogan', 0], [0, 'Frasers', 0], [75, 'Canoe Run', 0], [76, 'Parsons', 0], ['76A', 'Born Again', 0], [77, 'Forks', 0]]],
+      ['Zone A', 'contingenté', [[24, 'Trout Brook', 0], [25, 'Little Curly', 0], [0, 'Skimenac', 0], [26, 'New Derreen', 0], [27, 'Big Jack', 0], [0, 'Mrs. Guest', 0], [28, 'Big Curly', 0], [0, 'Anson', 0], [29, 'Maple', 0], [30, 'Limestone', 0], [0, 'Paul Martin’s Run', 0], [31, 'Lower Jam', 0], [32, 'Upper Jam', 0], [33, 'Dimock', 0]]],
+      ['Secteur B', 'contingenté · guides et canot (selon le niveau d’eau)', [[34, 'Douglas', 0], [35, 'Big Pico', 0], [36, 'Little Pico', 0], [37, 'Turner Brook', 0], [0, 'Jeannie Turner Rock', 0], [0, 'Stanley', 0], [38, 'Big Camp', 0], [39, 'Little Camp', 0], [40, 'Boar’s Back Rock', 0], [41, 'Morency Island', 0], [42, 'Van Allen, Captain', 0], [43, 'Lower Joe Martin', 0], [0, 'Upper Joe Martin', 0], [44, 'Patterson’s Ledge', 0], [0, 'Hole in the River', 0], [0, 'Addalins Ledge', 0], [45, 'Little Jonathan', 0], [46, 'Little Jonathan Brook', 0], [0, 'Bird Cage', 0], [47, 'Big Jonathan', 0], [0, 'The Landing', 0]]],
+      ['Secteur C', 'contingenté · guides et canot (selon le niveau d’eau)', [[48, 'Jerome Rock', 0], [49, 'Button Rapids', 0], [50, 'Big John', 0], [51, 'Old Tracadie', 0], [52, 'McGregor', 0], [53, 'Cadwalader', 0], [54, 'Lower Lost Channel', 0], [55, 'Upper Lost Channel', 0], [0, 'Josh’s Rapids', 0], [56, 'Lady Florence', 0], [57, 'Charlie Valley Rock', 0], [58, 'Charlie Valley', 0], [60, 'Lower Murdock', 0], [61, 'Upper Murdock', 0], [0, 'Louie', 0], [0, 'Caribou Crossing', 0], [0, 'Scow Channel', 0], [0, 'No Name', 0], [62, 'Little Berry Mountain', 0], [0, 'New Pool', 0], [63, 'Square Forks', 0], [64, 'Porcupine', 0], [65, 'Foot of Falls', 0], [66, 'Head of Falls', 0], [67, 'Tracadie', 0], [68, 'Eagle Rock', 0], [69, 'Three Islands', 0], [70, 'Upper Three Islands', 0], [71, 'Cold Water Brook', 0], [72, 'Bull’s Eye', 0], [73, 'Berry Mountain', 0], [0, 'Louie’s Hole', 0], ['73A', 'Brush Pile', 0], [74, 'Lazy Bogan', 0], [0, 'Frasers', 0], [75, 'Canoe Run', 0], [76, 'Parsons', 0], ['76A', 'Born Again', 0], [77, 'Forks', 0]]],
       ['Secteur D2', 'Branche du Lac · à gué · 2 pêcheurs par fosse', [[78, '', 0], [79, '', 0], [80, 'Montgomery', 0], [81, 'Gerry\'s Rock', 0], ['81a', '', 0], [82, '', 0], [87, 'Stairs', 0], [88, '', 0], [89, '', 0], ['89a', '', 0], ['89b', '', 0]]],
       ['Secteur D1', 'Branche du Lac · guides et canot (selon le niveau d’eau) · 4 pêcheurs', [[90, 'Scow Bogan', 0], [91, 'Lynn\'s Brook', 0], [94, 'Alder Island', 0], [96, 'Hunter\'s Point', 0], [97, 'Miner', 0]]],
       ['Secteur E2', 'Branche aux Saumons · à gué · 4 pêcheurs', [[100, 'Gordon', 0], [101, 'Ludger 2 (Dump)', 0], [102, 'Ludger 1', 0], [103, 'Indian Brook (Meg\'s)', 0], [104, '', 0], [105, 'Slide', 0]]],
@@ -4619,10 +4619,10 @@ const FOSSES = {
     source: 'Carte de la rivière Matapédia, CGRMP (2018)',
     note: null,
     sect: [
-      ['Secteur 1', '', [[1, 'Lawlor', 0], [2, 'Pont Mercier', 0], [3, 'Delaney', 0], [4, 'Îles', 0], [5, 'Duncan Hole', 0], ['6A', 'Haley', 0], ['6B', 'Haley', 0], [7, 'Lawlor’s Rock', 0], [8, 'Cheator', 0], [9, 'Pot Hole', 0], [10, 'Ryan', 0], [11, 'Tobique Home', 0], [12, 'Railroad d’en Bas', 0], [13, 'Alexander', 0], [14, 'Ruisseau de l’Indien', 0], [15, 'Ruisseau Gilmour', 0], [16, 'Ted’s Rock', 0], [17, 'Prentiss', 0], [18, 'Lyons', 0], [19, 'Mann', 0], [20, 'Gulch', 0], [21, 'Habersham', 0], [22, 'McKiel', 0], [23, 'Ruisseau Clark', 0], [24, 'Cold Spring Home', 0], [25, 'Bowl', 0], [26, 'Three Islands', 0], [27, 'Jim’s Rock', 0], [28, 'Millstream', 0], [29, 'Station d’en Bas', 0], [30, 'Foot of Island', 0], [31, 'Fraser d’en Bas', 0], [32, 'Fraser Home', 0], [33, 'Fraser d’en Haut', 0], [34, 'Mirror', 0], [35, 'Glover’s Rock', 0], [36, 'Porte de l’Enfer', 0], [37, 'Rocher Angus', 0], [38, 'Assemetquagan', 0], [39, 'Railroad', 0]]],
-      ['Secteur 2', '', [[40, 'Falls', 0], [41, 'Richard', 0], [42, 'Rocheuse', 0], [43, 'Murdock d’en Bas', 0], [44, 'Murdock', 0], [45, 'Wheelock', 0], [46, 'Johnson', 0], [47, 'Stephenson', 0], [48, 'Glen Emma', 0], [49, 'Gerrer Home', 0], [50, 'Kennedy', 0], [51, 'Passe de l’Île', 0], [52, 'Milnikek', 0], [53, 'Orme', 0], [54, 'Source', 0], [55, 'Shed d’en Bas', 0], [56, 'Bogan', 0], [57, 'Shed', 0], [58, 'Hughie', 0], [59, 'McNeil d’en Bas', 0], [60, 'McNeil', 0], [61, 'Edgar', 0]]],
-      ['Secteur 3', '', [[62, 'Brown', 0], [63, 'Île du Chien', 0], [64, 'Pont Couvert', 0], [65, 'Omer', 0], [66, 'Alice d’en Bas', 0], [67, 'Fraser', 0], [68, 'Caswell', 0], [69, 'Rocher French', 0], [70, 'Cullen', 0], [71, 'Rocher Lepage', 0], [72, 'Sans Nom', 0], [73, 'Low Water', 0], [74, 'Salmon Hole', 0], [75, 'Monnick', 0], [76, 'Beaurivage', 0], [77, 'Pont Beaurivage', 0], [78, 'Florence', 0], [79, 'Adams d’en Bas', 0], [80, 'Adams d’en Haut', 0], [81, 'Lepage', 0], [82, 'Pont du Chemin de Fer', 0], [83, 'Ruisseau Fortin', 0], [84, 'Grosse Roche', 0], [85, 'Matalik d’en Bas', 0], [86, 'Matalik', 0], [87, 'Heppell', 0], [88, 'Wyer', 0], [89, 'Blais', 0], [90, 'Pont Plante', 0], [91, 'Douglas', 0], [92, 'Coude du Diable', 0], [93, 'Wainwright', 0], [94, 'Peter', 0], ['94A', 'Pierre à Luc', 0], [95, 'Coude d’Alec', 0], [96, 'Station', 0], [97, 'Matamajaw Home', 0], [98, 'Fourches', 0]]],
-      ['Secteur 4', '', [[99, 'Princesse-Louise', 0], [100, 'Sir-Allan', 0], [101, 'Alice', 0], [102, 'Singerly', 0], [103, 'Trois Îles', 0], [104, 'Barrage', 0]]]
+      ['Secteur 1', 'non contingenté', [[1, 'Lawlor', 0], [2, 'Pont Mercier', 0], [3, 'Delaney', 0], [4, 'Îles', 0], [5, 'Duncan Hole', 0], ['6A', 'Haley', 0], ['6B', 'Haley', 0], [7, 'Lawlor’s Rock', 0], [8, 'Cheator', 0], [9, 'Pot Hole', 0], [10, 'Ryan', 0], [11, 'Tobique Home', 0], [12, 'Railroad d’en Bas', 0], [13, 'Alexander', 0], [14, 'Ruisseau de l’Indien', 0], [15, 'Ruisseau Gilmour', 0], [16, 'Ted’s Rock', 0], [17, 'Prentiss', 0], [18, 'Lyons', 0], [19, 'Mann', 0], [20, 'Gulch', 0], [21, 'Habersham', 0], [22, 'McKiel', 0], [23, 'Ruisseau Clark', 0], [24, 'Cold Spring Home', 0], [25, 'Bowl', 0], [26, 'Three Islands', 0], [27, 'Jim’s Rock', 0], [28, 'Millstream', 0], [29, 'Station d’en Bas', 0], [30, 'Foot of Island', 0], [31, 'Fraser d’en Bas', 0], [32, 'Fraser Home', 0], [33, 'Fraser d’en Haut', 0], [34, 'Mirror', 0], [35, 'Glover’s Rock', 0], [36, 'Porte de l’Enfer', 0], [37, 'Rocher Angus', 0], [38, 'Assemetquagan', 0], [39, 'Railroad', 0]]],
+      ['Secteur 2', '8 perches', [[40, 'Falls', 0], [41, 'Richard', 0], [42, 'Rocheuse', 0], [43, 'Murdock d’en Bas', 0], [44, 'Murdock', 0], [45, 'Wheelock', 0], [46, 'Johnson', 0], [47, 'Stephenson', 0], [48, 'Glen Emma', 0], [49, 'Gerrer Home', 0], [50, 'Kennedy', 0], [51, 'Passe de l’Île', 0], [52, 'Milnikek', 0], [53, 'Orme', 0], [54, 'Source', 0], [55, 'Shed d’en Bas', 0], [56, 'Bogan', 0], [57, 'Shed', 0], [58, 'Hughie', 0], [59, 'McNeil d’en Bas', 0], [60, 'McNeil', 0], [61, 'Edgar', 0]]],
+      ['Secteur 3', 'non contingenté', [[62, 'Brown', 0], [63, 'Île du Chien', 0], [64, 'Pont Couvert', 0], [65, 'Omer', 0], [66, 'Alice d’en Bas', 0], [67, 'Fraser', 0], [68, 'Caswell', 0], [69, 'Rocher French', 0], [70, 'Cullen', 0], [71, 'Rocher Lepage', 0], [72, 'Sans Nom', 0], [73, 'Low Water', 0], [74, 'Salmon Hole', 0], [75, 'Monnick', 0], [76, 'Beaurivage', 0], [77, 'Pont Beaurivage', 0], [78, 'Florence', 0], [79, 'Adams d’en Bas', 0], [80, 'Adams d’en Haut', 0], [81, 'Lepage', 0], [82, 'Pont du Chemin de Fer', 0], [83, 'Ruisseau Fortin', 0], [84, 'Grosse Roche', 0], [85, 'Matalik d’en Bas', 0], [86, 'Matalik', 0], [87, 'Heppell', 0], [88, 'Wyer', 0], [89, 'Blais', 0], [90, 'Pont Plante', 0], [91, 'Douglas', 0], [92, 'Coude du Diable', 0], [93, 'Wainwright', 0], [94, 'Peter', 0], ['94A', 'Pierre à Luc', 0], [95, 'Coude d’Alec', 0], [96, 'Station', 0], [97, 'Matamajaw Home', 0], [98, 'Fourches', 0]]],
+      ['Secteur 4', 'non contingenté', [[99, 'Princesse-Louise', 0], [100, 'Sir-Allan', 0], [101, 'Alice', 0], [102, 'Singerly', 0], [103, 'Trois Îles', 0], [104, 'Barrage', 0]]]
     ] },
   '011204': { avenza: 'https://link.avenza.com/8PLN', carte: 'cartes/nouvelle-2017.jpg', zoom: 3,
     source: 'Carte de la rivière, ZEC de la rivière Nouvelle (2017)',
@@ -4737,6 +4737,7 @@ const FOSSES = {
     ] },
   // v2.27 : carte de l'Association de la rivière Sainte-Marguerite (2024) ; rond = à gué
   // seulement, carré = à gué ou en canot ; zones contingentées selon les poissons de la carte.
+  // v2.34 : bras Nord-Est (zones 8A, 8B, 8C) retiré : c'est une branche, décision de JP.
   '062803': { avenza: 'https://link.avenza.com/zmCG', carte: 'cartes/sainte-marguerite-2024.jpg', zoom: 4,
     types: { 0: ['', 'À gué seulement'], c: ['c', 'À gué ou en canot'] },
     source: 'Carte de la rivière Sainte-Marguerite, Association de la rivière Sainte-Marguerite et FQSA (2024)',
@@ -4749,20 +4750,17 @@ const FOSSES = {
       ['Zone Big Pool', 'contingentée', [[60, '', 0], [61, '', 'c'], [62, '', 0], [63, '', 0], [64, '', 0]]],
       ['Zone Onézime', 'contingentée', [[65, '', 0], [66, '', 0], [67, '', 'c'], [68, '', 0], [69, '', 0]]],
       ['Zone Saint-Germain', 'contingentée', [[70, '', 0], [71, '', 0], [72, '', 'c'], [73, '', 'c'], [74, '', 0]]],
-      ['Zone Dampool', 'contingentée', [[75, '', 'c'], [76, '', 'c'], [77, '', 'c']]],
-      ['Zone 8A · Nord-Est', '', [[0, 'Pied des Bœufs', 0], [0, 'Tête des Bœufs', 0]]],
-      ['Zone 8C · Nord-Est', '', [[0, 'Ours', 0]]],
-      ['Zone 8B · Nord-Est', '', [[0, 'Orignal', 0], [0, 'West', 0]]]
+      ['Zone Dampool', 'contingentée', [[75, '', 'c'], [76, '', 'c'], [77, '', 'c']]]
     ] },
   'PATAPEDIA': { avenza: 'https://link.avenza.com/skUN', carte: 'cartes/patapedia-2015.jpg', zoom: 6,
     source: 'Carte de la rivière Patapédia, CGRMP (2015)',
     note: null,   // décision de JP : 29 en zone 3 seulement, 40 en zone 1 seulement
     sect: [
-      ['Secteur 1', '', [[1, '2 Mille', 0], [2, 'Rapide McNight', 0], [3, 'Jumeau du Bas', 0], [4, 'Jumeau', 0], [5, 'Trois Iles', 0], [6, '4 Mille', 0], [7, 'Rapide de l’Ile', 0], [8, 'Price', 0], [9, 'Ravin Brûlé', 0], [10, '5 Mille', 0], [11, 'Salière de Chevreuil', 0], [12, 'Bassins', 0], [13, 'Gooderich', 0], [14, 'Cabane de Wyer', 0], [15, 'Grand Indien', 0]]],
-      ['Secteur 2 · zone 3', '', [[16, 'Dernière Chance', 0], [17, 'Sentier', 0], [18, 'Cèdre', 0], [19, 'Bouleau', 0], [20, 'Volet', 0], [21, 'Coude du Diable', 0], [22, '10 Mille', 0], [23, 'Bas 11 Mille', 0], [24, '11 Mille', 0], [25, '11 Mille en Haut', 0], [26, '12 Mille', 0], [27, 'Ile du 12 Mille', 0], [28, '13 ½ Mille', 0], [29, 'Embâcle du 14 Mille', 0]]],
-      ['Secteur 2 · zone 2', '', [[30, '15 ½ Mille', 0], [31, 'Portes de l’Enfer', 0], [32, 'Hewitt', 0], [33, 'Ruisseau Pollard', 0], [34, 'Le Pont 17 Mille', 0], [35, 'Miroir', 0], [36, 'Roche Bleue', 0], [37, 'Fosse à Baignade', 0], [38, 'Débarcadère de Pratt', 0], [39, '19 Mille', 0]]],
-      ['Secteur 2 · zone 1', '', [[40, 'Bas Glover', 0], [41, 'Glover', 0], [42, 'Dos de Baleine', 0], [43, 'Home', 0], [44, 'Berge Rouge', 0], [45, 'Fosse des Aulnes', 0], [46, 'Saillie', 0], [47, 'Ancre', 0], [48, 'Petit Indien', 0], [49, 'Cabine', 0], [50, 'Frontière', 0]]],
-      ['Secteur 3', '', [[51, 'Ravin de Sillars', 0], [52, 'Fosse Jolie', 0], [53, 'Commodore', 0], [54, 'Fosse du chevreuil', 0], [55, '23 Mille', 0], [56, 'Vanderbilt', 0], [57, '24 Mille', 0], [58, 'Fosse de la Coulée', 0], [59, 'Fosse de L’Ours', 0], [60, 'Englehart', 0], [61, 'Roche Blanche', 0], [62, 'Salmon Hole', 0], [63, '25 Mille', 0], [64, 'Ruisseau de la Prairie', 0], [65, 'Champ de Bleuets', 0], [66, 'Fosse Albini', 0], [67, 'Sans Nom', 0], [68, 'Loutre', 0], [69, 'Du Rocher', 0], [70, 'Fourche', 0]]]
+      ['Secteur 1', 'contingenté', [[1, '2 Mille', 0], [2, 'Rapide McNight', 0], [3, 'Jumeau du Bas', 0], [4, 'Jumeau', 0], [5, 'Trois Iles', 0], [6, '4 Mille', 0], [7, 'Rapide de l’Ile', 0], [8, 'Price', 0], [9, 'Ravin Brûlé', 0], [10, '5 Mille', 0], [11, 'Salière de Chevreuil', 0], [12, 'Bassins', 0], [13, 'Gooderich', 0], [14, 'Cabane de Wyer', 0], [15, 'Grand Indien', 0]]],
+      ['Secteur 2 · zone 3', '2 perches, tout le secteur', [[16, 'Dernière Chance', 0], [17, 'Sentier', 0], [18, 'Cèdre', 0], [19, 'Bouleau', 0], [20, 'Volet', 0], [21, 'Coude du Diable', 0], [22, '10 Mille', 0], [23, 'Bas 11 Mille', 0], [24, '11 Mille', 0], [25, '11 Mille en Haut', 0], [26, '12 Mille', 0], [27, 'Ile du 12 Mille', 0], [28, '13 ½ Mille', 0], [29, 'Embâcle du 14 Mille', 0]]],
+      ['Secteur 2 · zone 2', '2 perches, tout le secteur', [[30, '15 ½ Mille', 0], [31, 'Portes de l’Enfer', 0], [32, 'Hewitt', 0], [33, 'Ruisseau Pollard', 0], [34, 'Le Pont 17 Mille', 0], [35, 'Miroir', 0], [36, 'Roche Bleue', 0], [37, 'Fosse à Baignade', 0], [38, 'Débarcadère de Pratt', 0], [39, '19 Mille', 0]]],
+      ['Secteur 2 · zone 1', '2 perches, tout le secteur', [[40, 'Bas Glover', 0], [41, 'Glover', 0], [42, 'Dos de Baleine', 0], [43, 'Home', 0], [44, 'Berge Rouge', 0], [45, 'Fosse des Aulnes', 0], [46, 'Saillie', 0], [47, 'Ancre', 0], [48, 'Petit Indien', 0], [49, 'Cabine', 0], [50, 'Frontière', 0]]],
+      ['Secteur 3', '6 perches', [[51, 'Ravin de Sillars', 0], [52, 'Fosse Jolie', 0], [53, 'Commodore', 0], [54, 'Fosse du chevreuil', 0], [55, '23 Mille', 0], [56, 'Vanderbilt', 0], [57, '24 Mille', 0], [58, 'Fosse de la Coulée', 0], [59, 'Fosse de L’Ours', 0], [60, 'Englehart', 0], [61, 'Roche Blanche', 0], [62, 'Salmon Hole', 0], [63, '25 Mille', 0], [64, 'Ruisseau de la Prairie', 0], [65, 'Champ de Bleuets', 0], [66, 'Fosse Albini', 0], [67, 'Sans Nom', 0], [68, 'Loutre', 0], [69, 'Du Rocher', 0], [70, 'Fourche', 0]]]
     ] }
 };
 // v2.17 : une fosse à la limite de deux zones (Patapédia 29 et 40) paraît dans
@@ -4801,7 +4799,7 @@ function fosOuvrir(id) {
   // v2.28 : la liste ne montre que le numéro, le nom, le secteur et le nombre de perches
   // (décision de JP). Seule exception : la fosse éliminée par la crue (type x), en pointillé,
   // avec sa légende. Les autres renseignements restent dans FOSSES mais ne sont plus affichés.
-  const perches = q => { const m = /(\d+)\s*(?:perches|pêcheurs)(?:\/jour| max)?( par fosse)?/.exec(q || ''); return m ? `contingenté · ${m[1]} perches` : ''; };   // v2.29 : « contingenté » devant le nombre, sans « par fosse » (JP)
+  const perches = q => { const m = /(\d+)\s*(?:perches|pêcheurs)(?:\/jour| max)?( par fosse)?/.exec(q || ''); return m ? `contingenté · ${m[1]} perches${/tout le secteur/.test(q) ? ' (tout le secteur)' : ''}` : ''; };   // v2.34 : Patapédia, secteur 2 en trois zones   // v2.29 : « contingenté » devant le nombre, sans « par fosse » (JP)
   // v2.29 : « non contingenté(e) » pour les secteurs sans perches qui le sont (demande de JP).
   // v2.33 : « contingenté(e) » seul quand le nombre de perches n'est pas connu (demande de JP).
   const etiq = q => perches(q) || ((/(?:non )?contingentée?/.exec(q || '') || [''])[0]);
