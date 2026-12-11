@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.39">
+<meta name="currentrun-version" content="2.40">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -995,7 +995,9 @@ const CR_CLE_K = 'cr_cle', CR_APP_K = 'cr_appareil';
 let CR_CLE = '';
 try { CR_CLE = localStorage.getItem(CR_CLE_K) || sessionStorage.getItem(CR_CLE_K) || ''; } catch (e) {}
 // k=- : version récente pas encore connectée (refusée tout de suite, sans période de grâce).
-function viaProxy(u) { return CR_WORKER + '/?url=' + encodeURIComponent(u) + '&k=' + encodeURIComponent(CR_CLE || '-'); }
+// v2.40 : CLÉ PAR APPAREIL. Le numéro d'appareil accompagne la clé : le worker
+// vérifie que la clé est bien celle de CE téléphone, et qu'il n'a pas été retiré.
+function viaProxy(u) { return CR_WORKER + '/?url=' + encodeURIComponent(u) + '&a=' + crAppareil() + '&k=' + encodeURIComponent(CR_CLE || '-'); }
 // Numéro d'appareil tiré au hasard à la première ouverture (anonyme : il ne dit
 // rien de la personne). Sert au compte des appareils (crVu, plus bas).
 let crAppMemo = '';
@@ -1030,8 +1032,8 @@ async function checkPassword() {
   let r = null;
   try { r = await crPoster('/auth', { mot: input.value, a: crAppareil() }); } catch (e) {}
   pwEnCours = false;
-  if (r && r.status === 200 && r.j && r.j.cle) {
-    crGarderCle(r.j.cle);
+  if (r && r.status === 200 && r.j && (r.j.cleA || r.j.cle)) {
+    crGarderCle(r.j.cleA || r.j.cle);   // v2.40 : cleA = clé de cet appareil
     retirerStockage('auth'); try { sessionStorage.removeItem('auth'); } catch (e) {}
     error.textContent = ''; input.value = '';
     document.getElementById('pw-screen').style.display = 'none';
@@ -1050,6 +1052,7 @@ async function checkPassword() {
   } else {
     error.textContent = !r ? 'Pas de réseau : la connexion demande Internet.'
       : r.status === 429 ? 'Trop d\'essais. Réessaie dans 15 minutes.'
+      : r.status === 403 && r.j && r.j.erreur === 'retire' ? 'Accès retiré par l\'administrateur.'
       : r.status === 401 ? 'Mot de passe incorrect' : 'Service indisponible. Réessaie dans un moment.';
     if (r && r.status === 401) input.value = '';
     input.focus();
@@ -1188,7 +1191,7 @@ if (CR_CLE) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.39<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.40<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -6772,7 +6775,9 @@ async function crVu() {
   try { r = await crPoster('/vu', { a: crAppareil(), v: APP_VERSION, k: CR_CLE }); } catch (e) {}
   crVuEtat = { t: Date.now(), status: r ? r.status : 0, cle: r && r.j ? r.j.cle : null };   // v2.38 : pour le diagnostic
   if (!r || r.status !== 200 || !r.j) { crVuT = 0; return; }   // réseau ou worker en panne : réessayé au prochain retour
+  if (r.j.retire) { crPied(false); crDeconnecter('Accès retiré par l\'administrateur.'); return; }   // v2.40
   if (r.j.cle === false) { crPied(false); crDeconnecter('Le mot de passe a changé. Entre le nouveau.'); return; }
+  if (r.j.cleA && r.j.cleA !== CR_CLE) crGarderCle(r.j.cleA);   // v2.40 : clé commune remplacée par celle de l'appareil, sans rien demander
   crPied(!!r.j.admin, r.j.n);
 }
 // Liste « Mes appareils » (administrateur seulement ; le worker vérifie).
@@ -6796,21 +6801,29 @@ async function apOuvrir() {
   }
   apDonnees = r.j; apRendu();
 }
-function apRendu(edition) {
+function apRendu(edition, confirme) {
   const d = apDonnees, M = d.maintenant || Date.now(), moi = crAppareil(), E = jrEsc;
-  const ap = d.appareils.slice().sort((x, y) => (x.pre || 0) - (y.pre || 0));
+  const ap = d.appareils.slice().sort((x, y) => (!!x.retire - !!y.retire) || (x.pre || 0) - (y.pre || 0));   // v2.40 : retirés à la fin
   const actifs = ap.filter(a => M - (a.der || 0) < 7 * 86400000).length, sansNom = ap.filter(a => !a.nom).length;
   const tuile = (lab, n) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.4rem">${n}</div></div>`;
   const ligne = a => {
-    const neuf = !a.nom, id = String(a.id || '');
+    const neuf = !a.nom, id = String(a.id || ''), retire = !!a.retire;
+    const admin = id === moi || (Array.isArray(d.admins) && d.admins.includes(id));   // v2.40 : jamais retiré
     const nom = edition === id
       ? `<div style="display:flex;gap:6px"><input id="ap-nom" class="jr-input" maxlength="30" value="${E(a.nom || '')}" style="flex:1;border-color:var(--accent)" onkeydown="if(event.key==='Enter')apNommer('${E(id)}')"><button type="button" class="jr-btn or" style="width:auto;padding:0 16px" onclick="apNommer('${E(id)}')">OK</button></div>`
-      : `<div style="font-size:0.9rem;font-weight:700;color:${neuf ? 'var(--accent)' : 'var(--text)'}">${neuf ? 'Nouvel appareil' : E(a.nom)}${id === moi ? ' <span style="font-size:0.55rem;color:var(--muted);font-weight:400">(ce téléphone)</span>' : ''}</div>`;
+      : `<div style="font-size:0.9rem;font-weight:700;color:${retire ? 'var(--muted)' : neuf ? 'var(--accent)' : 'var(--text)'}${retire ? ';text-decoration:line-through' : ''}">${neuf ? 'Nouvel appareil' : E(a.nom)}${id === moi ? ' <span style="font-size:0.55rem;color:var(--muted);font-weight:400">(ce téléphone)</span>' : ''}</div>`;
     return `<div class="jr-entree" style="${neuf ? 'border-left:3px solid var(--accent);padding-left:10px' : ''}"><div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="min-width:0;flex:1">${nom}</div>${edition === id ? '' : `<div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">vu ${apQuand(a.der || 0, M)}</div>`}</div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}</div>
-      <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · depuis ${(q => /^\d/.test(q) ? 'le ' + q : q)(apQuand(a.pre || 0, M))} · n° ${E(id.slice(0, 6))}</div></div>
-      ${edition === id ? '' : `<button type="button" onclick="apRendu('${E(id)}')" style="align-self:center;background:none;border:none;font:inherit;font-size:0.6rem;color:var(--accent);margin-left:8px;padding:6px 0">${neuf ? 'Nommer' : 'Renommer'}</button>`}</div>`;
+      <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · depuis ${(q => /^\d/.test(q) ? 'le ' + q : q)(apQuand(a.pre || 0, M))} · n° ${E(id.slice(0, 6))}</div>
+      ${retire ? `<div style="font-size:0.55rem;letter-spacing:0.15em;color:var(--down);font-weight:700;margin-top:4px">ACCÈS RETIRÉ ${apQuand(a.retire, M).toUpperCase()}</div>` : ''}
+      ${confirme === id ? `<div style="margin-top:8px;font-size:0.65rem;color:var(--text)">Retirer l'accès à ${E(a.nom || 'cet appareil')} ?</div><div style="display:flex;gap:8px;margin-top:6px">
+        <button type="button" class="jr-btn danger" style="width:auto;padding:8px 14px" onclick="apRetirer('${E(id)}', true)">Retirer l'accès</button>
+        <button type="button" class="jr-btn" style="width:auto;padding:8px 14px" onclick="apRendu()">Annuler</button></div>` : ''}</div>
+      ${edition === id || confirme === id ? '' : `<div style="align-self:center;display:flex;flex-direction:column;align-items:flex-end;margin-left:8px">
+        <button type="button" onclick="apRendu('${E(id)}')" style="background:none;border:none;font:inherit;font-size:0.6rem;color:var(--accent);padding:6px 0">${neuf ? 'Nommer' : 'Renommer'}</button>
+        ${admin ? '' : retire ? `<button type="button" onclick="apRetirer('${E(id)}', false)" style="background:none;border:none;font:inherit;font-size:0.6rem;color:var(--up);padding:6px 0">Rétablir</button>`
+          : `<button type="button" onclick="apRendu(null, '${E(id)}')" style="background:none;border:none;font:inherit;font-size:0.6rem;color:var(--down);padding:6px 0">Retirer</button>`}</div>`}</div>`;
   };
   let html = `<div class="mont-bloc" style="margin-top:12px"><div class="jr-resume">${tuile('Appareils', ap.length)}${tuile('Actifs 7 j', actifs)}${tuile('Nouveaux', sansNom)}</div></div>`;
   const vx = Array.isArray(d.vieux) ? d.vieux : [];
@@ -6821,6 +6834,16 @@ function apRendu(edition) {
   html += `<div class="jr-note">Seul ton téléphone voit cette liste. Un appareil = une installation : Safari et l'icône comptent pour deux.</div>`;
   document.getElementById('jr-corps').innerHTML = html;
   if (edition) { const i = document.getElementById('ap-nom'); if (i) i.focus(); }
+}
+// v2.40 : retirer (ou rétablir) l'accès d'un appareil. Le worker refuse ensuite
+// sa clé et son numéro, même avec le bon mot de passe.
+async function apRetirer(id, oui) {
+  let r = null;
+  try { r = await crPoster('/retirer', { a: crAppareil(), k: CR_CLE, cible: id, retire: oui }); } catch (e) {}
+  if (r && r.status === 200 && r.j && r.j.ok) {
+    const a = apDonnees.appareils.find(x => x.id === id); if (a) a.retire = r.j.retire || 0;
+    apRendu();
+  } else apRendu();
 }
 async function apNommer(id) {
   const i = document.getElementById('ap-nom'), nom = i ? i.value : '';
