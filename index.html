@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.38">
+<meta name="currentrun-version" content="2.39">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1188,7 +1188,7 @@ if (CR_CLE) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.38<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.39<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -6848,12 +6848,14 @@ function diagSources(s) {
   if (st.debit == null && /Aucune station/.test(st.msg || '')) add('Débit', 'gris', 'pas de station hydrométrique');
   else if (st.status === 'error') add('Débit', 'rouge', 'non disponible (MSP et CEHQ)');
   else if (st.debit == null) add('Débit', 'orange', 'pas encore reçu');
-  else add('Débit', !tAff ? 'orange' : Date.now() - tAff < 2 * H ? 'vert' : Date.now() - tAff < 6 * H ? 'orange' : 'rouge',
+  // v2.39 : le CEHQ et le MSP publient avec 1 à 2 h de retard : vert jusqu'à 3 h ;
+  // au-delà de 6 h, la mesure est périmée (même seuil que le reste de l'app).
+  else add('Débit', !tAff ? 'orange' : Date.now() - tAff < 3 * H ? 'vert' : Date.now() - tAff < 6 * H ? 'orange' : 'rouge',
     (tMsp && tMsp === tAff ? 'MSP' : 'CEHQ (secours)') + ' · mesure ' + diagAge(tAff));
   // Historique CEHQ (barres de la journée)
   const h = st._histCache || [], tH = h.length ? t(h[h.length - 1].ts) : 0;
   if (st.debit == null && /Aucune station/.test(st.msg || '')) {}
-  else add('Historique CEHQ', !h.length ? 'rouge' : h.length >= 24 && Date.now() - tH < 2 * H ? 'vert' : 'orange', h.length ? `${h.length} mesures · dernière ${diagAge(tH)}` : 'aucune mesure');
+  else add('Historique CEHQ', !h.length || Date.now() - tH >= 6 * H ? 'rouge' : h.length >= 24 && Date.now() - tH < 3 * H ? 'vert' : 'orange', h.length ? `${h.length} mesures · dernière ${diagAge(tH)}` : 'aucune mesure');
   const pv = st.prevision;
   if (!(st.debit == null && /Aucune station/.test(st.msg || ''))) add('Prévision', pv ? 'vert' : 'orange', pv ? 'reçue' : 'aucune (normal pour certaines stations)');
   const td = st.tides;
