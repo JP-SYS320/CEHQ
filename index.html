@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.37">
+<meta name="currentrun-version" content="2.38">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1188,7 +1188,7 @@ if (CR_CLE) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.37<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.38<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -6758,17 +6758,19 @@ async function verifierVersion() {
 // JP (ntfy) quand un nouvel appareil apparaît. Clé refusée = le mot de passe a
 // changé : retour à l'écran du mot de passe. Les appareils administrateurs (le
 // téléphone de JP, marqué dans le worker) voient le bouton « Appareils ».
-let crVuT = 0;
+let crVuT = 0, crVuEtat = null;
 function crPied(admin, n) {
   const c = document.getElementById('appareilCourt'); if (c) c.textContent = ' · ' + crAppareil().slice(0, 6);
   const z = document.getElementById('crAdminZone'); if (!z) return;
-  z.innerHTML = admin ? `<button type="button" class="jr-btn" style="width:auto;display:inline-flex;margin-top:10px;padding:8px 16px;font-size:0.7rem" onclick="apOuvrir()">Appareils${n ? ' (' + n + ')' : ''}</button>` : '';
+  const bt = (txt, f) => `<div><button type="button" class="jr-btn" style="width:auto;display:inline-flex;margin-top:10px;padding:8px 16px;font-size:0.7rem" onclick="${f}()">${txt}</button></div>`;
+  z.innerHTML = admin ? bt('Appareils' + (n ? ' (' + n + ')' : ''), 'apOuvrir') + bt('Diagnostic', 'diagOuvrir') : '';   // v2.38 : Diagnostic
 }
 async function crVu() {
   if (!CR_CLE || navigator.onLine === false || Date.now() - crVuT < 6 * 3600000) return;
   crVuT = Date.now();
   let r = null;
   try { r = await crPoster('/vu', { a: crAppareil(), v: APP_VERSION, k: CR_CLE }); } catch (e) {}
+  crVuEtat = { t: Date.now(), status: r ? r.status : 0, cle: r && r.j ? r.j.cle : null };   // v2.38 : pour le diagnostic
   if (!r || r.status !== 200 || !r.j) { crVuT = 0; return; }   // réseau ou worker en panne : réessayé au prochain retour
   if (r.j.cle === false) { crPied(false); crDeconnecter('Le mot de passe a changé. Entre le nouveau.'); return; }
   crPied(!!r.j.admin, r.j.n);
@@ -6802,12 +6804,12 @@ function apRendu(edition) {
   const ligne = a => {
     const neuf = !a.nom, id = String(a.id || '');
     const nom = edition === id
-      ? `<div style="display:flex;gap:6px"><input id="ap-nom" maxlength="30" value="${E(a.nom || '')}" style="flex:1;min-width:0;font:inherit;font-size:0.85rem;padding:6px 8px;background:var(--bg);color:var(--text);border:1px solid var(--accent);border-radius:6px" onkeydown="if(event.key==='Enter')apNommer('${E(id)}')"><button type="button" class="jr-btn or" style="width:auto;padding:6px 12px" onclick="apNommer('${E(id)}')">OK</button></div>`
+      ? `<div style="display:flex;gap:6px"><input id="ap-nom" class="jr-input" maxlength="30" value="${E(a.nom || '')}" style="flex:1;border-color:var(--accent)" onkeydown="if(event.key==='Enter')apNommer('${E(id)}')"><button type="button" class="jr-btn or" style="width:auto;padding:0 16px" onclick="apNommer('${E(id)}')">OK</button></div>`
       : `<div style="font-size:0.9rem;font-weight:700;color:${neuf ? 'var(--accent)' : 'var(--text)'}">${neuf ? 'Nouvel appareil' : E(a.nom)}${id === moi ? ' <span style="font-size:0.55rem;color:var(--muted);font-weight:400">(ce téléphone)</span>' : ''}</div>`;
     return `<div class="jr-entree" style="${neuf ? 'border-left:3px solid var(--accent);padding-left:10px' : ''}"><div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="min-width:0;flex:1">${nom}</div>${edition === id ? '' : `<div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">vu ${apQuand(a.der || 0, M)}</div>`}</div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}</div>
-      <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · depuis le ${apQuand(a.pre || 0, M)} · n° ${E(id.slice(0, 6))}</div></div>
+      <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · depuis ${(q => /^\d/.test(q) ? 'le ' + q : q)(apQuand(a.pre || 0, M))} · n° ${E(id.slice(0, 6))}</div></div>
       ${edition === id ? '' : `<button type="button" onclick="apRendu('${E(id)}')" style="align-self:center;background:none;border:none;font:inherit;font-size:0.6rem;color:var(--accent);margin-left:8px;padding:6px 0">${neuf ? 'Nommer' : 'Renommer'}</button>`}</div>`;
   };
   let html = `<div class="mont-bloc" style="margin-top:12px"><div class="jr-resume">${tuile('Appareils', ap.length)}${tuile('Actifs 7 j', actifs)}${tuile('Nouveaux', sansNom)}</div></div>`;
@@ -6828,6 +6830,74 @@ async function apNommer(id) {
     const a = apDonnees.appareils.find(x => x.id === id); if (a) a.nom = r.j.nom;
     apRendu();
   } else if (i) { i.style.borderColor = 'var(--down)'; }
+}
+// ─── v2.38 : DIAGNOSTIC (téléphone administrateur seulement) ─────────────────
+// Lit l'état DÉJÀ en mémoire (aucune requête) : pour chaque rivière, chaque
+// source avec un voyant (vert = fraîche, orange = vieille, absente ou hors
+// saison, rouge = en échec) et l'âge de la donnée ; puis l'état du téléphone.
+function diagAge(t) {
+  if (!t) return '';
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 48 * 60 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`;
+}
+function diagSources(s) {
+  const st = state[s.id] || {}, L = [], t = x => { const v = new Date(x).getTime(); return Number.isFinite(v) ? v : 0; };
+  const H = 3600000, add = (nom, niv, txt) => L.push({ nom, niv, txt });
+  // Débit : MSP (porte retenue) ou secours CEHQ, selon l'heure affichée.
+  const feat = wfsIndex && wfsIndex[s.id], tMsp = feat ? t(normDateMSP(feat.properties.dern_date_prise_valeur_utc)) : 0, tAff = t(st._shownIso);
+  if (st.debit == null && /Aucune station/.test(st.msg || '')) add('Débit', 'gris', 'pas de station hydrométrique');
+  else if (st.status === 'error') add('Débit', 'rouge', 'non disponible (MSP et CEHQ)');
+  else if (st.debit == null) add('Débit', 'orange', 'pas encore reçu');
+  else add('Débit', !tAff ? 'orange' : Date.now() - tAff < 2 * H ? 'vert' : Date.now() - tAff < 6 * H ? 'orange' : 'rouge',
+    (tMsp && tMsp === tAff ? 'MSP' : 'CEHQ (secours)') + ' · mesure ' + diagAge(tAff));
+  // Historique CEHQ (barres de la journée)
+  const h = st._histCache || [], tH = h.length ? t(h[h.length - 1].ts) : 0;
+  if (st.debit == null && /Aucune station/.test(st.msg || '')) {}
+  else add('Historique CEHQ', !h.length ? 'rouge' : h.length >= 24 && Date.now() - tH < 2 * H ? 'vert' : 'orange', h.length ? `${h.length} mesures · dernière ${diagAge(tH)}` : 'aucune mesure');
+  const pv = st.prevision;
+  if (!(st.debit == null && /Aucune station/.test(st.msg || ''))) add('Prévision', pv ? 'vert' : 'orange', pv ? 'reçue' : 'aucune (normal pour certaines stations)');
+  const td = st.tides;
+  const nT = td && !td.error ? (td.today || []).length + (td.tomorrow || []).length : 0;
+  add('Marées', !td ? 'orange' : td.error ? 'rouge' : nT ? 'vert' : 'gris', !td ? 'pas encore reçues' : td.error ? 'en échec' : nT ? `${(td.today || []).length} aujourd'hui · ${(td.tomorrow || []).length} demain` : 'aucune (rivière sans marée)');
+  add('Météo', st.sunrise ? 'vert' : 'orange', st.sunrise ? `lever ${st.sunrise} · pluie ${st.rain ?? '—'} mm` : 'pas encore reçue');
+  if (s.anglers || s.anglersUrl) add('Pêcheurs', st.anglers ? 'vert' : 'orange', st.anglers ? 'reçus' : 'rien (hors saison ?)');
+  if (s.id === '021601' || s.id === 'MITIS') add('Montaisons', st.montaisons ? 'vert' : 'orange', st.montaisons ? 'reçues' : 'rien (hors saison ?)');
+  if (s.cgrmp) add('CGRMP', st.pata ? 'vert' : st.pataFini ? 'orange' : 'orange', st.pata ? 'reçue' : st.pataFini ? 'rien (hors saison ?)' : 'pas encore reçue');
+  if (s.licor) { const tT = st.tempTs ? t(st.tempTs) : 0;
+    add('Température eau', st.tempEau == null ? 'orange' : Date.now() - tT < 3 * H ? 'vert' : 'orange', st.tempEau == null ? 'rien (sonde hors service ?)' : `${st.tempEau} °C · ${diagAge(tT)}`); }
+  return L;
+}
+async function diagOuvrir() {
+  jrVue = 'diagnostic';
+  const E = jrEsc, coul = { vert: 'var(--up)', orange: 'var(--accent)', rouge: 'var(--down)', gris: 'var(--muted)' };
+  const pt = n => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${coul[n]};margin-right:8px;flex-shrink:0;margin-top:5px"></span>`;
+  const ligne = (n, nom, txt) => `<div style="display:flex;align-items:flex-start;font-size:0.65rem;margin-top:5px">${pt(n)}<div style="min-width:0"><b style="color:var(--text)">${E(nom)}</b> <span style="color:var(--muted)">— ${E(txt)}</span></div></div>`;
+  // Téléphone
+  let persist = null, est = null, sw = '—', nCaches = '—';
+  try { persist = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (e) {}
+  try { est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) {}
+  try { sw = !('serviceWorker' in navigator) ? 'absent' : navigator.serviceWorker.controller ? 'actif' : 'pas encore actif'; } catch (e) {}
+  try { const k = await caches.keys(); nCaches = k.filter(x => x.startsWith('currentrun-')).join(', ') || 'aucun'; } catch (e) {}
+  const porte = (() => { try { return localStorage.getItem('msp_porte') === 'B' ? 'B (secours)' : 'A (officielle)'; } catch (e) { return '?'; } })();
+  const ua = navigator.userAgent, ios = (ua.match(/Version\/(\d+(?:\.\d+)?)/) || [])[1];
+  const mode = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? 'icône' : 'navigateur';
+  const cv = crVuEtat;
+  const tel = [
+    ['vert', 'Version', 'v' + APP_VERSION],
+    ['vert', 'Appareil', `n° ${crAppareil().slice(0, 6)} · ${mode}${ios ? ' · iOS ' + ios : ''}`],
+    [!cv ? 'orange' : cv.cle === true ? 'vert' : 'rouge', 'Clé du worker', !cv ? 'pas encore vérifiée' : cv.cle === true ? 'acceptée ' + diagAge(cv.t) : cv.cle === false ? 'refusée' : 'worker injoignable ' + diagAge(cv.t)],
+    [wfsIndex ? 'vert' : 'rouge', 'MSP', `porte ${porte} · ${wfsIndex ? Object.keys(wfsIndex).length + ' stations' : 'aucune réponse'}${mspJointT ? ' · réponse ' + diagAge(mspJointT) : ''}`],
+    [persist ? 'vert' : 'orange', 'Stockage', (persist ? 'protégé' : persist === false ? 'non protégé' : 'inconnu') + (est && est.usage != null ? ` · ${(est.usage / 1048576).toFixed(1)} Mo utilisés` : '')],
+    [sw === 'actif' ? 'vert' : 'orange', 'Service worker', sw + ' · caches : ' + nCaches]
+  ];
+  let html = `<div class="jr-annee">TÉLÉPHONE</div><div class="mont-bloc" style="padding:10px 14px">${tel.map(x => ligne(...x)).join('')}</div>`;
+  let compte = { vert: 0, orange: 0, rouge: 0 };
+  const blocs = STATIONS.map(s => { const L = diagSources(s); L.forEach(x => { if (compte[x.niv] != null) compte[x.niv]++; });
+    const pire = L.some(x => x.niv === 'rouge') ? 'rouge' : L.some(x => x.niv === 'orange') ? 'orange' : 'vert';
+    return `<div class="mont-bloc" style="padding:10px 14px"><div style="display:flex;align-items:center;font-size:0.85rem;font-weight:700;color:var(--text)">${pt(pire).replace('margin-top:5px', 'margin-top:0')}${E(s.name)}</div>${L.map(x => ligne(x.niv, x.nom, x.txt)).join('')}</div>`; });
+  html += `<div class="jr-annee">RIVIÈRES · SOURCES : ${compte.vert} vertes · ${compte.orange} orange · ${compte.rouge} rouges</div>` + blocs.join('');
+  html += `<div class="jr-note">Lu dans l'app telle qu'elle est maintenant, sans nouvelle requête. Pour tout revérifier : ferme, touche « Actualiser », puis rouvre le diagnostic. Orange hors saison est normal pour les pêcheurs, montaisons et températures.</div>`;
+  jrMontrer('<b>Diagnostic</b><span>Sources et téléphone</span>', html);
 }
 crPied(false);
 function qdnAfficher() {
