@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.36">
+<meta name="currentrun-version" content="2.37">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -983,22 +983,57 @@ function retirerStockage(key) {
   try { localStorage.removeItem(key); } catch (e) {}
 }
 
-// v2.32 (audit, point 8) : le mot de passe n'est plus écrit dans le code (dépôt public).
-// On compare l'empreinte SHA-256 de « currentrun: » + le mot tapé. Les amis déjà
-// entrés (auth = 1 sur leur iPhone) ne voient aucune différence.
-const MDP_EMPREINTE = '4dd9dce9ed812238c398ed54c1157f862ffce037f1aaa4596edd0a2a24eacb1e';
-async function mdpEmpreinte(txt) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('currentrun:' + txt));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+// v2.37 : ACCÈS VÉRIFIÉ PAR LE WORKER. Plus aucune empreinte du mot de passe
+// dans ce code public : le mot tapé part au worker (POST /auth), qui le compare
+// à un secret rangé chez Cloudflare et rend une CLÉ. L'app joint cette clé à
+// chaque requête du proxy (viaProxy) ; sans elle, le worker refuse. Changer le
+// mot de passe change la clé : chaque téléphone revoit alors cet écran (crVu).
+// L'ancienne marque « auth = 1 » (v2.36 et avant) ne suffit plus : chacun
+// retape le mot de passe une fois.
+const CR_WORKER = 'https://currentrun-proxy.jptremblay18-cc2.workers.dev';
+const CR_CLE_K = 'cr_cle', CR_APP_K = 'cr_appareil';
+let CR_CLE = '';
+try { CR_CLE = localStorage.getItem(CR_CLE_K) || sessionStorage.getItem(CR_CLE_K) || ''; } catch (e) {}
+// k=- : version récente pas encore connectée (refusée tout de suite, sans période de grâce).
+function viaProxy(u) { return CR_WORKER + '/?url=' + encodeURIComponent(u) + '&k=' + encodeURIComponent(CR_CLE || '-'); }
+// Numéro d'appareil tiré au hasard à la première ouverture (anonyme : il ne dit
+// rien de la personne). Sert au compte des appareils (crVu, plus bas).
+let crAppMemo = '';
+function crAppareil() {
+  let a = lireStockage(CR_APP_K) || crAppMemo;
+  if (!/^[0-9a-f]{32}$/.test(a)) {
+    a = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+    safeSetItem(CR_APP_K, a);
+  }
+  return (crAppMemo = a);
 }
+// POST en texte brut (pas d'en-tête Content-Type) : aucune requête préalable CORS.
+async function crPoster(chemin, corps, ms = 10000) {
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(CR_WORKER + chemin, { method: 'POST', body: JSON.stringify(corps), cache: 'no-store', signal: ctrl.signal });
+    let j = null; try { j = await r.json(); } catch (e) {}
+    return { status: r.status, j };
+  } finally { clearTimeout(t); }
+}
+function crGarderCle(c) {
+  CR_CLE = c || '';
+  if (CR_CLE) { safeSetItem(CR_CLE_K, CR_CLE); try { sessionStorage.setItem(CR_CLE_K, CR_CLE); } catch (e) {} }
+  else { retirerStockage(CR_CLE_K); try { sessionStorage.removeItem(CR_CLE_K); } catch (e) {} }
+}
+let pwEnCours = false;
 async function checkPassword() {
   const input = document.getElementById('pw-input');
   const error = document.getElementById('pw-error');
-  let bon = false;
-  try { bon = (await mdpEmpreinte(input.value)) === MDP_EMPREINTE; } catch (e) {}
-  if (bon) {
-    // localStorage = persistant entre les sessions (l'utilisateur ne re-saisit jamais)
-    safeSetItem('auth', '1');
+  if (pwEnCours) return;
+  pwEnCours = true; error.textContent = 'Vérification…';
+  let r = null;
+  try { r = await crPoster('/auth', { mot: input.value, a: crAppareil() }); } catch (e) {}
+  pwEnCours = false;
+  if (r && r.status === 200 && r.j && r.j.cle) {
+    crGarderCle(r.j.cle);
+    retirerStockage('auth'); try { sessionStorage.removeItem('auth'); } catch (e) {}
+    error.textContent = ''; input.value = '';
     document.getElementById('pw-screen').style.display = 'none';
     if (typeof qdnAfficher === 'function') setTimeout(qdnAfficher, 600);   // v1.92
     // Force reflow header sticky — bug Safari iOS
@@ -1009,28 +1044,30 @@ async function checkPassword() {
       window.scrollTo(0, 1);
       requestAnimationFrame(() => window.scrollTo(0, 0));
     });
+    // Les requêtes du proxy faites derrière cet écran ont été refusées (pas de clé) : on recharge.
+    if (typeof crVu === 'function') { crVuT = 0; crVu(); }
+    if (typeof refreshAll === 'function') refreshAll();
   } else {
-    error.textContent = 'Mot de passe incorrect';
-    input.value = '';
+    error.textContent = !r ? 'Pas de réseau : la connexion demande Internet.'
+      : r.status === 429 ? 'Trop d\'essais. Réessaie dans 15 minutes.'
+      : r.status === 401 ? 'Mot de passe incorrect' : 'Service indisponible. Réessaie dans un moment.';
+    if (r && r.status === 401) input.value = '';
     input.focus();
   }
 }
-// Vérification persistante : on accepte aussi l'ancienne sessionStorage pour la transition
-// v1.69 : lecture protégée. Avec le stockage bloqué (Safari « Bloquer tous les
-// cookies »), getItem lève une erreur : elle interrompait ce bloc au démarrage.
-// On demande alors simplement le mot de passe, sans erreur.
-let authOk = false, authSession = false;
-try {
-  authSession = sessionStorage.getItem('auth') === '1';
-  authOk = localStorage.getItem('auth') === '1' || authSession;
-} catch (e) {}
-if (authOk) {
+// Mot de passe changé (le worker refuse la clé) : retour à l'écran du mot de passe.
+function crDeconnecter(msg) {
+  crGarderCle('');
+  const e = document.getElementById('pw-screen'); if (!e) return;
+  e.style.display = '';
+  document.getElementById('pw-error').textContent = msg || '';
+  document.getElementById('pw-input').value = '';
+}
+if (CR_CLE) {
   document.getElementById('pw-screen').style.display = 'none';
-  // Migration : si l'utilisateur avait sessionStorage, on migre vers localStorage
-  if (authSession) {
-    safeSetItem('auth', '1');
-  }
 } else {
+  // Ami déjà entré avec une version d'avant la v2.37 : on lui dit pourquoi.
+  if (lireStockage('auth') === '1') document.getElementById('pw-error').textContent = 'Nouvelle version : entre le mot de passe une dernière fois.';
   setTimeout(() => document.getElementById('pw-input').focus(), 100);
 }
 </script>
@@ -1151,7 +1188,8 @@ if (authOk) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.36<span id="stockageEtat"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.37<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div id="crAdminZone"></div>
 </footer>
 
 <script>
@@ -1823,7 +1861,7 @@ function pageWorker(url) {
     const tmout = setTimeout(() => ctrl.abort(), 8000);
     try {
       const res = await fetch(
-        `https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=${encodeURIComponent(url)}`,
+        viaProxy(url),
         { cache: 'no-store', signal: ctrl.signal }
       );
       if (!res.ok) return { ok: false, status: res.status, html: '' };
@@ -1888,11 +1926,14 @@ async function hydrateHistoryIfNeeded(stationId) {
     // v1.66 : tableau déjà reçu il y a moins de 15 min → rien de neuf à y lire.
     // Vaut aussi pour les relances du validateur (station en panne, etc.).
     if (hydraRecente(stationId)) return;
+    // v2.37 : pas encore connecté = pas de clé : le proxy refuserait. On attend
+    // la connexion (checkPassword relance refreshAll) au lieu d'encombrer la file.
+    if (!CR_CLE) return;
 
     HYDRATING.add(stationId);
     const cehqUrl = `https://www.cehq.gouv.qc.ca/suivihydro/tableau.asp?NoStation=${stationId}%20%20%20%20`;
-    // Worker Cloudflare personnel — proxy CORS fiable pour CEHQ
-    const proxyUrl = `https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=${encodeURIComponent(cehqUrl)}`;
+    // Worker Cloudflare personnel — proxy CORS fiable pour CEHQ. v2.37 : adresse
+    // (avec la clé) refaite à chaque essai : la clé a pu arriver entre les deux.
 
     let html = null;
     // Stratégie : timeout généreux (20s) + retry une fois en cas d'échec.
@@ -1910,7 +1951,7 @@ async function hydrateHistoryIfNeeded(stationId) {
       try {
         const ctrl = new AbortController();
         tmout = setTimeout(() => ctrl.abort(), 20000);
-        const res = await fetch(proxyUrl, { cache: 'no-store', signal: ctrl.signal });
+        const res = await fetch(viaProxy(cehqUrl), { cache: 'no-store', signal: ctrl.signal });
         if (!res.ok || res.status >= 400) {
           clearTimeout(tmout);
           if (attempt === 0) {
@@ -2854,7 +2895,7 @@ async function fetchMontaisons(stationId) {
     const controller = new AbortController();
     const tmout = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(
-      `https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=${encodeURIComponent(url)}`,
+      viaProxy(url),
       { cache: 'no-store', signal: controller.signal }
     );
     // v1.68 : délai actif jusqu'à la fin de la lecture du corps (voir hydratation).
@@ -3034,7 +3075,7 @@ async function fetchPrevision(stationId) {
 
   try {
     const url = `https://www.cehq.gouv.qc.ca/depot/suivihydro/bd/JSON/${stationId}.json`;
-    const proxyUrl = `https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=${encodeURIComponent(url)}`;
+    const proxyUrl = viaProxy(url);
     const ctrl = new AbortController();
     const tmout = setTimeout(() => ctrl.abort(), 8000);
     const res = await fetch(proxyUrl, { cache: 'no-store', signal: ctrl.signal });
@@ -3420,7 +3461,7 @@ async function fetchAnglers(s) {
   try {
     const { host, zec, point } = s.anglers;
     const manisoftUrl = `https://${host}.manisoft.ca/nombrePersonne.php?idZec=${zec}&idPointEau=${point}`;
-    const url = `https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=${encodeURIComponent(manisoftUrl)}`;
+    const url = viaProxy(manisoftUrl);
     const controller = new AbortController();
     const tmout = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
@@ -5359,7 +5400,6 @@ function buildCards() {
 // (la source a répondu sans valeur) ; un nombre = trouvée. Une panne réseau
 // laisse « absente » : on réessaiera à la prochaine actualisation.
 const JR_CLE = 'journal_prises';
-const JR_PROXY = 'https://currentrun-proxy.jptremblay18-cc2.workers.dev/?url=';
 // v2.05 : Salmomètre de la Fédération du saumon atlantique, publié par Pêches et
 // Océans (guide du pêcheur « La ligne » 2026-2027) : poids (lb) au demi-pouce, de
 // 19 à 52½ po, longueur du bout du museau à la fourche de la queue. Le tableau
@@ -5535,7 +5575,7 @@ const jrDebitOk = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && 
 async function jrDebit(s, p, t) {
   let serie = [], jours = {};
   const url = `https://www.cehq.gouv.qc.ca/depot/suivihydro/bd/JSON/${s.id}.json`;
-  const r = await jrFetch(JR_PROXY + encodeURIComponent(url), {}, 20000);
+  const r = await jrFetch(viaProxy(url), {}, 20000);
   if (r.ok) {
     let j; try { j = JSON.parse(r.txt); } catch (e) { return undefined; }
     if (!j || typeof j !== 'object') return undefined;
@@ -5556,7 +5596,7 @@ async function jrDebit(s, p, t) {
     });
   } else if (r.status === 404) {
     // Pas de fichier JSON pour cette station : le tableau (6,8 jours) seulement.
-    const tb = await jrFetch(JR_PROXY + encodeURIComponent(
+    const tb = await jrFetch(viaProxy(
       `https://www.cehq.gouv.qc.ca/suivihydro/tableau.asp?NoStation=${s.id}%20%20%20%20`), {}, 20000);
     if (!tb.ok) return undefined;
     const txt = tb.txt.replace(/&nbsp;|&#160;|&#xa0;/gi, ' ').replace(/<[^>]*>/g, ' ');
@@ -6712,6 +6752,84 @@ async function verifierVersion() {
   } catch (e) { majEnCours = false; fin(); }
   finally { clearTimeout(minut); }
 }
+// ─── v2.37 : COMPTE DES APPAREILS ────────────────────────────────────────────
+// À l'ouverture (et au retour, au plus toutes les 6 h), l'app se signale au
+// worker : numéro d'appareil, version, clé. Le worker tient la liste et avertit
+// JP (ntfy) quand un nouvel appareil apparaît. Clé refusée = le mot de passe a
+// changé : retour à l'écran du mot de passe. Les appareils administrateurs (le
+// téléphone de JP, marqué dans le worker) voient le bouton « Appareils ».
+let crVuT = 0;
+function crPied(admin, n) {
+  const c = document.getElementById('appareilCourt'); if (c) c.textContent = ' · ' + crAppareil().slice(0, 6);
+  const z = document.getElementById('crAdminZone'); if (!z) return;
+  z.innerHTML = admin ? `<button type="button" class="jr-btn" style="width:auto;display:inline-flex;margin-top:10px;padding:8px 16px;font-size:0.7rem" onclick="apOuvrir()">Appareils${n ? ' (' + n + ')' : ''}</button>` : '';
+}
+async function crVu() {
+  if (!CR_CLE || navigator.onLine === false || Date.now() - crVuT < 6 * 3600000) return;
+  crVuT = Date.now();
+  let r = null;
+  try { r = await crPoster('/vu', { a: crAppareil(), v: APP_VERSION, k: CR_CLE }); } catch (e) {}
+  if (!r || r.status !== 200 || !r.j) { crVuT = 0; return; }   // réseau ou worker en panne : réessayé au prochain retour
+  if (r.j.cle === false) { crPied(false); crDeconnecter('Le mot de passe a changé. Entre le nouveau.'); return; }
+  crPied(!!r.j.admin, r.j.n);
+}
+// Liste « Mes appareils » (administrateur seulement ; le worker vérifie).
+let apDonnees = null;
+function apQuand(t, maint) {
+  const j = x => new Date(x - 5 * 3600000).toISOString().slice(0, 10);
+  if (j(t) === j(maint)) return "aujourd'hui";
+  if (j(t) === j(maint - 86400000)) return 'hier';
+  const d = new Date(t - 5 * 3600000);
+  return d.getUTCDate() + ' ' + ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][d.getUTCMonth()];
+}
+async function apOuvrir() {
+  jrVue = 'appareils';
+  jrMontrer('Mes <b>appareils</b><span>Qui utilise CurrentRun</span>', '<div class="jr-vide">Chargement…</div>');
+  let r = null;
+  try { r = await crPoster('/appareils', { a: crAppareil(), k: CR_CLE }, 15000); } catch (e) {}
+  if (jrVue !== 'appareils') return;
+  if (!r || r.status !== 200 || !r.j || !Array.isArray(r.j.appareils)) {
+    document.getElementById('jr-corps').innerHTML = `<div class="jr-vide">${!r ? 'Pas de réseau : la liste est chez Cloudflare.' : 'Liste refusée ou indisponible.'}</div>`;
+    return;
+  }
+  apDonnees = r.j; apRendu();
+}
+function apRendu(edition) {
+  const d = apDonnees, M = d.maintenant || Date.now(), moi = crAppareil(), E = jrEsc;
+  const ap = d.appareils.slice().sort((x, y) => (x.pre || 0) - (y.pre || 0));
+  const actifs = ap.filter(a => M - (a.der || 0) < 7 * 86400000).length, sansNom = ap.filter(a => !a.nom).length;
+  const tuile = (lab, n) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.4rem">${n}</div></div>`;
+  const ligne = a => {
+    const neuf = !a.nom, id = String(a.id || '');
+    const nom = edition === id
+      ? `<div style="display:flex;gap:6px"><input id="ap-nom" maxlength="30" value="${E(a.nom || '')}" style="flex:1;min-width:0;font:inherit;font-size:0.85rem;padding:6px 8px;background:var(--bg);color:var(--text);border:1px solid var(--accent);border-radius:6px" onkeydown="if(event.key==='Enter')apNommer('${E(id)}')"><button type="button" class="jr-btn or" style="width:auto;padding:6px 12px" onclick="apNommer('${E(id)}')">OK</button></div>`
+      : `<div style="font-size:0.9rem;font-weight:700;color:${neuf ? 'var(--accent)' : 'var(--text)'}">${neuf ? 'Nouvel appareil' : E(a.nom)}${id === moi ? ' <span style="font-size:0.55rem;color:var(--muted);font-weight:400">(ce téléphone)</span>' : ''}</div>`;
+    return `<div class="jr-entree" style="${neuf ? 'border-left:3px solid var(--accent);padding-left:10px' : ''}"><div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="min-width:0;flex:1">${nom}</div>${edition === id ? '' : `<div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">vu ${apQuand(a.der || 0, M)}</div>`}</div>
+      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}</div>
+      <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · depuis le ${apQuand(a.pre || 0, M)} · n° ${E(id.slice(0, 6))}</div></div>
+      ${edition === id ? '' : `<button type="button" onclick="apRendu('${E(id)}')" style="align-self:center;background:none;border:none;font:inherit;font-size:0.6rem;color:var(--accent);margin-left:8px;padding:6px 0">${neuf ? 'Nommer' : 'Renommer'}</button>`}</div>`;
+  };
+  let html = `<div class="mont-bloc" style="margin-top:12px"><div class="jr-resume">${tuile('Appareils', ap.length)}${tuile('Actifs 7 j', actifs)}${tuile('Nouveaux', sansNom)}</div></div>`;
+  const vx = Array.isArray(d.vieux) ? d.vieux : [];
+  if (d.grace && vx.length) html += `<div class="jr-rappel"><div class="t">PÉRIODE DE GRÂCE</div><p style="font-size:0.7rem;margin:6px 0 0;color:var(--text)">${vx.length} appareil${vx.length > 1 ? 's' : ''} encore sur une ancienne version (sans clé), vu${vx.length > 1 ? 's' : ''} ces 7 derniers jours :</p>`
+    + vx.map(v => `<p style="font-size:0.62rem;margin:4px 0 0;color:var(--muted)">${E(v.mod || '')} · ${E(v.lieu || '')} · vu ${apQuand(v.der || 0, M)}</p>`).join('')
+    + `<p style="font-size:0.62rem;margin:6px 0 0;color:var(--muted)">Acceptés jusqu'au ${E(d.graceFin || '')}. Leur version ne peut pas être connue.</p></div>`;
+  html += `<div class="jr-annee">APPAREILS</div><div class="mont-bloc">${ap.length ? ap.map(ligne).join('') : '<div class="jr-vide">Aucun appareil pour l\'instant.</div>'}</div>`;
+  html += `<div class="jr-note">Seul ton téléphone voit cette liste. Un appareil = une installation : Safari et l'icône comptent pour deux.</div>`;
+  document.getElementById('jr-corps').innerHTML = html;
+  if (edition) { const i = document.getElementById('ap-nom'); if (i) i.focus(); }
+}
+async function apNommer(id) {
+  const i = document.getElementById('ap-nom'), nom = i ? i.value : '';
+  let r = null;
+  try { r = await crPoster('/nommer', { a: crAppareil(), k: CR_CLE, cible: id, nom }); } catch (e) {}
+  if (r && r.status === 200 && r.j && r.j.ok) {
+    const a = apDonnees.appareils.find(x => x.id === id); if (a) a.nom = r.j.nom;
+    apRendu();
+  } else if (i) { i.style.borderColor = 'var(--down)'; }
+}
+crPied(false);
 function qdnAfficher() {
   if (!APP_VERSION || document.getElementById('qdn-fond')) return;
   const pw = document.getElementById('pw-screen');
@@ -6805,6 +6923,7 @@ function autoRefreshIfStale() {
 
 // Premier chargement — passe maintenant par le wrapper
 refreshAll();
+crVu();   // v2.37
 
 // Auto-refresh on focus : quand l'utilisateur revient sur l'app
 // (changement d'onglet, retour depuis l'écran d'accueil, etc.)
@@ -6816,6 +6935,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     autoRefreshIfStale();
     verifierVersion();
+    crVu();   // v2.37 : au plus toutes les 6 h
   }
 });
 
