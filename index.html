@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.43">
+<meta name="currentrun-version" content="2.44">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1201,7 +1201,7 @@ if (CR_CLE) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.43<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.44<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -6003,7 +6003,8 @@ function jrPartImage(p, photo) {
   const nL = rem ? Math.max(lignes.length, 3) : 2;
   // v2.43 : photo de la prise (facultative) : un bloc sous l'en-tête
   const PH = photo ? 224 : 0;
-  let H = 116 + PH + 150 + (lb != null ? 29 : 0) + 16 + (p.mouche ? 32 : 0) + 14 + 2 + nL * 26 + 16 + 84;
+  // v2.44 : avec photo, le poids et l'état montent à droite de la taille (place du médaillon)
+  let H = 116 + PH + 150 + (!photo && lb != null ? 29 : 0) + (photo ? 0 : 16) + (p.mouche ? 32 : 0) + 14 + 2 + nL * 26 + 16 + 84;
   cv.width = W * K; cv.height = Math.round(H * K);
   x.scale(K, K); x.textBaseline = 'alphabetic';
 
@@ -6076,9 +6077,17 @@ function jrPartImage(p, photo) {
   }
   // Poids, état, mouche
   let y = y0 + 150;
+  const sorte = p.type === 'mad' ? 'MADELEINEAU' : 'GRAND SAUMON', etat = p.remis === false ? 'GARDÉ' : 'REMIS À L’EAU';
+  if (photo) {
+    // v2.44 : à droite de la taille, alignés à droite, la dernière ligne sur la ligne de la taille
+    x.font = `9.5px ${MONO}`; x.fillStyle = PALE;
+    esp(etat, 336, y0 + 132, 1.52, 'right'); esp(sorte, 336, y0 + 116, 1.52, 'right');
+    if (lb != null) { x.font = `700 18px ${MONO}`; x.fillStyle = OR; const t = `≈ ${virgule(jrNb(lb, 1))} lb`; x.fillText(t, 336 - x.measureText(t).width, y0 + 96); }
+  } else {
   if (lb != null) { x.font = `700 18px ${MONO}`; x.fillStyle = OR; x.fillText(`≈ ${virgule(jrNb(lb, 1))} lb`, 24, y + 29); y += 29; }
   x.font = `9.5px ${MONO}`; x.fillStyle = PALE;
-  esp(`${p.type === 'mad' ? 'MADELEINEAU' : 'GRAND SAUMON'} · ${p.remis === false ? 'GARDÉ' : 'REMIS À L’EAU'}`, 24, y + 16, 1.52); y += 16;
+  esp(`${sorte} · ${etat}`, 24, y + 16, 1.52); y += 16;
+  }
   if (p.mouche) {
     x.save(); x.translate(24, y + 14); x.scale(0.75, 0.75); x.strokeStyle = OR; x.lineWidth = 1.7;
     x.beginPath(); x.arc(3.5, 7.5, 1.3, 0, 7); x.stroke(); JR_PART_MOUCHE.forEach(d => x.stroke(new Path2D(d))); x.restore();
