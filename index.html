@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.42">
+<meta name="currentrun-version" content="2.43">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -785,7 +785,10 @@
   /* v2.03 : image de la prise en grand, quand iOS ne peut pas la partager */
   #jr-part{position:fixed; inset:0; z-index:10003; background:rgba(0,0,0,.88); display:flex; flex-direction:column;
            align-items:center; justify-content:center; gap:14px; padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px)}
-  #jr-part img{max-width:100%; max-height:72vh; border-radius:10px; -webkit-touch-callout:default}
+  #jr-part img{max-width:100%; max-height:62vh; border-radius:10px; -webkit-touch-callout:default; object-fit:contain}
+  #jr-part .jr-part-bts{display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; max-width:340px}
+  #jr-part .jr-part-bts .jr-btn{max-width:none; margin-top:0; cursor:pointer}
+  #jr-part .jr-part-bts .jr-btn.or, #jr-part .jr-part-bts .jr-btn.large{grid-column:1 / -1}
   #jr-part .t{font-size:0.66rem; color:#d3e0e8; text-align:center; line-height:1.6}
   #jr-part .jr-btn{max-width:280px}
   .jr-badge{display:inline-block; font-size:0.5rem; letter-spacing:0.1em; color:var(--accent);
@@ -1198,7 +1201,7 @@ if (CR_CLE) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.42<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.43<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -5962,7 +5965,7 @@ const JR_SAL = {
 const JR_PART_MOUCHE = ['M5 7.5 H 15 Q 20 7.5 20 12.5 Q 20 17.5 15.5 17.5 Q 12 17.5 12 14 l 1.8 1.2',
   'M6 7.5 C 9 2.5 15 2 20 4.5 Q 15 5 11 7.5', 'M6.5 7.5 l -1.5 3 M8.5 7.5 l -0.5 3.2', 'M15 7.5 l 3.5 -1'];
 
-function jrPartImage(p) {
+function jrPartImage(p, photo) {
   const W = 360, K = 3, OR = '#ffcf4a', PALE = '#d3e0e8', ARG = '#b9c0c7';
   const SERIF = 'Georgia, "Times New Roman", serif', MONO = 'Menlo, "SF Mono", "Courier New", monospace';
   const SANS = '-apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
@@ -5998,7 +6001,9 @@ function jrPartImage(p) {
   }
   const lb = jrLivres(p.po);
   const nL = rem ? Math.max(lignes.length, 3) : 2;
-  let H = 116 + 150 + (lb != null ? 29 : 0) + 16 + (p.mouche ? 32 : 0) + 14 + 2 + nL * 26 + 16 + 84;
+  // v2.43 : photo de la prise (facultative) : un bloc sous l'en-tête
+  const PH = photo ? 224 : 0;
+  let H = 116 + PH + 150 + (lb != null ? 29 : 0) + 16 + (p.mouche ? 32 : 0) + 14 + 2 + nL * 26 + 16 + 84;
   cv.width = W * K; cv.height = Math.round(H * K);
   x.scale(K, K); x.textBaseline = 'alphabetic';
 
@@ -6032,8 +6037,20 @@ function jrPartImage(p) {
   const wc = x.measureText('Current').width; x.font = `italic 700 15px ${SERIF}`; x.fillStyle = OR; x.fillText('Run', 57 + wc, 86);
   const [an, mo, jo] = p.date.split('-').map(Number);
   x.font = `9px ${MONO}`; x.fillStyle = PALE; esp(`${jo} ${JR_PART_MOIS[mo - 1]} ${an} · ${p.heure}`, 336, 85, 1.44, 'right');
+  // v2.43 (option A de JP) : la photo en rectangle sur toute la largeur, sous
+  // l'en-tête, recadrée au centre (« cover »), cadre doré à coins arrondis. Elle
+  // remplace le médaillon ; sans photo, la page est exactement celle d'avant.
+  if (photo) {
+    const pw = photo.naturalWidth || photo.width, ph = photo.naturalHeight || photo.height;
+    const bw = 312, bh = 208, bx = 24, by = 116 + 2, rr = 10;
+    const cadre = () => { x.beginPath(); x.moveTo(bx + rr, by); x.arcTo(bx + bw, by, bx + bw, by + bh, rr); x.arcTo(bx + bw, by + bh, bx, by + bh, rr);
+      x.arcTo(bx, by + bh, bx, by, rr); x.arcTo(bx, by, bx + bw, by, rr); x.closePath(); };
+    x.save(); cadre(); x.clip();
+    const k = Math.max(bw / pw, bh / ph); x.drawImage(photo, bx + (bw - pw * k) / 2, by + (bh - ph * k) / 2, pw * k, ph * k);
+    x.restore(); cadre(); x.lineWidth = 1.4; x.strokeStyle = OR; x.stroke();
+  }
   // Rivière, fosse, taille, médaillon
-  const y0 = 116;
+  const y0 = 116 + PH;
   let fr = 36; x.font = `italic ${fr}px ${SERIF}`;
   while (x.measureText(s.name).width > 312 && fr > 22) { fr--; x.font = `italic ${fr}px ${SERIF}`; }
   x.fillStyle = '#fff'; x.fillText(s.name, 24, y0 + 29);
@@ -6044,6 +6061,7 @@ function jrPartImage(p) {
   while (22 + x.measureText(taille).width + 8 + wPo > 214 && ft > 48) { ft -= 2; x.font = `800 ${ft}px ${SANS}`; }
   x.fillStyle = '#fff'; x.fillText(taille, 22, y0 + 132);
   const wt = x.measureText(taille).width; x.font = `13px ${MONO}`; x.fillStyle = PALE; esp('PO', 22 + wt + 8, y0 + 132, 1.8);
+  if (!photo) {
   x.save(); x.translate(224, y0 + 54); x.scale(0.7, 0.7); x.strokeStyle = OR;
   x.beginPath(); x.arc(60, 60, 56, 0, 7); x.lineWidth = 1.6; x.stroke();
   x.globalAlpha = 0.45; x.beginPath(); x.arc(60, 60, 50.5, 0, 7); x.lineWidth = 0.7; x.stroke(); x.globalAlpha = 1;
@@ -6055,6 +6073,7 @@ function jrPartImage(p) {
   x.globalAlpha = 0.8; x.lineWidth = 1.5; x.stroke(new Path2D('M20 82 Q 30 77 40 82 T 60 82 T 80 82 T 100 82'));
   x.globalAlpha = 0.5; x.lineWidth = 1.2; x.stroke(new Path2D('M28 90 Q 38 86 48 90 T 68 90 T 88 90'));
   x.globalAlpha = 1; x.restore();
+  }
   // Poids, état, mouche
   let y = y0 + 150;
   if (lb != null) { x.font = `700 18px ${MONO}`; x.fillStyle = OR; x.fillText(`≈ ${virgule(jrNb(lb, 1))} lb`, 24, y + 29); y += 29; }
@@ -6108,10 +6127,23 @@ function jrPartImage(p) {
   return cv;
 }
 
+// v2.43 : « Partager cette prise » ouvre d'abord un APERÇU de la page. On peut y
+// ajouter une photo (photothèque ou appareil photo) qui remplace le médaillon,
+// puis « Partager » envoie la page telle qu'on la voit. Ce second toucher règle
+// la contrainte de Safari : la feuille de partage exige un geste du doigt sans
+// attente, et choisir une photo, c'est attendre. L'image et le fichier sont donc
+// prêts AVANT le toucher sur « Partager ». La photo n'est jamais gardée.
+let jrPart = null;   // { id, photo, url, fichier }
 function jrPartager(id) {
   const p = jrLire().find(q => q.id === id); if (!jrValide(p)) return;
+  jrPart = { id, photo: null, url: '', fichier: null };
+  if (!jrPartPreparer()) return;
+  jrPartAfficher();
+}
+function jrPartPreparer() {
+  const p = jrLire().find(q => q.id === jrPart.id); if (!jrValide(p)) return false;
   let url;
-  try { url = jrPartImage(p).toDataURL('image/png'); } catch (e) { jrErreur('Impossible de créer l’image de la prise.'); return; }
+  try { url = jrPartImage(p, jrPart.photo).toDataURL('image/png'); } catch (e) { jrErreur('Impossible de créer l’image de la prise.'); jrPart = null; return false; }
   const nom = ('prise-' + STATION_MAP[p.st].name + '-' + p.date).normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^A-Za-z0-9-]+/g, '-').toLowerCase() + '.png';
   let fichier = null;
@@ -6120,24 +6152,41 @@ function jrPartager(id) {
     for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     fichier = new File([u8], nom, { type: 'image/png' });
   } catch (e) {}
-  let ok = false;
-  try { ok = !!(fichier && navigator.canShare && navigator.canShare({ files: [fichier] })); } catch (e) {}
-  if (ok) {
-    // Annulé par l'utilisateur (AbortError) : rien. Autre refus : l'image en grand.
-    navigator.share({ files: [fichier] }).catch(e => { if (!e || e.name !== 'AbortError') jrPartApercu(url); });
-    return;
-  }
-  jrPartApercu(url);
+  jrPart.url = url; jrPart.fichier = fichier;
+  return true;
 }
-// Sans feuille de partage : l'image en grand, à garder par un appui long.
-function jrPartApercu(url) {
-  jrPartFermer();
-  document.body.insertAdjacentHTML('beforeend', `<div id="jr-part" role="dialog" aria-label="Image de la prise">
-    <img src="${url}" alt="Image de la prise">
-    <div class="t">Appuie longuement sur l’image pour l’enregistrer ou l’envoyer.</div>
-    <button type="button" class="jr-btn" onclick="jrPartFermer()">Fermer</button></div>`);
+function jrPartPeut() {
+  try { return !!(jrPart && jrPart.fichier && navigator.canShare && navigator.canShare({ files: [jrPart.fichier] })); } catch (e) { return false; }
 }
-function jrPartFermer() { const e = document.getElementById('jr-part'); if (e) e.remove(); }
+function jrPartAfficher(msg) {
+  const avant = document.getElementById('jr-part'); if (avant) avant.remove();
+  const peut = jrPartPeut(), ph = !!(jrPart && jrPart.photo);
+  document.body.insertAdjacentHTML('beforeend', `<div id="jr-part" role="dialog" aria-label="Partager la prise">
+    <img src="${jrPart.url}" alt="Image de la prise">
+    <div class="t">${msg ? jrEsc(msg) : peut ? (ph ? 'La photo remplace le médaillon.' : 'Tu peux ajouter une photo de la prise.') : 'Appuie longuement sur l’image pour l’enregistrer ou l’envoyer.'}</div>
+    <div class="jr-part-bts">
+      ${peut ? `<button type="button" class="jr-btn or" onclick="jrPartEnvoyer()">${ICO.partage}Partager</button>` : ''}
+      <label class="jr-btn">${ph ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" hidden onchange="jrPartPhoto(this)"></label>
+      ${ph ? '<button type="button" class="jr-btn" onclick="jrPartSansPhoto()">Retirer la photo</button>' : ''}
+      <button type="button" class="jr-btn${ph ? ' large' : ''}" onclick="jrPartFermer()">Fermer</button>
+    </div></div>`);
+}
+async function jrPartPhoto(inp) {
+  const f = inp.files && inp.files[0]; if (!f || !jrPart) return;
+  const lien = URL.createObjectURL(f), img = new Image();
+  img.src = lien;
+  try { await img.decode(); } catch (e) { URL.revokeObjectURL(lien); jrPartAfficher('Cette photo n’a pas pu être lue.'); return; }
+  jrPart.photo = img;
+  if (jrPartPreparer()) jrPartAfficher();
+  URL.revokeObjectURL(lien);
+}
+function jrPartSansPhoto() { if (!jrPart) return; jrPart.photo = null; if (jrPartPreparer()) jrPartAfficher(); }
+function jrPartEnvoyer() {
+  if (!jrPartPeut()) { jrPartAfficher(); return; }
+  // Annulé par l'utilisateur (AbortError) : rien. Autre refus : l'aperçu reste, avec la consigne.
+  navigator.share({ files: [jrPart.fichier] }).catch(e => { if (!e || e.name !== 'AbortError') jrPartAfficher('Appuie longuement sur l’image pour l’enregistrer ou l’envoyer.'); });
+}
+function jrPartFermer() { const e = document.getElementById('jr-part'); if (e) e.remove(); jrPart = null; }
 
 function jrLbHtml(po) {
   const lb = jrLivres(po);
