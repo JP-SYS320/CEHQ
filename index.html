@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.45">
+<meta name="currentrun-version" content="2.46">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -130,6 +130,7 @@
     /* v1.98 : rouge plus soutenu (avant #ff7a77, saumon) : la dernière barre de la
        journée se confondait presque avec la barre dorée voisine. */
     --down: #ff4d4a;           --down-rgb: 255,77,74;
+    --diag-orange: #ff8c1a;
     --down-texte: #ff9a97;
     --chaud: #ffb35c;
     --debit-color: #9fd6ff;
@@ -152,6 +153,7 @@
     --accent: #7d5a0c;         --acc-rgb: 125,90,12;
     --up: #0b7a43;             --up-rgb: 11,122,67;
     --down: #b8202a;           --down-rgb: 184,32,42;
+    --diag-orange: #d96500;
     --down-texte: #b8202a;
     --chaud: #b35a00;
     --debit-color: #14527a;
@@ -1205,7 +1207,7 @@ if (CR_CLE) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.45<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.46<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -6837,8 +6839,9 @@ let crVuT = 0, crVuEtat = null;
 function crPied(admin, n) {
   const c = document.getElementById('appareilCourt'); if (c) c.textContent = ' · ' + crAppareil().slice(0, 6);
   const z = document.getElementById('crAdminZone'); if (!z) return;
-  const bt = (txt, f) => `<div><button type="button" class="jr-btn" style="width:auto;display:inline-flex;margin-top:10px;padding:8px 16px;font-size:0.7rem" onclick="${f}()">${txt}</button></div>`;
-  z.innerHTML = admin ? bt('Appareils' + (n ? ' (' + n + ')' : ''), 'apOuvrir') + bt('Diagnostic', 'diagOuvrir') : '';   // v2.38 : Diagnostic
+  const bt = (txt, f) => `<button type="button" class="jr-btn" style="width:auto;display:inline-flex;margin-top:0;padding:8px 16px;font-size:0.7rem" onclick="${f}()">${txt}</button>`;
+  // v2.46 : Appareils et Diagnostic côte à côte
+  z.innerHTML = admin ? `<div style="display:flex;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap">${bt('Appareils' + (n ? ' (' + n + ')' : ''), 'apOuvrir')}${bt('Diagnostic', 'diagOuvrir')}</div>` : '';
 }
 async function crVu() {
   if (!CR_CLE || navigator.onLine === false || Date.now() - crVuT < 6 * 3600000) return;
@@ -6952,7 +6955,8 @@ function diagSources(s) {
   if (st.debit == null && /Aucune station/.test(st.msg || '')) {}
   else add('Historique CEHQ', !h.length || Date.now() - tH >= 6 * H ? 'rouge' : h.length >= 24 && Date.now() - tH < 3 * H ? 'vert' : 'orange', h.length ? `${h.length} mesures · dernière ${diagAge(tH)}` : 'aucune mesure');
   const pv = st.prevision;
-  if (!(st.debit == null && /Aucune station/.test(st.msg || ''))) add('Prévision', pv ? 'vert' : 'orange', pv ? 'reçue' : 'aucune (normal pour certaines stations)');
+  // v2.46 : rivière sans prévision CEHQ (SANS_PREVISION) : gris, pas d'avertissement
+  if (!(st.debit == null && /Aucune station/.test(st.msg || ''))) add('Prévision', pv ? 'vert' : SANS_PREVISION.has(s.id) ? 'gris' : 'orange', pv ? 'reçue' : SANS_PREVISION.has(s.id) ? 'le CEHQ n’en publie pas pour cette rivière' : 'pas encore reçue');
   const td = st.tides;
   const nT = td && !td.error ? (td.today || []).length + (td.tomorrow || []).length : 0;
   add('Marées', !td ? 'orange' : td.error ? 'rouge' : nT ? 'vert' : 'gris', !td ? 'pas encore reçues' : td.error ? 'en échec' : nT ? `${(td.today || []).length} aujourd'hui · ${(td.tomorrow || []).length} demain` : 'aucune (rivière sans marée)');
@@ -6966,7 +6970,8 @@ function diagSources(s) {
 }
 async function diagOuvrir() {
   jrVue = 'diagnostic';
-  const E = jrEsc, coul = { vert: 'var(--up)', orange: 'var(--accent)', rouge: 'var(--down)', gris: 'var(--muted)' };
+  // v2.46 : un vrai orange, bien distinct du jaune doré de l'app, du vert et du rouge
+  const E = jrEsc, coul = { vert: 'var(--up)', orange: 'var(--diag-orange)', rouge: 'var(--down)', gris: 'var(--muted)' };
   const pt = n => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${coul[n]};margin-right:8px;flex-shrink:0;margin-top:5px"></span>`;
   const ligne = (n, nom, txt) => `<div style="display:flex;align-items:flex-start;font-size:0.65rem;margin-top:5px">${pt(n)}<div style="min-width:0"><b style="color:var(--text)">${E(nom)}</b> <span style="color:var(--muted)">— ${E(txt)}</span></div></div>`;
   // Téléphone
