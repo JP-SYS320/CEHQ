@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.40">
+<meta name="currentrun-version" content="2.41">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -994,10 +994,17 @@ const CR_WORKER = 'https://currentrun-proxy.jptremblay18-cc2.workers.dev';
 const CR_CLE_K = 'cr_cle', CR_APP_K = 'cr_appareil';
 let CR_CLE = '';
 try { CR_CLE = localStorage.getItem(CR_CLE_K) || sessionStorage.getItem(CR_CLE_K) || ''; } catch (e) {}
-// k=- : version récente pas encore connectée (refusée tout de suite, sans période de grâce).
 // v2.40 : CLÉ PAR APPAREIL. Le numéro d'appareil accompagne la clé : le worker
 // vérifie que la clé est bien celle de CE téléphone, et qu'il n'a pas été retiré.
+// (k=- : pas encore de clé ; le worker refuse tout de suite, sans période de grâce.)
 function viaProxy(u) { return CR_WORKER + '/?url=' + encodeURIComponent(u) + '&a=' + crAppareil() + '&k=' + encodeURIComponent(CR_CLE || '-'); }
+// v2.41 : sans clé (écran du mot de passe), on n'interroge même pas le proxy :
+// la réponse est celle qu'il donnerait (401), sans requête. Après la connexion,
+// checkPassword relance tout (refreshAll).
+function fetchProxy(u, opts) {
+  if (!CR_CLE) return Promise.resolve(new Response('Pas de cle', { status: 401 }));
+  return fetch(viaProxy(u), opts);
+}
 // Numéro d'appareil tiré au hasard à la première ouverture (anonyme : il ne dit
 // rien de la personne). Sert au compte des appareils (crVu, plus bas).
 let crAppMemo = '';
@@ -1191,7 +1198,7 @@ if (CR_CLE) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.40<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.41<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1863,8 +1870,8 @@ function pageWorker(url) {
     const ctrl = new AbortController();
     const tmout = setTimeout(() => ctrl.abort(), 8000);
     try {
-      const res = await fetch(
-        viaProxy(url),
+      const res = await fetchProxy(
+        url,
         { cache: 'no-store', signal: ctrl.signal }
       );
       if (!res.ok) return { ok: false, status: res.status, html: '' };
@@ -1954,7 +1961,7 @@ async function hydrateHistoryIfNeeded(stationId) {
       try {
         const ctrl = new AbortController();
         tmout = setTimeout(() => ctrl.abort(), 20000);
-        const res = await fetch(viaProxy(cehqUrl), { cache: 'no-store', signal: ctrl.signal });
+        const res = await fetchProxy(cehqUrl, { cache: 'no-store', signal: ctrl.signal });
         if (!res.ok || res.status >= 400) {
           clearTimeout(tmout);
           if (attempt === 0) {
@@ -2897,8 +2904,8 @@ async function fetchMontaisons(stationId) {
 
     const controller = new AbortController();
     const tmout = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(
-      viaProxy(url),
+    const res = await fetchProxy(
+      url,
       { cache: 'no-store', signal: controller.signal }
     );
     // v1.68 : délai actif jusqu'à la fin de la lecture du corps (voir hydratation).
@@ -3078,10 +3085,9 @@ async function fetchPrevision(stationId) {
 
   try {
     const url = `https://www.cehq.gouv.qc.ca/depot/suivihydro/bd/JSON/${stationId}.json`;
-    const proxyUrl = viaProxy(url);
     const ctrl = new AbortController();
     const tmout = setTimeout(() => ctrl.abort(), 8000);
-    const res = await fetch(proxyUrl, { cache: 'no-store', signal: ctrl.signal });
+    const res = await fetchProxy(url, { cache: 'no-store', signal: ctrl.signal });
     // v1.68 : délai actif jusqu'à la fin de la lecture du corps (voir hydratation).
     // v1.67 : 404 = le CEHQ n'a PAS de fichier de prévision pour cette station.
     // C'est une réponse, pas une panne : vide. Les autres codes restent des erreurs.
@@ -3464,10 +3470,9 @@ async function fetchAnglers(s) {
   try {
     const { host, zec, point } = s.anglers;
     const manisoftUrl = `https://${host}.manisoft.ca/nombrePersonne.php?idZec=${zec}&idPointEau=${point}`;
-    const url = viaProxy(manisoftUrl);
     const controller = new AbortController();
     const tmout = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    const res = await fetchProxy(manisoftUrl, { cache: 'no-store', signal: controller.signal });
     // v1.68 : délai actif jusqu'à la fin de la lecture du corps (voir hydratation).
     if (!res.ok) { clearTimeout(tmout); return null; }
     const html = await res.text();
