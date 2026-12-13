@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.48">
+<meta name="currentrun-version" content="2.49">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -839,6 +839,11 @@
   /* v2.48 : demande d'accès en attente d'approbation */
   #pw-screen.attente #pw-input { display: none; }
   #pw-screen.attente #pw-error { color: var(--text); font-size: 0.75rem; line-height: 1.6; text-align: center; max-width: 280px; letter-spacing: 0.02em; }
+  /* v2.49 : le numéro de l'appareil, à envoyer à JP pour qu'il reconnaisse la demande */
+  #pw-num { display: none; text-align: center; }
+  #pw-screen.attente #pw-num { display: block; }
+  #pw-num .n { font-size: 2rem; font-weight: 700; color: var(--accent); letter-spacing: 0.25em; padding-left: 0.25em; -webkit-user-select: text; user-select: text; }
+  #pw-num .s { font-size: 0.6rem; color: var(--muted); line-height: 1.6; max-width: 280px; margin: 6px auto 0; letter-spacing: 0.04em; }
 </style>
 </head>
 <body>
@@ -955,6 +960,7 @@
   <input id="pw-input" type="password" placeholder="••••••••" autocomplete="off"
     onkeydown="if(event.key==='Enter') checkPassword()">
   <div id="pw-error"></div>
+  <div id="pw-num"><div class="n"></div><div class="s"></div></div>
   <div id="pw-btn" onclick="checkPassword()">Accéder</div>
 </div>
 
@@ -1056,7 +1062,9 @@ function crAttente(oui) {
   document.getElementById('pw-btn').textContent = crEnAttente ? 'Vérifier' : 'Accéder';
   if (crEnAttente) {
     e.style.display = '';
-    document.getElementById('pw-error').textContent = "JP doit approuver ce téléphone. L'accès s'ouvrira dès qu'il l'aura fait : reviens dans CurrentRun ou touche Vérifier.";
+    document.getElementById('pw-error').textContent = 'JP doit approuver ce téléphone. Envoie-lui ce numéro :';
+    document.querySelector('#pw-num .n').textContent = crAppareil().slice(0, 6);   // v2.49 : le même que dans sa liste
+    document.querySelector('#pw-num .s').textContent = "L'accès s'ouvrira dès qu'il aura approuvé : reviens dans CurrentRun ou touche Vérifier.";
   }
 }
 // Accès ouvert (connexion acceptée ou demande approuvée) : on cache l'écran et on charge tout.
@@ -1245,7 +1253,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.48<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.49<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
