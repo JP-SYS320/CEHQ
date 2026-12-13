@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.47">
+<meta name="currentrun-version" content="2.48">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -836,6 +836,9 @@
   }
   #pw-btn:active { background: rgba(var(--acc-rgb),0.1); }
   #pw-error { font-size: 0.6rem; color: var(--down); letter-spacing: 0.08em; min-height: 16px; }
+  /* v2.48 : demande d'accès en attente d'approbation */
+  #pw-screen.attente #pw-input { display: none; }
+  #pw-screen.attente #pw-error { color: var(--text); font-size: 0.75rem; line-height: 1.6; text-align: center; max-width: 280px; letter-spacing: 0.02em; }
 </style>
 </head>
 <body>
@@ -1011,7 +1014,7 @@ function viaProxy(u) { return CR_WORKER + '/?url=' + encodeURIComponent(u) + '&a
 // la réponse est celle qu'il donnerait (401), sans requête. Après la connexion,
 // checkPassword relance tout (refreshAll).
 function fetchProxy(u, opts) {
-  if (!CR_CLE) return Promise.resolve(new Response('Pas de cle', { status: 401 }));
+  if (!CR_CLE || crEnAttente) return Promise.resolve(new Response('Pas de cle', { status: 401 }));
   return fetch(viaProxy(u), opts);
 }
 // Numéro d'appareil tiré au hasard à la première ouverture (anonyme : il ne dit
@@ -1039,8 +1042,48 @@ function crGarderCle(c) {
   if (CR_CLE) { safeSetItem(CR_CLE_K, CR_CLE); try { sessionStorage.setItem(CR_CLE_K, CR_CLE); } catch (e) {} }
   else { retirerStockage(CR_CLE_K); try { sessionStorage.removeItem(CR_CLE_K); } catch (e) {} }
 }
+// v2.48 : un NOUVEL appareil doit être approuvé par JP. Le bon mot de passe
+// donne une clé encore inactive : l'écran affiche « Demande envoyée » jusqu'à
+// l'approbation (vérifiée à chaque ouverture et au bouton Vérifier).
+const CR_ATT_K = 'cr_attente';
+let crEnAttente = lireStockage(CR_ATT_K) === '1';
+function crAttente(oui) {
+  crEnAttente = !!oui;
+  if (oui) safeSetItem(CR_ATT_K, '1'); else retirerStockage(CR_ATT_K);
+  const e = document.getElementById('pw-screen'); if (!e) return;
+  e.classList.toggle('attente', crEnAttente);
+  document.getElementById('pw-subtitle').textContent = crEnAttente ? 'Demande envoyée' : 'Accès privé — Mot de passe requis';
+  document.getElementById('pw-btn').textContent = crEnAttente ? 'Vérifier' : 'Accéder';
+  if (crEnAttente) {
+    e.style.display = '';
+    document.getElementById('pw-error').textContent = "JP doit approuver ce téléphone. L'accès s'ouvrira dès qu'il l'aura fait : reviens dans CurrentRun ou touche Vérifier.";
+  }
+}
+// Accès ouvert (connexion acceptée ou demande approuvée) : on cache l'écran et on charge tout.
+function crEntrer() {
+  document.getElementById('pw-error').textContent = '';
+  document.getElementById('pw-screen').style.display = 'none';
+  if (typeof qdnAfficher === 'function') setTimeout(qdnAfficher, 600);   // v1.92
+  // Force reflow header sticky — bug Safari iOS
+  const h = document.querySelector('header');
+  h.style.display = 'none';
+  requestAnimationFrame(() => {
+    h.style.display = '';
+    window.scrollTo(0, 1);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
+  });
+  if (typeof refreshAll === 'function') refreshAll();
+}
 let pwEnCours = false;
 async function checkPassword() {
+  // v2.48 : en attente, le bouton « Vérifier » redemande au worker.
+  if (crEnAttente) {
+    if (pwEnCours) return;
+    pwEnCours = true; document.getElementById('pw-error').textContent = 'Vérification…';
+    crVuT = 0; try { await crVu(); } finally { pwEnCours = false; }
+    if (crEnAttente) crAttente(true);
+    return;
+  }
   const input = document.getElementById('pw-input');
   const error = document.getElementById('pw-error');
   if (pwEnCours) return;
@@ -1051,23 +1094,16 @@ async function checkPassword() {
   if (r && r.status === 200 && r.j && (r.j.cleA || r.j.cle)) {
     crGarderCle(r.j.cleA || r.j.cle);   // v2.40 : cleA = clé de cet appareil
     retirerStockage('auth'); try { sessionStorage.removeItem('auth'); } catch (e) {}
-    error.textContent = ''; input.value = '';
-    document.getElementById('pw-screen').style.display = 'none';
-    if (typeof qdnAfficher === 'function') setTimeout(qdnAfficher, 600);   // v1.92
-    // Force reflow header sticky — bug Safari iOS
-    const h = document.querySelector('header');
-    h.style.display = 'none';
-    requestAnimationFrame(() => {
-      h.style.display = '';
-      window.scrollTo(0, 1);
-      requestAnimationFrame(() => window.scrollTo(0, 0));
-    });
+    input.value = '';
+    if (r.j.attente) { crAttente(true); return; }   // v2.48 : nouvel appareil, JP doit l'approuver
+    crAttente(false);
     // Les requêtes du proxy faites derrière cet écran ont été refusées (pas de clé) : on recharge.
     if (typeof crVu === 'function') { crVuT = 0; crVu(); }
-    if (typeof refreshAll === 'function') refreshAll();
+    crEntrer();
   } else {
     error.textContent = !r ? 'Pas de réseau : la connexion demande Internet.'
-      : r.status === 429 ? 'Trop d\'essais. Réessaie dans 15 minutes.'
+      : r.status === 429 && r.j && r.j.erreur === 'demandes' ? 'Trop de demandes d\'accès aujourd\'hui. Réessaie demain.'
+      : r.status === 429 ? 'Trop d\'essais. Réessaie plus tard.'
       : r.status === 403 && r.j && r.j.erreur === 'retire' ? 'Accès retiré par l\'administrateur.'
       : r.status === 401 ? 'Mot de passe incorrect' : 'Service indisponible. Réessaie dans un moment.';
     if (r && r.status === 401) input.value = '';
@@ -1076,13 +1112,15 @@ async function checkPassword() {
 }
 // Mot de passe changé (le worker refuse la clé) : retour à l'écran du mot de passe.
 function crDeconnecter(msg) {
-  crGarderCle('');
+  crGarderCle(''); crAttente(false);
   const e = document.getElementById('pw-screen'); if (!e) return;
   e.style.display = '';
   document.getElementById('pw-error').textContent = msg || '';
   document.getElementById('pw-input').value = '';
 }
-if (CR_CLE) {
+if (CR_CLE && crEnAttente) {
+  crAttente(true);   // v2.48 : demande en attente, l'approbation est vérifiée par crVu
+} else if (CR_CLE) {
   document.getElementById('pw-screen').style.display = 'none';
 } else {
   // Ami déjà entré avec une version d'avant la v2.37 : on lui dit pourquoi.
@@ -1207,7 +1245,7 @@ if (CR_CLE) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.47<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.48<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -6849,15 +6887,18 @@ function crPied(admin, n) {
   z.innerHTML = admin ? `<div style="display:flex;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap">${bt('Appareils' + (n ? ' (' + n + ')' : ''), 'apOuvrir')}${bt('Diagnostic', 'diagOuvrir')}</div>` : '';
 }
 async function crVu() {
-  if (!CR_CLE || navigator.onLine === false || Date.now() - crVuT < 6 * 3600000) return;
+  if (!CR_CLE || navigator.onLine === false || (!crEnAttente && Date.now() - crVuT < 6 * 3600000)) return;   // v2.48 : en attente, à chaque fois
   crVuT = Date.now();
   let r = null;
   try { r = await crPoster('/vu', { a: crAppareil(), v: APP_VERSION, k: CR_CLE }); } catch (e) {}
   crVuEtat = { t: Date.now(), status: r ? r.status : 0, cle: r && r.j ? r.j.cle : null };   // v2.38 : pour le diagnostic
   if (!r || r.status !== 200 || !r.j) { crVuT = 0; return; }   // réseau ou worker en panne : réessayé au prochain retour
   if (r.j.retire) { crPied(false); crDeconnecter('Accès retiré par l\'administrateur.'); return; }   // v2.40
+  if (r.j.demandes) { crPied(false); crDeconnecter('Trop de demandes d\'accès aujourd\'hui. Réessaie demain.'); return; }   // v2.48
   if (r.j.cle === false) { crPied(false); crDeconnecter('Le mot de passe a changé. Entre le nouveau.'); return; }
   if (r.j.cleA && r.j.cleA !== CR_CLE) crGarderCle(r.j.cleA);   // v2.40 : clé commune remplacée par celle de l'appareil, sans rien demander
+  if (r.j.attente) { crPied(false); crAttente(true); return; }   // v2.48 : pas encore approuvé
+  if (crEnAttente) { crAttente(false); crEntrer(); }             // v2.48 : JP vient d'approuver
   crPied(!!r.j.admin, r.j.n);
 }
 // Liste « Mes appareils » (administrateur seulement ; le worker vérifie).
@@ -6883,8 +6924,9 @@ async function apOuvrir() {
 }
 function apRendu(edition, confirme) {
   const d = apDonnees, M = d.maintenant || Date.now(), moi = crAppareil(), E = jrEsc;
-  const ap = d.appareils.slice().sort((x, y) => (!!x.retire - !!y.retire) || (x.pre || 0) - (y.pre || 0));   // v2.40 : retirés à la fin
-  const actifs = ap.filter(a => M - (a.der || 0) < 7 * 86400000).length, sansNom = ap.filter(a => !a.nom).length;
+  const tous = d.appareils.slice().sort((x, y) => (!!x.retire - !!y.retire) || (x.pre || 0) - (y.pre || 0));   // v2.40 : retirés à la fin
+  const att = tous.filter(a => a.attente && !a.retire), ap = tous.filter(a => !(a.attente && !a.retire));   // v2.48 : demandes à part
+  const actifs = ap.filter(a => M - (a.der || 0) < 7 * 86400000).length, sansNom = ap.filter(a => !a.nom && !a.retire).length;
   const tuile = (lab, n) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.4rem">${n}</div></div>`;
   const ligne = a => {
     const neuf = !a.nom, id = String(a.id || ''), retire = !!a.retire;
@@ -6905,11 +6947,20 @@ function apRendu(edition, confirme) {
         ${admin ? '' : retire ? `<button type="button" onclick="apRetirer('${E(id)}', false)" style="background:none;border:none;font:inherit;font-size:0.6rem;color:var(--up);padding:6px 0">Rétablir</button>`
           : `<button type="button" onclick="apRendu(null, '${E(id)}')" style="background:none;border:none;font:inherit;font-size:0.6rem;color:var(--down);padding:6px 0">Retirer</button>`}</div>`}</div>`;
   };
+  // v2.48 : demande d'accès (bon mot de passe, appareil inconnu) : rien ne marche chez lui avant « Approuver ».
+  const demande = a => { const id = String(a.id || '');
+    return `<div class="jr-entree" style="border-left:3px solid var(--diag-orange);padding-left:10px"><div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;font-weight:700;color:var(--diag-orange)">Demande d'accès</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${apQuand(a.attente || a.pre || 0, M)}</div></div>
+      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}</div>
+      <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · n° ${E(id.slice(0, 6))}</div>
+      ${confirme === id ? `<div style="margin-top:8px;font-size:0.65rem;color:var(--text)">Refuser cette demande ?</div><div style="display:flex;gap:8px;margin-top:6px">
+        <button type="button" class="jr-btn danger" style="width:auto;padding:8px 14px" onclick="apRetirer('${E(id)}', true)">Refuser</button>
+        <button type="button" class="jr-btn" style="width:auto;padding:8px 14px" onclick="apRendu()">Annuler</button></div>`
+      : `<div style="display:flex;gap:8px;margin-top:8px">
+        <button type="button" class="jr-btn or" style="width:auto;padding:8px 16px;margin-top:0" onclick="apRetirer('${E(id)}', false)">Approuver</button>
+        <button type="button" class="jr-btn danger" style="width:auto;padding:8px 16px;margin-top:0" onclick="apRendu(null, '${E(id)}')">Refuser</button></div>`}</div></div>`; };
   let html = `<div class="mont-bloc" style="margin-top:12px"><div class="jr-resume">${tuile('Appareils', ap.length)}${tuile('Actifs 7 j', actifs)}${tuile('Nouveaux', sansNom)}</div></div>`;
-  const vx = Array.isArray(d.vieux) ? d.vieux : [];
-  if (d.grace && vx.length) html += `<div class="jr-rappel"><div class="t">PÉRIODE DE GRÂCE</div><p style="font-size:0.7rem;margin:6px 0 0;color:var(--text)">${vx.length} appareil${vx.length > 1 ? 's' : ''} encore sur une ancienne version (sans clé), vu${vx.length > 1 ? 's' : ''} ces 7 derniers jours :</p>`
-    + vx.map(v => `<p style="font-size:0.62rem;margin:4px 0 0;color:var(--muted)">${E(v.mod || '')} · ${E(v.lieu || '')} · vu ${apQuand(v.der || 0, M)}</p>`).join('')
-    + `<p style="font-size:0.62rem;margin:6px 0 0;color:var(--muted)">Acceptés jusqu'au ${E(d.graceFin || '')}. Leur version ne peut pas être connue.</p></div>`;
+  if (att.length) html += `<div class="jr-annee" style="color:var(--diag-orange)">DEMANDES EN ATTENTE</div><div class="mont-bloc">${att.map(demande).join('')}</div>`;
   html += `<div class="jr-annee">APPAREILS</div><div class="mont-bloc">${ap.length ? ap.map(ligne).join('') : '<div class="jr-vide">Aucun appareil pour l\'instant.</div>'}</div>`;
   html += `<div class="jr-note">Seul ton téléphone voit cette liste. Un appareil = une installation : Safari et l'icône comptent pour deux.</div>`;
   document.getElementById('jr-corps').innerHTML = html;
@@ -6921,7 +6972,7 @@ async function apRetirer(id, oui) {
   let r = null;
   try { r = await crPoster('/retirer', { a: crAppareil(), k: CR_CLE, cible: id, retire: oui }); } catch (e) {}
   if (r && r.status === 200 && r.j && r.j.ok) {
-    const a = apDonnees.appareils.find(x => x.id === id); if (a) a.retire = r.j.retire || 0;
+    const a = apDonnees.appareils.find(x => x.id === id); if (a) { a.retire = r.j.retire || 0; a.attente = 0; }   // v2.48 : approuver = rétablir
     apRendu();
   } else apRendu();
 }
