@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.46">
+<meta name="currentrun-version" content="2.47">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1207,7 +1207,7 @@ if (CR_CLE) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.46<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.47<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -5189,7 +5189,7 @@ function buildCards() {
     const nameHtml = sansCehq
       ? s.name
       : `<a href="${cehqUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--lien)">${s.name}</a>`;
-    const sousTitre = s.id === 'PATAPEDIA' ? "HAUTEUR D'EAU — CGRMP"
+    const sousTitre = s.id === 'PATAPEDIA' ? "JAUGE CGRMP"
                     : s.id === 'MITIS'     ? 'AUCUNE STATION CEHQ'
                     :                        `STATION ${s.id}`;
 
@@ -6724,6 +6724,11 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
+  // v2.47 : ce qui touche les amis depuis la v2.30 (le reste est réservé à JP ou invisible).
+  '2.47': [
+    '<b>Photo dans le partage</b> : dans le journal, « Partager cette prise » ouvre maintenant un aperçu. Touche « Ajouter une photo » : ta photo de la prise remplace le médaillon.',
+    '<b>Sauvegarde du journal</b> : tes prises ne sont que sur ton téléphone. Quand il faut, le journal te propose « Exporter » : garde le fichier, il te permet de tout retrouver si tu changes de téléphone.'
+  ],
   // v2.30 : une seule note pour tout ce qui est arrivé depuis la v2.03 (audit : la liste n'avait pas suivi).
   '2.30': [
     '<b>Noter une prise</b> : déplie une rivière et touche « Noter une prise », à côté de « Fosses ». Débit, marée, pluie et température s\'ajoutent tout seuls.',
