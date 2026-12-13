@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.49">
+<meta name="currentrun-version" content="2.50">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -843,6 +843,19 @@
   #pw-num { display: none; text-align: center; }
   #pw-screen.attente #pw-num { display: block; }
   #pw-num .n { font-size: 2rem; font-weight: 700; color: var(--accent); letter-spacing: 0.25em; padding-left: 0.25em; -webkit-user-select: text; user-select: text; }
+  /* v2.50 : ouverte dans un navigateur, l'écran montre d'abord comment installer l'app */
+  #pw-inst { display: none; width: 100%; max-width: 300px; background: var(--surface); border: 1px solid var(--accent); border-radius: 12px;
+    padding: 14px 14px 12px; font-size: 0.7rem; color: var(--text); line-height: 1.5; }
+  #pw-screen.installer #pw-inst { display: block; }
+  #pw-screen.installer #pw-input, #pw-screen.installer #pw-btn, #pw-screen.installer #pw-error { display: none; }
+  #pw-inst .t { font-family: 'Playfair Display', serif; font-style: italic; font-size: 1rem; margin-bottom: 6px; }
+  #pw-inst .t b { color: var(--accent); }
+  #pw-inst ol { margin: 6px 0 8px 18px; padding: 0; }
+  #pw-inst li { margin: 3px 0; }
+  #pw-inst .ico { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; stroke: var(--accent); fill: none; stroke-width: 2; }
+  #pw-inst .av { font-size: 0.62rem; color: var(--muted); margin: 4px 0 10px; }
+  #pw-inst button { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid rgba(var(--acc-rgb),0.45); background: none;
+    color: var(--muted); font: inherit; font-size: 0.62rem; letter-spacing: 0.04em; }
   #pw-num .s { font-size: 0.6rem; color: var(--muted); line-height: 1.6; max-width: 280px; margin: 6px auto 0; letter-spacing: 0.04em; }
 </style>
 </head>
@@ -959,6 +972,7 @@
   <div id="pw-subtitle">Accès privé — Mot de passe requis</div>
   <input id="pw-input" type="password" placeholder="••••••••" autocomplete="off"
     onkeydown="if(event.key==='Enter') checkPassword()">
+  <div id="pw-inst"></div>
   <div id="pw-error"></div>
   <div id="pw-num"><div class="n"></div><div class="s"></div></div>
   <div id="pw-btn" onclick="checkPassword()">Accéder</div>
@@ -1058,6 +1072,7 @@ function crAttente(oui) {
   if (oui) safeSetItem(CR_ATT_K, '1'); else retirerStockage(CR_ATT_K);
   const e = document.getElementById('pw-screen'); if (!e) return;
   e.classList.toggle('attente', crEnAttente);
+  if (crEnAttente) e.classList.remove('installer');
   document.getElementById('pw-subtitle').textContent = crEnAttente ? 'Demande envoyée' : 'Accès privé — Mot de passe requis';
   document.getElementById('pw-btn').textContent = crEnAttente ? 'Vérifier' : 'Accéder';
   if (crEnAttente) {
@@ -1072,6 +1087,7 @@ function crEntrer() {
   document.getElementById('pw-error').textContent = '';
   document.getElementById('pw-screen').style.display = 'none';
   if (typeof qdnAfficher === 'function') setTimeout(qdnAfficher, 600);   // v1.92
+  if (typeof instAfficher === 'function') setTimeout(instAfficher, 1500);   // v2.50 : dans Safari, rappeler d'installer l'app
   // Force reflow header sticky — bug Safari iOS
   const h = document.querySelector('header');
   h.style.display = 'none';
@@ -1111,7 +1127,7 @@ async function checkPassword() {
   } else {
     error.textContent = !r ? 'Pas de réseau : la connexion demande Internet.'
       : r.status === 429 && r.j && r.j.erreur === 'demandes' ? 'Trop de demandes d\'accès aujourd\'hui. Réessaie demain.'
-      : r.status === 429 ? 'Trop d\'essais. Réessaie plus tard.'
+      : r.status === 429 ? 'Trop d\'essais. Réessaie demain.'
       : r.status === 403 && r.j && r.j.erreur === 'retire' ? 'Accès retiré par l\'administrateur.'
       : r.status === 401 ? 'Mot de passe incorrect' : 'Service indisponible. Réessaie dans un moment.';
     if (r && r.status === 401) input.value = '';
@@ -1121,6 +1137,7 @@ async function checkPassword() {
 // Mot de passe changé (le worker refuse la clé) : retour à l'écran du mot de passe.
 function crDeconnecter(msg) {
   crGarderCle(''); crAttente(false);
+  document.getElementById('pw-screen').classList.remove('installer');   // v2.50 : le message doit se voir
   const e = document.getElementById('pw-screen'); if (!e) return;
   e.style.display = '';
   document.getElementById('pw-error').textContent = msg || '';
@@ -1253,7 +1270,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.49<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.50<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -6904,9 +6921,11 @@ async function crVu() {
   if (r.j.retire) { crPied(false); crDeconnecter('Accès retiré par l\'administrateur.'); return; }   // v2.40
   if (r.j.demandes) { crPied(false); crDeconnecter('Trop de demandes d\'accès aujourd\'hui. Réessaie demain.'); return; }   // v2.48
   if (r.j.cle === false) { crPied(false); crDeconnecter('Le mot de passe a changé. Entre le nouveau.'); return; }
-  if (r.j.cleA && r.j.cleA !== CR_CLE) crGarderCle(r.j.cleA);   // v2.40 : clé commune remplacée par celle de l'appareil, sans rien demander
+  const echange = !!(r.j.cleA && r.j.cleA !== CR_CLE);
+  if (echange) crGarderCle(r.j.cleA);   // v2.40 : clé commune remplacée par celle de l'appareil, sans rien demander
   if (r.j.attente) { crPied(false); crAttente(true); return; }   // v2.48 : pas encore approuvé
   if (crEnAttente) { crAttente(false); crEntrer(); }             // v2.48 : JP vient d'approuver
+  else if (echange && typeof refreshAll === 'function') refreshAll();   // v2.50 : les débits demandés avec l'ancienne clé ont été refusés
   crPied(!!r.j.admin, r.j.n);
 }
 // Liste « Mes appareils » (administrateur seulement ; le worker vérifie).
@@ -7104,22 +7123,37 @@ function instAfficher() {
   const pw = document.getElementById('pw-screen'); if (pw && pw.style.display !== 'none') return;
   if (document.getElementById('qdn-fond')) return;
   const t = +(lireStockage(INST_PLUS_TARD) || 0); if (t && Date.now() - t < 86400000) return;   // « Plus tard » : de retour le lendemain (JP)
-  const partage = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
-  const corps = {
-    ios: `<div class="t">Installe <b>CurrentRun</b></div>
-      <ol><li>Touche ${partage} <b>Partager</b>, en bas de Safari.</li><li>Choisis <b>« Sur l'écran d'accueil »</b>.</li><li>Touche <b>Ajouter</b>, puis ouvre l'app par son icône.</li></ol>
-      <div class="av">Le journal noté ici, dans Safari, ne suit pas dans l'icône.</div>`,
-    android: `<div class="t">Installe <b>CurrentRun</b></div>
-      <ol><li>Touche <b>⋮</b>, en haut de Chrome.</li><li>Choisis <b>« Ajouter à l'écran d'accueil »</b>.</li><li>Ouvre ensuite l'app par son icône.</li></ol>
-      <div class="av">Le journal noté ici, dans Chrome, ne suit pas dans l'icône.</div>`,
-    appli: `<div class="t">Ouvre <b>CurrentRun</b> dans Safari</div>
-      <ol><li>Touche <b>•••</b> ou ${partage}, en haut ou en bas de l'écran.</li><li>Choisis <b>« Ouvrir dans Safari »</b> (ou « Ouvrir dans le navigateur »).</li><li>Dans Safari, ajoute-la à l'écran d'accueil.</li></ol>
-      <div class="av">Ici, dans Messenger, l'app ne peut pas s'installer et le journal ne serait pas gardé.</div>`
-  }[mode];
+  const corps = instCorps(mode) + `<div class="av">${{ ios: 'Le journal noté ici, dans Safari, ne suit pas dans l\'icône.', android: 'Le journal noté ici, dans Chrome, ne suit pas dans l\'icône.',
+    appli: 'Ici, dans Messenger, l\'app ne peut pas s\'installer et le journal ne serait pas gardé.' }[mode]}</div>`;
   const b = document.createElement('div'); b.id = 'inst-bandeau'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Installer CurrentRun');
   b.innerHTML = corps + `<button type="button" onclick="instPlusTard()">Plus tard</button>`;
   document.body.appendChild(b);
 }
+// Titre et étapes d'installation selon l'endroit où l'app est ouverte (bandeau et, v2.50, écran du mot de passe).
+function instCorps(mode) {
+  const partage = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+  return {
+    ios: `<div class="t">Installe <b>CurrentRun</b></div>
+      <ol><li>Touche ${partage} <b>Partager</b>, en bas de Safari.</li><li>Choisis <b>« Sur l'écran d'accueil »</b>.</li><li>Touche <b>Ajouter</b>, puis ouvre l'app par son icône.</li></ol>`,
+    android: `<div class="t">Installe <b>CurrentRun</b></div>
+      <ol><li>Touche <b>⋮</b>, en haut de Chrome.</li><li>Choisis <b>« Ajouter à l'écran d'accueil »</b>.</li><li>Ouvre ensuite l'app par son icône.</li></ol>`,
+    appli: `<div class="t">Ouvre <b>CurrentRun</b> dans Safari</div>
+      <ol><li>Touche <b>•••</b> ou ${partage}, en haut ou en bas de l'écran.</li><li>Choisis <b>« Ouvrir dans Safari »</b> (ou « Ouvrir dans le navigateur »).</li><li>Dans Safari, ajoute-la à l'écran d'accueil.</li></ol>`
+  }[mode];
+}
+// v2.50 : ouverte dans un navigateur, sans clé : l'écran du mot de passe montre d'abord
+// comment installer l'app. Le mot de passe se tape alors une seule fois, dans l'icône
+// (Safari et l'icône sont deux installations : deux numéros, deux demandes à JP).
+function pwInstaller(oui) {
+  const e = document.getElementById('pw-screen'), mode = oui ? instMode() : null;
+  e.classList.toggle('installer', !!mode);
+  if (!mode) return;
+  const ici = { ios: 'dans Safari', android: 'dans Chrome', appli: 'ici' }[mode];
+  document.getElementById('pw-inst').innerHTML = instCorps(mode)
+    + `<div class="av">Entre ensuite le mot de passe dans l'app installée : il ne sera demandé qu'une fois.</div>`
+    + `<button type="button" onclick="pwInstaller(false);document.getElementById('pw-input').focus()">Utiliser ${ici} quand même</button>`;
+}
+if (!CR_CLE && !crEnAttente) pwInstaller(true);
 function instPlusTard() {
   safeSetItem(INST_PLUS_TARD, String(Date.now()));
   const b = document.getElementById('inst-bandeau'); if (b) b.remove();
