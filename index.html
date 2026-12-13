@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.50">
+<meta name="currentrun-version" content="2.51">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -686,6 +686,16 @@
           -webkit-appearance:none; appearance:none}
   .jr-btn.or{background:var(--accent); color:var(--bg); border:none; font-weight:700}
   .jr-btn.danger{color:var(--down); border-color:rgba(var(--down-rgb),0.45)}
+  /* v2.51 : actions d'un appareil, côte à côte, assez grandes pour le doigt (44 px). Dans la
+     confirmation, « Annuler » prend la place de « Retirer » : un double toucher annule. */
+  .ap-acts{display:flex; gap:12px; margin-top:10px}
+  .ap-acts .jr-btn{flex:1; width:auto; margin-top:0; min-height:44px; padding:8px; font-size:0.68rem; letter-spacing:0.04em}
+  .jr-btn.retab{color:var(--up); border-color:var(--up)}
+  /* v2.51 : appareils retirés repliés en bas (ils restent bloqués) */
+  #ap-ret summary{list-style:none; cursor:pointer; padding:14px 0 4px; -webkit-user-select:none; user-select:none}
+  #ap-ret summary::-webkit-details-marker{display:none}
+  #ap-ret summary::after{content:' · AFFICHER'; color:var(--muted)}
+  #ap-ret[open] summary::after{content:' · MASQUER'}
   .jr-btn svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
   .jr-cond{font-size:0.62rem; color:var(--muted); line-height:1.9; overflow-wrap:anywhere}
   .jr-cond b{color:var(--text)}
@@ -1270,7 +1280,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.50<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.51<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -6929,7 +6939,7 @@ async function crVu() {
   crPied(!!r.j.admin, r.j.n);
 }
 // Liste « Mes appareils » (administrateur seulement ; le worker vérifie).
-let apDonnees = null;
+let apDonnees = null, apRetOuvert = false;   // v2.51 : section « Retirés » ouverte ou non
 function apQuand(t, maint) {
   const j = x => new Date(x - 5 * 3600000).toISOString().slice(0, 10);
   if (j(t) === j(maint)) return "aujourd'hui";
@@ -6953,7 +6963,7 @@ function apRendu(edition, confirme) {
   const d = apDonnees, M = d.maintenant || Date.now(), moi = crAppareil(), E = jrEsc;
   const tous = d.appareils.slice().sort((x, y) => (!!x.retire - !!y.retire) || (x.pre || 0) - (y.pre || 0));   // v2.40 : retirés à la fin
   const att = tous.filter(a => a.attente && !a.retire), ap = tous.filter(a => !(a.attente && !a.retire));   // v2.48 : demandes à part
-  const actifs = ap.filter(a => M - (a.der || 0) < 7 * 86400000).length, sansNom = ap.filter(a => !a.nom && !a.retire).length;
+  const actifs = ap.filter(a => !a.retire && M - (a.der || 0) < 7 * 86400000).length, sansNom = ap.filter(a => !a.nom && !a.retire).length;
   const tuile = (lab, n) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.4rem">${n}</div></div>`;
   const ligne = a => {
     const neuf = !a.nom, id = String(a.id || ''), retire = !!a.retire;
@@ -6966,13 +6976,13 @@ function apRendu(edition, confirme) {
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}</div>
       <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · depuis ${(q => /^\d/.test(q) ? 'le ' + q : q)(apQuand(a.pre || 0, M))} · n° ${E(id.slice(0, 6))}</div>
       ${retire ? `<div style="font-size:0.55rem;letter-spacing:0.15em;color:var(--down);font-weight:700;margin-top:4px">ACCÈS RETIRÉ ${apQuand(a.retire, M).toUpperCase()}</div>` : ''}
-      ${confirme === id ? `<div style="margin-top:8px;font-size:0.65rem;color:var(--text)">Retirer l'accès à ${E(a.nom || 'cet appareil')} ?</div><div style="display:flex;gap:8px;margin-top:6px">
-        <button type="button" class="jr-btn danger" style="width:auto;padding:8px 14px" onclick="apRetirer('${E(id)}', true)">Retirer l'accès</button>
-        <button type="button" class="jr-btn" style="width:auto;padding:8px 14px" onclick="apRendu()">Annuler</button></div>` : ''}</div>
-      ${edition === id || confirme === id ? '' : `<div style="align-self:center;display:flex;flex-direction:column;align-items:flex-end;margin-left:8px">
-        <button type="button" onclick="apRendu('${E(id)}')" style="background:none;border:none;font:inherit;font-size:0.6rem;color:var(--accent);padding:6px 0">${neuf ? 'Nommer' : 'Renommer'}</button>
-        ${admin ? '' : retire ? `<button type="button" onclick="apRetirer('${E(id)}', false)" style="background:none;border:none;font:inherit;font-size:0.6rem;color:var(--up);padding:6px 0">Rétablir</button>`
-          : `<button type="button" onclick="apRendu(null, '${E(id)}')" style="background:none;border:none;font:inherit;font-size:0.6rem;color:var(--down);padding:6px 0">Retirer</button>`}</div>`}</div>`;
+      ${confirme === id ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Retirer l'accès à ${E(a.nom || 'cet appareil')} ?</div><div class="ap-acts">
+        <button type="button" class="jr-btn danger" onclick="apRetirer('${E(id)}', true)">Retirer l'accès</button>
+        <button type="button" class="jr-btn" onclick="apRendu()">Annuler</button></div>`
+      : edition === id ? '' : `<div class="ap-acts">
+        <button type="button" class="jr-btn" onclick="apRendu('${E(id)}')">${neuf ? 'Nommer' : 'Renommer'}</button>
+        ${admin ? '' : retire ? `<button type="button" class="jr-btn retab" onclick="apRetirer('${E(id)}', false)">Rétablir</button>`
+          : `<button type="button" class="jr-btn danger" onclick="apRendu(null, '${E(id)}')">Retirer</button>`}</div>`}</div></div>`;
   };
   // v2.48 : demande d'accès (bon mot de passe, appareil inconnu) : rien ne marche chez lui avant « Approuver ».
   const demande = a => { const id = String(a.id || '');
@@ -6980,15 +6990,17 @@ function apRendu(edition, confirme) {
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;font-weight:700;color:var(--diag-orange)">Demande d'accès</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${apQuand(a.attente || a.pre || 0, M)}</div></div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}</div>
       <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · n° ${E(id.slice(0, 6))}</div>
-      ${confirme === id ? `<div style="margin-top:8px;font-size:0.65rem;color:var(--text)">Refuser cette demande ?</div><div style="display:flex;gap:8px;margin-top:6px">
-        <button type="button" class="jr-btn danger" style="width:auto;padding:8px 14px" onclick="apRetirer('${E(id)}', true)">Refuser</button>
-        <button type="button" class="jr-btn" style="width:auto;padding:8px 14px" onclick="apRendu()">Annuler</button></div>`
-      : `<div style="display:flex;gap:8px;margin-top:8px">
-        <button type="button" class="jr-btn or" style="width:auto;padding:8px 16px;margin-top:0" onclick="apRetirer('${E(id)}', false)">Approuver</button>
-        <button type="button" class="jr-btn danger" style="width:auto;padding:8px 16px;margin-top:0" onclick="apRendu(null, '${E(id)}')">Refuser</button></div>`}</div></div>`; };
-  let html = `<div class="mont-bloc" style="margin-top:12px"><div class="jr-resume">${tuile('Appareils', ap.length)}${tuile('Actifs 7 j', actifs)}${tuile('Nouveaux', sansNom)}</div></div>`;
+      ${confirme === id ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Refuser cette demande ?</div><div class="ap-acts">
+        <button type="button" class="jr-btn danger" onclick="apRetirer('${E(id)}', true)">Refuser</button>
+        <button type="button" class="jr-btn" onclick="apRendu()">Annuler</button></div>`
+      : `<div class="ap-acts">
+        <button type="button" class="jr-btn or" onclick="apRetirer('${E(id)}', false)">Approuver</button>
+        <button type="button" class="jr-btn danger" onclick="apRendu(null, '${E(id)}')">Refuser</button></div>`}</div></div>`; };
+  let html = `<div class="mont-bloc" style="margin-top:12px"><div class="jr-resume">${tuile('Appareils', ap.filter(a => !a.retire).length)}${tuile('Actifs 7 j', actifs)}${tuile('Nouveaux', sansNom)}</div></div>`;
   if (att.length) html += `<div class="jr-annee" style="color:var(--diag-orange)">DEMANDES EN ATTENTE</div><div class="mont-bloc">${att.map(demande).join('')}</div>`;
-  html += `<div class="jr-annee">APPAREILS</div><div class="mont-bloc">${ap.length ? ap.map(ligne).join('') : '<div class="jr-vide">Aucun appareil pour l\'instant.</div>'}</div>`;
+  const actifsL = ap.filter(a => !a.retire), ret = ap.filter(a => a.retire);   // v2.51 : retirés repliés en bas
+  html += `<div class="jr-annee">APPAREILS</div><div class="mont-bloc">${actifsL.length ? actifsL.map(ligne).join('') : '<div class="jr-vide">Aucun appareil pour l\'instant.</div>'}</div>`;
+  if (ret.length) html += `<details id="ap-ret"${apRetOuvert || ret.some(a => a.id === edition || a.id === confirme) ? ' open' : ''} ontoggle="apRetOuvert=this.open"><summary class="jr-annee" style="color:var(--muted)">RETIRÉS (${ret.length})</summary><div class="mont-bloc">${ret.map(ligne).join('')}</div></details>`;
   html += `<div class="jr-note">Seul ton téléphone voit cette liste. Un appareil = une installation : Safari et l'icône comptent pour deux.</div>`;
   document.getElementById('jr-corps').innerHTML = html;
   if (edition) { const i = document.getElementById('ap-nom'); if (i) i.focus(); }
