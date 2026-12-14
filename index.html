@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.53">
+<meta name="currentrun-version" content="2.54">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -693,6 +693,15 @@
   .ap-acts{display:flex; gap:12px; margin-top:10px}
   .ap-acts .jr-btn{flex:1; width:auto; margin-top:0; min-height:44px; padding:8px; font-size:0.68rem; letter-spacing:0.04em}
   .jr-btn.retab{color:var(--up); border-color:var(--up)}
+  /* v2.54 : observations de passage de la run */
+  .ro-form{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px}
+  .ro-form .plein{grid-column:1 / -1}
+  .ro-obs{padding:10px 0; border-top:1px solid rgba(var(--acc-rgb),0.15)}
+  .ro-obs:first-child{border-top:none}
+  .ro-l1{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:0.8rem; color:var(--text)}
+  .ro-l2{font-size:0.62rem; color:var(--muted); margin-top:3px; line-height:1.5; min-width:0}
+  .ro-l2 b{color:var(--accent); font-weight:600}
+  .ro-eff{background:none; border:none; font:inherit; font-size:0.6rem; color:var(--muted); padding:0 0 0 12px; min-height:44px; flex-shrink:0}
   /* v2.51 : appareils retirés repliés en bas (ils restent bloqués) */
   #ap-ret summary{list-style:none; cursor:pointer; padding:14px 0 4px; -webkit-user-select:none; user-select:none}
   #ap-ret summary::-webkit-details-marker{display:none}
@@ -1282,7 +1291,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.53<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.54<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -5183,7 +5192,9 @@ function ouvrirMontaison(id) {
     'Passage de la <b>run</b><span>' + riv.nom + ' · ' + riv.secteur + '</span>';
   document.getElementById('mont-ecran').classList.add('on');
   document.body.style.overflow = 'hidden';
+  runObsForm = false; runObsConf = null;   // v2.54
   rendreMontaison();
+  runObsCompleter();
 }
 function fermerMontaison() {
   document.getElementById('mont-ecran').classList.remove('on');
@@ -5237,15 +5248,134 @@ function rendreMontaison() {
     html += '</div>';
   }
 
+  html += runObsBloc(riv);   // v2.54
   html += `<div class="mont-bloc"><div class="detail-label" style="margin-top:0">Comment c'est calculé</div>
     <div class="mont-note" style="margin-top:6px">${riv.note}<br><br>
-      Distances cumulées de fosse en fosse. Élévations au modèle de terrain (±3 m).
+      Distances par la rivière : de fosse en fosse, allongées du facteur mesuré dans Avenza (v2.53).
+      Élévations au modèle de terrain (±3 m).
       Le symbole ± signale une fenêtre de plus de 3 h, trop large pour être fiable.<br><br>
-      <b>Calibré sur les marées de vive-eau.</b> À vérifier sur l'eau : note l'heure de
-      passage à une fosse autre que l'ancrage — ce sera le premier test indépendant.
+      <b>Calibré sur les marées de vive-eau.</b> Note tes passages observés dans « Mes
+      observations » : leurs écarts serviront à recalibrer le calcul.
     </div></div>`;
 
   document.getElementById('mont-corps').innerHTML = html;
+}
+
+// ─── v2.54 : MES OBSERVATIONS (saumon vu en montaison) ────────────────────────
+// Une observation = une fosse (n'importe laquelle de la rivière) et une heure.
+// L'app retrouve les pleines mers du moment (même station que la page) et
+// compare au calcul : rien n'est recalibré tout seul, on recalibre avec JP.
+const RUN_OBS_K = 'run_obs';
+let runObsForm = false, runObsConf = null, runObsEnCours = false;
+function runObsLire() {
+  try { const a = JSON.parse(lireStockage(RUN_OBS_K) || '[]');
+    return Array.isArray(a) ? a.filter(o => o && MONT_RIVIERES[o.st] && Number.isFinite(o.t) && typeof o.nom === 'string') : []; }
+  catch (e) { return []; }
+}
+const runObsEcrire = a => safeSetItem(RUN_OBS_K, JSON.stringify(a));
+// Toutes les fosses de la rivière (page des fosses), dans l'ordre, par secteur.
+function runObsFosses(st) {
+  const F = FOSSES[st]; if (!F) return [];
+  return F.sect.map(([sec, , L]) => ({ sec, L: L.map(f => ({ n: typeof f[0] === 'number' ? f[0] : parseFloat(f[0]) || 0, nom: f[1] })) }));
+}
+// Fenêtre prévue pour la fosse n : exacte si elle est dans le calcul (points
+// de tracé compris), estimée (≈) entre les deux fosses connues qui l'encadrent,
+// sinon null (hors du calcul).
+function runObsPrevu(riv, n) {
+  if (!(n > 0)) return null;
+  const pts = riv.fosses.map(f => ({ n: parseInt(String(f.num).replace(/\D/g, ''), 10), km: f.km }))
+    .filter(x => x.n > 0).sort((a, b) => a.n - b.n);
+  const ex = pts.find(x => x.n === n);
+  if (ex) return { ab: montEcarts(riv, { km: ex.km }), approx: false };
+  let lo = null, hi = null;
+  pts.forEach(x => { if (x.n < n) lo = x; else if (!hi && x.n > n) hi = x; });
+  if (!lo || !hi) return null;
+  return { ab: montEcarts(riv, { km: lo.km + (n - lo.n) / (hi.n - lo.n) * (hi.km - lo.km) }), approx: true };
+}
+// Heures après la pleine mer. Avec une prévision : la pleine mer qui colle le
+// mieux à la fenêtre prévue ; sans prévision : la dernière avant l'observation.
+function runObsEcart(o, prevu) {
+  if (!Array.isArray(o.hm) || !o.hm.length) return null;
+  const off = o.hm.map(h => (o.t - h) / 3600000);
+  if (prevu) { const [a, b] = prevu.ab, d = x => x < a ? a - x : x > b ? x - b : 0;
+    return off.reduce((m, x) => d(x) < d(m) ? x : m); }
+  const pos = off.filter(x => x >= 0);
+  return pos.length ? Math.min(...pos) : null;
+}
+const runObsRel = e => (e < 0 ? 'PM−' : 'PM+') + montDuree(Math.abs(e));
+function runObsLigne(o, riv) {
+  const prevu = runObsPrevu(riv, o.n), e = runObsEcart(o, prevu), E = jrEsc;
+  const q = partiesQc(o.t), quand = `${q.j} ${JR_MOIS[q.m - 1]} ${q.a !== partiesQc(Date.now()).a ? q.a + ' ' : ''}· ${pad2(q.h)}:${pad2(q.mi)}`;
+  let l2;
+  if (e === null) l2 = o.hm === null ? 'Marée inconnue pour ce moment.' : 'Marée à calculer : il faut du réseau.';
+  else if (!prevu) l2 = `<b>${runObsRel(e)}</b> · hors du calcul`;
+  else {
+    const [a, b] = prevu.ab, m = Math.round((e < a ? a - e : e > b ? e - b : 0) * 60);
+    const fen = Math.abs(b - a) < 0.02 ? montDuree(a) : montDuree(a) + '–' + montDuree(b);
+    const ecart = m < 1 ? 'dans la fourchette' : (m >= 60 ? montDuree(m / 60) : m + ' min') + (e < a ? ' plus tôt' : ' plus tard');
+    l2 = `<b>${runObsRel(e)}</b> · ${prevu.approx ? '≈ ' : ''}prévu ${fen} · <b>${ecart}</b>`;
+  }
+  const conf = runObsConf === o.id;
+  return `<div class="ro-obs"><div class="ro-l1"><span style="min-width:0;overflow-wrap:anywhere"><b>${E(o.n ? o.n + ' ' : '')}${E(o.nom)}</b></span><span style="white-space:nowrap">${quand}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div class="ro-l2">${l2}</div>
+      ${conf ? '' : `<button type="button" class="ro-eff" onclick="runObsEffacer('${E(o.id)}')">Effacer</button>`}</div>
+    ${conf ? `<div style="margin-top:8px;font-size:0.65rem;color:var(--text)">Effacer cette observation ?</div><div class="ap-acts">
+        <button type="button" class="jr-btn danger" onclick="runObsEffacer('${E(o.id)}', true)">Effacer</button>
+        <button type="button" class="jr-btn" onclick="runObsEffacer(null)">Annuler</button></div>` : ''}</div>`;
+}
+function runObsBloc(riv) {
+  const st = montStation, liste = runObsLire().filter(o => o.st === st).sort((a, b) => b.t - a.t);
+  let h = `<div class="mont-bloc"><div class="detail-label" style="margin-top:0">Mes observations</div>
+    <div class="mont-note" style="margin-top:4px">Saumon vu en montaison : la fosse et l'heure. L'écart avec le calcul s'affiche ; on recalibre ensemble quand il y en a assez.</div>`;
+  if (runObsForm) {
+    const der = (liste[0] && liste[0].n) || null, ancre = parseInt(String((riv.fosses.find(f => f.ancre) || {}).num || '').replace(/\D/g, ''), 10);
+    const choix = der || ancre, maint = Date.now(), q = partiesQc(maint);
+    const opts = runObsFosses(st).map(g => `<optgroup label="${jrEsc(g.sec)}">${g.L.map(f =>
+      `<option value="${f.n}|${jrEsc(f.nom)}"${f.n === choix ? ' selected' : ''}>${f.n ? f.n + ' · ' : ''}${jrEsc(f.nom)}</option>`).join('')}</optgroup>`).join('');
+    h += `<div class="ro-form">
+      <select id="ro-fosse" class="jr-input plein" aria-label="Fosse">${opts}</select>
+      <input id="ro-date" class="jr-input" type="date" value="${dateQc(maint)}" max="${dateQc(maint)}" aria-label="Date">
+      <input id="ro-heure" class="jr-input" type="time" value="${pad2(q.h)}:${pad2(q.mi)}" aria-label="Heure">
+      <button type="button" class="jr-btn or" style="margin-top:0" onclick="runObsEnregistrer()">Enregistrer</button>
+      <button type="button" class="jr-btn" style="margin-top:0" onclick="runObsForm=false;rendreMontaison()">Annuler</button>
+      <div class="jr-msg plein" id="ro-msg"></div></div>`;
+  } else h += `<button type="button" class="jr-btn or" style="margin-top:10px" onclick="runObsForm=true;runObsConf=null;rendreMontaison()">+ Noter une observation</button>`;
+  if (liste.length) h += `<div style="margin-top:8px">${liste.map(o => runObsLigne(o, riv)).join('')}</div>`;
+  return h + '</div>';
+}
+function runObsEnregistrer() {
+  const v = (document.getElementById('ro-fosse') || {}).value || '', d = document.getElementById('ro-date').value, hr = document.getElementById('ro-heure').value;
+  const msg = t => { const m = document.getElementById('ro-msg'); if (m) { m.textContent = t; m.className = 'jr-msg plein err'; } };
+  const i = v.indexOf('|'), n = parseFloat(v.slice(0, i)) || 0, nom = v.slice(i + 1);
+  if (i < 0 || !nom) return msg('Choisis la fosse.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}/.test(hr)) return msg('Date ou heure invalide.');
+  const t = msQc(d, +hr.slice(0, 2), +hr.slice(3, 5));
+  if (!Number.isFinite(t) || t > Date.now() + 5 * 60000) return msg('Cette heure est dans le futur.');
+  const L = runObsLire(), o = { id: 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st: montStation, n, nom, t };
+  L.push(o);
+  if (!runObsEcrire(L)) return msg('Impossible d\'enregistrer : stockage de l\'iPhone plein ou bloqué.');
+  runObsForm = false; rendreMontaison(); runObsCompleter();
+}
+function runObsEffacer(id, ok) {
+  if (ok) { runObsEcrire(runObsLire().filter(o => o.id !== id)); runObsConf = null; }
+  else runObsConf = id;
+  rendreMontaison();
+}
+// Pleines mers des observations qui n'en ont pas encore (réseau requis).
+async function runObsCompleter() {
+  if (runObsEnCours || navigator.onLine === false) return;
+  runObsEnCours = true;
+  try {
+    let change = false;
+    for (const o of runObsLire().filter(x => x.hm === undefined)) {
+      const s = STATION_MAP[o.st]; if (!s) continue;
+      const h = await jrHautes(s, o.t);
+      if (h === undefined) continue;                 // réseau : plus tard
+      const L = runObsLire(), x = L.find(y => y.id === o.id); if (!x) continue;
+      x.hm = h; runObsEcrire(L); change = true;
+    }
+    if (change && montStation && document.getElementById('mont-ecran').classList.contains('on') && !runObsForm) rendreMontaison();
+  } finally { runObsEnCours = false; }
 }
 
 // ─── Construction cartes ──────────────────────────────────────────────────────
@@ -5734,7 +5864,10 @@ async function jrDebit(s, p, t) {
   return { debit: null };
 }
 
-async function jrMaree(s, t) {
+// v2.54 : pleines mers autour de l'instant t (± 14 h). undefined = réseau
+// (réessayer plus tard) ; null = pas de station ou pas de données ; sinon les
+// heures (ms) des pleines mers.
+async function jrHautes(s, t) {
   let uuid = s.iwls || null;
   if (!uuid && s.iwlsCode) {
     try { uuid = await resolveIwlsUuid(s.iwlsCode); } catch (e) { return undefined; }
@@ -5751,9 +5884,13 @@ async function jrMaree(s, t) {
   if (d.length < 2) return null;
   const types = mareeTypes(d.map(x => x.v));   // v1.96 : même règle que les cartes
   const hautes = d.filter((x, i) => types[i] === 'HM');
-  if (!hautes.length) return null;
-  const pm = hautes.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
-  return Math.round((t - pm.t) / 60000);
+  return hautes.length ? hautes.map(x => x.t) : null;
+}
+async function jrMaree(s, t) {
+  const h = await jrHautes(s, t);
+  if (!h) return h;
+  const pm = h.reduce((a, b) => Math.abs(b - t) < Math.abs(a - t) ? b : a);
+  return Math.round((t - pm) / 60000);
 }
 
 async function jrPluie(s, p, t) {
@@ -6456,7 +6593,7 @@ function jrOuvrirJournal(msg) {
           <div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
         <div class="mont-bloc">${z.prises.map(entree).join('')}</div>`).join('');
   html += `<div style="margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <button type="button" class="jr-btn" onclick="jrExporter()" ${tout.length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
+      <button type="button" class="jr-btn" onclick="jrExporter()" ${tout.length || runObsLire().length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
       <button type="button" class="jr-btn" onclick="document.getElementById('jr-fichier').click()">Importer</button></div>
     <input type="file" id="jr-fichier" accept=".csv,text/csv,text/plain" style="display:none" onchange="jrImporter(this)">
     <div class="jr-msg" id="jr-msg2"></div>
@@ -6582,7 +6719,7 @@ const JR_COLS = ['id', 'date', 'heure', 'riviere_id', 'riviere', 'type', 'longue
   'fosse', 'mouche', 'remarque', 'jauge_po', 'debit_m3s', 'debit_moyenne_jour', 'tendance',
   'maree_min_apres_PM', 'pluie24_mm', 'eau_c', 'air_c', 'lune', 'a_completer', 'pecheur'];
 const JR_TEND = { up: 'montante', down: 'descendante', stable: 'stable' };
-function jrCsv(liste) {
+function jrCsv(liste, obs = []) {
   const q = v => {
     let s = v == null ? '' : String(v);
     // v2.52 : un texte qui commence par = + - @ serait lu comme une formule par
@@ -6600,20 +6737,28 @@ function jrCsv(liste) {
       n(c.debit), c.debitMoy ? 'oui' : '', JR_TEND[c.tend] || '', n(c.maree), n(c.pluie), n(c.eau), n(c.air),
       jrLuneNom(jrInstant(p)), jrACompleter(p) ? 'oui' : 'non', jrPecheur(p)].map(q).join(','));
   });
+  // v2.54 : observations de passage (type « Observation run »), relues par l'import.
+  obs.slice().sort((a, b) => a.t - b.t).forEach(o => {
+    const riv = MONT_RIVIERES[o.st], e = runObsEcart(o, runObsPrevu(riv, o.n)), pq = partiesQc(o.t);
+    const cols = { id: o.id, date: dateQc(o.t), heure: pad2(pq.h) + ':' + pad2(pq.mi), riviere_id: o.st, riviere: STATION_MAP[o.st].name,
+      type: 'Observation run', fosse: (o.n ? o.n + ' ' : '') + o.nom, maree_min_apres_PM: e === null ? '' : Math.round(e * 60), a_completer: 'non' };
+    lignes.push(JR_COLS.map(k => cols[k] !== undefined ? cols[k] : '').map(q).join(','));
+  });
   return '\uFEFF' + lignes.join('\r\n') + '\r\n';
 }
 async function jrExporter() {
-  const liste = jrLire().filter(jrValide).sort(jrTri);
-  if (!liste.length) return;
+  const liste = jrLire().filter(jrValide).sort(jrTri), obs = runObsLire();   // v2.54 : avec les observations
+  if (!liste.length && !obs.length) return;
   const nom = `journal-currentrun-${todayStr}.csv`;
-  const blob = new Blob([jrCsv(liste)], { type: 'text/csv' });
+  const blob = new Blob([jrCsv(liste, obs)], { type: 'text/csv' });
   try {
     const fichier = new File([blob], nom, { type: 'text/csv' });
     if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
       await navigator.share({ files: [fichier], title: nom });
       safeSetItem(JR_EXPORT, JSON.stringify({ t: Date.now() }));   // v2.36
       if (document.querySelector('#jr-ecran .jr-rappel')) jrOuvrirJournal();
-      return jrMsg(`${liste.length} prise${liste.length > 1 ? 's' : ''} exportée${liste.length > 1 ? 's' : ''}.`);
+      return jrMsg(`${liste.length} prise${liste.length > 1 ? 's' : ''} exportée${liste.length > 1 ? 's' : ''}`
+        + (obs.length ? ` · ${obs.length} observation${obs.length > 1 ? 's' : ''} de passage` : '') + '.');
     }
   } catch (e) {
     if (e && e.name === 'AbortError') return;   // feuille de partage fermée
@@ -6665,11 +6810,21 @@ async function jrImporter(input) {
   if (['date', 'heure', 'riviere_id', 'longueur_po'].some(k => col(k) < 0))
     return jrMsg('Ce fichier ne vient pas du journal CurrentRun.', true);
   const liste = jrLire(), ids = new Set(liste.map(p => p.id));
-  let ajout = 0, deja = 0, rejet = 0;
+  const obsL = runObsLire(), obsIds = new Set(obsL.map(o => o.id));   // v2.54
+  let ajout = 0, deja = 0, rejet = 0, obsAjout = 0;
   const num = x => { const v = parseFloat(String(x ?? '').replace(',', '.')); return Number.isFinite(v) ? v : undefined; };
   L.slice(1).forEach(r => {
     const g = k => col(k) >= 0 ? String(r[col(k)] ?? '').trim() : '';
     const st = g('riviere_id'), date = g('date'), heure = g('heure').slice(0, 5), po = num(g('longueur_po'));
+    if (/^observation/i.test(g('type'))) {   // v2.54 : observation de passage
+      const m = g('fosse').match(/^(\d+(?:[.,]\d+)?)?\s*(.*)$/), oid = g('id').replace(/[^a-z0-9]/gi, '').slice(0, 20);
+      if (!MONT_RIVIERES[st] || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(heure) || !m || !m[2]) { rejet++; return; }
+      if (oid && obsIds.has(oid)) { deja++; return; }
+      const o = { id: oid || 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st, n: m[1] ? parseFloat(m[1].replace(',', '.')) : 0,
+        nom: m[2].slice(0, 60), t: msQc(date, +heure.slice(0, 2), +heure.slice(3, 5)) };
+      if (!Number.isFinite(o.t)) { rejet++; return; }
+      obsL.push(o); obsIds.add(o.id); obsAjout++; return;
+    }
     if (!STATION_MAP[st] || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(heure)
         || po == null || po < 10 || po > 60) { rejet++; return; }
     let id = g('id').replace(/[^a-z0-9]/gi, '').slice(0, 20);
@@ -6696,10 +6851,13 @@ async function jrImporter(input) {
     liste.push(p); ids.add(id); ajout++;
   });
   if (ajout && !jrEcrire(liste)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
+  if (obsAjout && !runObsEcrire(obsL)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   jrOuvrirJournal();
   jrMsg(`${ajout} prise${ajout > 1 ? 's' : ''} ajoutée${ajout > 1 ? 's' : ''}`
+    + (obsAjout ? ` · ${obsAjout} observation${obsAjout > 1 ? 's' : ''} de passage` : '')
     + (deja ? ` · ${deja} déjà présente${deja > 1 ? 's' : ''}` : '')
-    + (rejet ? ` · ${rejet} ligne${rejet > 1 ? 's' : ''} ignorée${rejet > 1 ? 's' : ''}` : '') + '.', !ajout && !deja);
+    + (rejet ? ` · ${rejet} ligne${rejet > 1 ? 's' : ''} ignorée${rejet > 1 ? 's' : ''}` : '') + '.', !ajout && !deja && !obsAjout);
+  if (obsAjout) runObsCompleter();
   if (ajout) jrPlanifier(1000);
 }
 
