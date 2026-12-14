@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.52">
+<meta name="currentrun-version" content="2.53">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1282,7 +1282,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.52<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.53<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -5027,6 +5027,12 @@ const MONT_RIVIERES = {
     nom: 'Sainte-Anne', secteur: 'Secteur aval',
     mareeNom: 'Ste-Anne-des-Monts',
     ancrageKm: 10.9, ancrageH: 1, vRapide: 1.16, vLente: 1.05,
+    // v2.53 : la vitesse est en km DE RIVIÈRE (Fers → Grande-Fosse : 26,50 km
+    // mesurés par JP dans Avenza en suivant la rivière, = les 26,4 km des guides).
+    // Les distances entre fosses, en ligne droite, sont donc allongées pour
+    // suivre la rivière : Fers → Wilson = 8,99 km dans Avenza contre 8,23 km
+    // en ligne droite de fosse en fosse, soit × 1,092.
+    facteurRiviere: 1.092,
     fosses: [
       {num:'24', nom:'Fosse aux Fers', lat:49.029769, lng:-66.476689, el:31, ancre:true},
       {num:'25', nom:'Bouleau',        lat:49.022138, lng:-66.473829, el:32},
@@ -5065,6 +5071,11 @@ const MONT_RIVIERES = {
     nom: 'Petite Cascapédia', secteur: 'Secteur B',
     mareeNom: 'Carleton',
     ancrageKm: 9.95, ancrageH: 1, vRapide: 2.40, vLente: 1.70,
+    // v2.53 : vitesses en km DE RIVIÈRE (télémétrie). Home → Big Eddy = 18,93 km
+    // mesurés par JP dans Avenza en suivant la rivière, contre 16,18 km en ligne
+    // droite par les points ci-dessous : × 1,170. (Marées : JP lisait bien la
+    // table de Carleton pour son observation « Home à PM+1h ».)
+    facteurRiviere: 1.170,
     fosses: [
       {num:'B12', nom:'Mélançon',   lat:48.221508, lng:-65.764032, el:19},
       {num:'B13', nom:'Home',       lat:48.222861, lng:-65.764666, el:20, ancre:true},
@@ -5104,10 +5115,11 @@ function montEntre(la1, ln1, la2, ln2) {
 Object.values(MONT_RIVIERES).forEach(riv => {
   const f = riv.fosses, iA = f.findIndex(x => x.ancre);
   f[iA].km = riv.ancrageKm;
+  const k = riv.facteurRiviere || 1;   // v2.53 : ligne droite → distance par la rivière
   for (let i = iA + 1; i < f.length; i++)
-    f[i].km = f[i-1].km + montEntre(f[i-1].lat, f[i-1].lng, f[i].lat, f[i].lng);
+    f[i].km = f[i-1].km + k * montEntre(f[i-1].lat, f[i-1].lng, f[i].lat, f[i].lng);
   for (let i = iA - 1; i >= 0; i--)
-    f[i].km = f[i+1].km - montEntre(f[i].lat, f[i].lng, f[i+1].lat, f[i+1].lng);
+    f[i].km = f[i+1].km - k * montEntre(f[i].lat, f[i].lng, f[i+1].lat, f[i+1].lng);
 });
 
 let montStation = null;    // id de la rivière ouverte
