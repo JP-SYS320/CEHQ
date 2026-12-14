@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.55">
+<meta name="currentrun-version" content="2.56">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1294,7 +1294,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.55<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.56<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -7306,7 +7306,7 @@ function instMode() {
   if (window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches) return null;
   const ua = navigator.userAgent || '';
   if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram/i.test(ua)) return 'appli';
-  if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+  if (/iPhone|iPad|iPod/i.test(ua) || crEstIpad()) return 'ios';   // v2.56 : l'iPad (Safari « Mac » tactile) aussi
   if (/Android/i.test(ua)) return 'android';
   return null;   // ordinateur : rien
 }
@@ -7326,7 +7326,7 @@ function instCorps(mode) {
   const partage = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
   return {
     ios: `<div class="t">Installe <b>CurrentRun</b></div>
-      <ol><li>Touche ${partage} <b>Partager</b>, en bas de Safari.</li><li>Choisis <b>« Sur l'écran d'accueil »</b>.</li><li>Touche <b>Ajouter</b>, puis ouvre l'app par son icône.</li></ol>`,
+      <ol><li>Touche ${partage} <b>Partager</b> (ou d'abord <b>•••</b>, puis Partager).</li><li>Choisis <b>« Sur l'écran d'accueil »</b>.</li><li>Touche <b>Ajouter</b>, puis ouvre l'app par son icône.</li></ol>`,
     android: `<div class="t">Installe <b>CurrentRun</b></div>
       <ol><li>Touche <b>⋮</b>, en haut de Chrome.</li><li>Choisis <b>« Ajouter à l'écran d'accueil »</b>.</li><li>Ouvre ensuite l'app par son icône.</li></ol>`,
     appli: `<div class="t">Ouvre <b>CurrentRun</b> dans Safari</div>
