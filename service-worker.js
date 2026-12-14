@@ -1,10 +1,10 @@
 /**
- * CurrentRun — Service Worker v15
+ * CurrentRun — Service Worker
  *
- * v15 (bump CACHE_VERSION → v18) :
- * - Force le redéploiement pour livrer index.html v1.05 (release stable)
- *   - Manisoft fonctionne via proxy Cloudflare (whitelist mise à jour)
- *   - Debug retiré
+ * Déc. 2026 (CurrentRun v2.55) : nettoyage — plus d'allorigins (passerelle
+ * abandonnée) ni de CHECK_UPDATE (plus envoyé par l'app depuis la v1.94 : la
+ * mise à jour est détectée au chargement de la page, voir « HTML » ci-dessous).
+ * CACHE_VERSION inchangé : les données gardées hors ligne sont conservées.
  *
  * Stratégie:
  * - HTML / racine → Stale-while-revalidate avec fetch forcé réseau
@@ -35,8 +35,7 @@ const API_DOMAINS = [
   'api.open-meteo.com',
   'api-iwls.dfo-mpo.gc.ca',
   'pav.manisoft.ca',
-  'pavnew.manisoft.ca',
-  'api.allorigins.win'
+  'pavnew.manisoft.ca'
 ];
 
 // Détecte si une requête est pour le HTML principal
@@ -199,74 +198,5 @@ async function networkFirst(req) {
       status: 503,
       headers: { 'Content-Type': 'application/json' }
     });
-  }
-}
-
-// ─── Vérification périodique des updates ────────────────────────────────────
-self.addEventListener('message', event => {
-  if (event.data?.type === 'CHECK_UPDATE') {
-    // Répondre directement au client qui a envoyé le message
-    // (plus fiable que matchAll qui peut retourner 0 si SW redémarré)
-    const source = event.source;
-    if (source) {
-      source.postMessage({ type: 'SW_LOG', msg: 'CHECK_UPDATE reçu (direct)', color: '#7a9ab0' });
-    }
-    checkForUpdate(source);
-  }
-});
-
-async function checkForUpdate(source) {
-  // Helper : log vers la source si dispo, sinon vers tous les clients
-  const log = async (msg, color) => {
-    try {
-      if (source) {
-        source.postMessage({ type: 'SW_LOG', msg, color });
-      } else {
-        const clients = await self.clients.matchAll({ type: 'window' });
-        clients.forEach(c => c.postMessage({ type: 'SW_LOG', msg, color }));
-      }
-    } catch(e) {}
-  };
-
-  try {
-    await log('checkForUpdate: début');
-    const cache = await caches.open(APP_CACHE);
-    const cached = await cache.match('./') || await cache.match('./index.html');
-    if (!cached) {
-      await log('checkForUpdate: pas de cache, abandon', '#f06260');
-      return;
-    }
-    await log('checkForUpdate: cache trouvé, fetch réseau...');
-    const bustUrl = `./index.html?_swcheck=${Date.now()}`;
-    const res = await fetch(bustUrl, { cache: 'reload', credentials: 'same-origin' });
-    await log(`checkForUpdate: fetch status=${res.status}`);
-    if (!res.ok) {
-      await log(`checkForUpdate: fetch pas OK, abandon`, '#f06260');
-      return;
-    }
-    const newText = await res.clone().text();
-    const oldText = await cached.clone().text();
-    await log(`checkForUpdate: tailles new=${newText.length} old=${oldText.length}`);
-    if (newText !== oldText) {
-      await log(`checkForUpdate: HTML différent! Notification...`, '#4ade9a');
-      const newRes = new Response(newText, {
-        headers: res.headers,
-        status: res.status,
-        statusText: res.statusText
-      });
-      await cache.put('./', newRes.clone());
-      await cache.put('./index.html', newRes.clone());
-      const clients = await self.clients.matchAll({ type: 'window' });
-      await log(`checkForUpdate: envoi APP_UPDATED à ${clients.length} clients`);
-      clients.forEach(client => {
-        client.postMessage({ type: 'APP_UPDATED' });
-      });
-      // Aussi notifier le source directement (au cas où matchAll retourne 0)
-      if (source) source.postMessage({ type: 'APP_UPDATED' });
-    } else {
-      await log('checkForUpdate: HTML identique, rien à faire');
-    }
-  } catch(e) {
-    await log(`checkForUpdate ERREUR: ${e.message}`, '#f06260');
   }
 }

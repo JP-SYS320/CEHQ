@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.54">
+<meta name="currentrun-version" content="2.55">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -1070,6 +1070,9 @@ function crAppareil() {
   return (crAppMemo = a);
 }
 // POST en texte brut (pas d'en-tête Content-Type) : aucune requête préalable CORS.
+// v2.55 : Safari sur iPad s'annonce comme un Mac ; un « Mac » à écran tactile est un iPad.
+// Le worker (v4.3) s'en sert pour l'étiquette de la liste Appareils.
+const crEstIpad = () => /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 async function crPoster(chemin, corps, ms = 10000) {
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -1134,7 +1137,7 @@ async function checkPassword() {
   if (pwEnCours) return;
   pwEnCours = true; error.textContent = 'Vérification…';
   let r = null;
-  try { r = await crPoster('/auth', { mot: input.value, a: crAppareil() }); } catch (e) {}
+  try { r = await crPoster('/auth', { mot: input.value, a: crAppareil(), ipad: crEstIpad() }); } catch (e) {}
   pwEnCours = false;
   if (r && r.status === 200 && r.j && (r.j.cleA || r.j.cle)) {
     crGarderCle(r.j.cleA || r.j.cle);   // v2.40 : cleA = clé de cet appareil
@@ -1291,7 +1294,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.54<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.55<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -7102,7 +7105,7 @@ async function crVu() {
   if (!CR_CLE || navigator.onLine === false || (!crEnAttente && Date.now() - crVuT < 6 * 3600000)) return;   // v2.48 : en attente, à chaque fois
   crVuT = Date.now();
   let r = null;
-  try { r = await crPoster('/vu', { a: crAppareil(), v: APP_VERSION, k: CR_CLE }); } catch (e) {}
+  try { r = await crPoster('/vu', { a: crAppareil(), v: APP_VERSION, k: CR_CLE, ipad: crEstIpad() }); } catch (e) {}
   crVuEtat = { t: Date.now(), status: r ? r.status : 0, cle: r && r.j ? r.j.cle : null };   // v2.38 : pour le diagnostic
   if (!r || r.status !== 200 || !r.j) { crVuT = 0; return; }   // réseau ou worker en panne : réessayé au prochain retour
   if (r.j.retire) { crPied(false); crDeconnecter('Accès retiré par l\'administrateur.'); return; }   // v2.40
