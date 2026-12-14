@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.51">
+<meta name="currentrun-version" content="2.52">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -131,6 +131,7 @@
        journée se confondait presque avec la barre dorée voisine. */
     --down: #ff4d4a;           --down-rgb: 255,77,74;
     --diag-orange: #ff8c1a;
+    --diag-orange-texte: #ff8c1a;
     --down-texte: #ff9a97;
     --chaud: #ffb35c;
     --debit-color: #9fd6ff;
@@ -154,6 +155,7 @@
     --up: #0b7a43;             --up-rgb: 11,122,67;
     --down: #b8202a;           --down-rgb: 184,32,42;
     --diag-orange: #d96500;
+    --diag-orange-texte: #a34f00;   /* v2.52 : texte orange lisible en plein soleil (contraste ≥ 4,5) */
     --down-texte: #b8202a;
     --chaud: #b35a00;
     --debit-color: #14527a;
@@ -1037,8 +1039,8 @@ const CR_CLE_K = 'cr_cle', CR_APP_K = 'cr_appareil';
 let CR_CLE = '';
 try { CR_CLE = localStorage.getItem(CR_CLE_K) || sessionStorage.getItem(CR_CLE_K) || ''; } catch (e) {}
 // v2.40 : CLÉ PAR APPAREIL. Le numéro d'appareil accompagne la clé : le worker
-// vérifie que la clé est bien celle de CE téléphone, et qu'il n'a pas été retiré.
-// (k=- : pas encore de clé ; le worker refuse tout de suite, sans période de grâce.)
+// vérifie que la clé est bien celle de CE téléphone, et qu'il est approuvé (v2.48).
+// Sans clé ou en attente, on n'appelle pas le proxy (fetchProxy, jrDebit).
 function viaProxy(u) { return CR_WORKER + '/?url=' + encodeURIComponent(u) + '&a=' + crAppareil() + '&k=' + encodeURIComponent(CR_CLE || '-'); }
 // v2.41 : sans clé (écran du mot de passe), on n'interroge même pas le proxy :
 // la réponse est celle qu'il donnerait (401), sans requête. Après la connexion,
@@ -1280,7 +1282,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.51<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.52<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -5055,7 +5057,7 @@ const MONT_RIVIERES = {
   // L'incertitude ne vient donc pas de la vitesse mais de l'heure de départ,
   // bornée par les vitesses de montaison OBSERVÉES en télémétrie sur saumon
   // adulte en rivière basse (Penobscot, Maine : 0,04 à 2,4 km/h, médiane 1,0) :
-  // départ entre PM−4h55 et PM−3h05, soit 1,70 à 2,40 km/h.
+  // départ entre PM−4h51 et PM−3h09, soit 1,70 à 2,40 km/h.
   // Distances mesurées depuis la Pointe Taylor, entrée de la baie de New
   // Richmond : la rivière débouche dans un large delta que les saumons doivent
   // traverser avant d'atteindre le cours d'eau.
@@ -5668,6 +5670,7 @@ const jrHne = (ymd, hm) => {
 const jrDebitOk = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 100000;
 
 async function jrDebit(s, p, t) {
+  if (!CR_CLE || crEnAttente) return undefined;   // v2.52 : le proxy refuserait ; la prise sera complétée plus tard
   let serie = [], jours = {};
   const url = `https://www.cehq.gouv.qc.ca/depot/suivihydro/bd/JSON/${s.id}.json`;
   const r = await jrFetch(viaProxy(url), {}, 20000);
@@ -6569,7 +6572,11 @@ const JR_COLS = ['id', 'date', 'heure', 'riviere_id', 'riviere', 'type', 'longue
 const JR_TEND = { up: 'montante', down: 'descendante', stable: 'stable' };
 function jrCsv(liste) {
   const q = v => {
-    const s = v == null ? '' : String(v);
+    let s = v == null ? '' : String(v);
+    // v2.52 : un texte qui commence par = + - @ serait lu comme une formule par
+    // Excel ou Numbers : on le précède d'une apostrophe (retirée à l'import).
+    // Les nombres négatifs (marée avant la PM, température) restent des nombres.
+    if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(?:[.,]\d+)?$/.test(s)) s = "'" + s;
     return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
   const lignes = [JR_COLS.join(',')];
@@ -6632,7 +6639,7 @@ function jrLireCsv(txt) {
   }
   ligne.push(champ);
   if (ligne.some(x => x !== '')) L.push(ligne);
-  return L;
+  return L.map(l => l.map(x => x.replace(/^'(?=[=+\-@\t\r])/, '')));   // v2.52 : apostrophe anti-formule de l'export
 }
 async function jrImporter(input) {
   const f = input.files && input.files[0];
@@ -6987,7 +6994,7 @@ function apRendu(edition, confirme) {
   // v2.48 : demande d'accès (bon mot de passe, appareil inconnu) : rien ne marche chez lui avant « Approuver ».
   const demande = a => { const id = String(a.id || '');
     return `<div class="jr-entree" style="border-left:3px solid var(--diag-orange);padding-left:10px"><div style="flex:1;min-width:0">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;font-weight:700;color:var(--diag-orange)">Demande d'accès</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${apQuand(a.attente || a.pre || 0, M)}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;font-weight:700;color:var(--diag-orange-texte)">Demande d'accès</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${apQuand(a.attente || a.pre || 0, M)}</div></div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}</div>
       <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · n° ${E(id.slice(0, 6))}</div>
       ${confirme === id ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Refuser cette demande ?</div><div class="ap-acts">
@@ -6997,7 +7004,7 @@ function apRendu(edition, confirme) {
         <button type="button" class="jr-btn or" onclick="apRetirer('${E(id)}', false)">Approuver</button>
         <button type="button" class="jr-btn danger" onclick="apRendu(null, '${E(id)}')">Refuser</button></div>`}</div></div>`; };
   let html = `<div class="mont-bloc" style="margin-top:12px"><div class="jr-resume">${tuile('Appareils', ap.filter(a => !a.retire).length)}${tuile('Actifs 7 j', actifs)}${tuile('Nouveaux', sansNom)}</div></div>`;
-  if (att.length) html += `<div class="jr-annee" style="color:var(--diag-orange)">DEMANDES EN ATTENTE</div><div class="mont-bloc">${att.map(demande).join('')}</div>`;
+  if (att.length) html += `<div class="jr-annee" style="color:var(--diag-orange-texte)">DEMANDES EN ATTENTE</div><div class="mont-bloc">${att.map(demande).join('')}</div>`;
   const actifsL = ap.filter(a => !a.retire), ret = ap.filter(a => a.retire);   // v2.51 : retirés repliés en bas
   html += `<div class="jr-annee">APPAREILS</div><div class="mont-bloc">${actifsL.length ? actifsL.map(ligne).join('') : '<div class="jr-vide">Aucun appareil pour l\'instant.</div>'}</div>`;
   if (ret.length) html += `<details id="ap-ret"${apRetOuvert || ret.some(a => a.id === edition || a.id === confirme) ? ' open' : ''} ontoggle="apRetOuvert=this.open"><summary class="jr-annee" style="color:var(--muted)">RETIRÉS (${ret.length})</summary><div class="mont-bloc">${ret.map(ligne).join('')}</div></details>`;
