@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.62">
+<meta name="currentrun-version" content="2.63">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -341,6 +341,17 @@
   .status-bar { display: flex; padding: 10px 12px; border-bottom: 1px solid var(--border); align-items: center; overflow-x: auto; white-space: nowrap; background: var(--bg); }
   .stat-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.54rem; letter-spacing: 0.05em; color: var(--muted); flex-shrink: 0; line-height: 1; }
   .stat-val { color: var(--text); font-weight: 700; }
+  /* v2.63 : la barre ouvre les dates des lunes de la saison de pêche */
+  /* La flèche loge dans la marge droite de la barre (12 px) : elle ne prend aucune place,
+     la barre ne défile pas plus qu'avant (déjà en v2.62 sous 352 px). */
+  .status-bar { cursor: pointer; position: relative; }
+  .lu-chev { position: absolute; right: 0; top: 0; bottom: 0; width: 12px; display: flex; align-items: center; justify-content: center;
+             background: var(--bg); color: var(--accent); font-size: 0.9rem; line-height: 1; pointer-events: none; }
+  .lu-l { display: flex; align-items: center; gap: 8px; margin: 0 16px; padding: 9px 0; font-size: 0.8rem; color: var(--text);
+          border-bottom: 1px solid rgba(var(--acc-rgb),0.12); }
+  .lu-l:last-child { border-bottom: none; }
+  .lu-l b { margin-left: auto; font-weight: 700; }
+  .lu-l.passe { opacity: 0.38; }
   /* v1.80 : la nouvelle lune (🌑, presque noire) disparaissait sur le fond marine.
      Halo clair autour des deux lunes ; la nouvelle lune est en plus éclaircie. */
   .lune-emo { filter: drop-shadow(0 0 2px rgba(var(--text-rgb),0.75)) drop-shadow(0 0 1px rgba(var(--text-rgb),0.9)); }
@@ -1266,10 +1277,11 @@ if (CR_CLE && crEnAttente) {
   </div>
 </header>
 
-<div class="status-bar">
+<div class="status-bar" onclick="luOuvrir()" role="button" aria-label="Dates des lunes de la saison">
   <!-- v1.80 : émojis gardés ; nouvelle lune éclaircie + halo sur les deux, trait doré -->
   <div class="stat-pill"><span class="lune-emo lune-nouv">🌑</span> Nouv. lune&nbsp;<span class="stat-val" id="nextNew">—</span>&nbsp;<span id="nextNewDays"></span></div>
   <div class="stat-pill" style="margin-left:10px;padding-left:10px;border-left:1px solid rgba(var(--acc-rgb),0.35)"><span class="lune-emo">🌕</span> Pleine lune&nbsp;<span class="stat-val" id="nextFull">—</span>&nbsp;<span id="nextFullDays"></span></div>
+  <span class="lu-chev" aria-hidden="true">›</span>
 </div>
 
 <div class="filters">
@@ -1321,7 +1333,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.62<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.63<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1511,6 +1523,27 @@ function nextMoon(type) {
   // v1.68 : diff null (et non 0) après la dernière date du tableau, sinon
   // l'affichage annonçait « — · auj. ».
   return { label: '—', diff: null };
+}
+
+// v2.63 : dates des nouvelles et pleines lunes de la saison de pêche (juin à septembre),
+// tirées du tableau MOON (dates locales). La saison en cours jusqu'à la fin de septembre,
+// ensuite la suivante. Rien d'autre, à la demande de JP.
+function luOuvrir() {
+  const [a, m] = todayStr.split('-').map(Number), an = m <= 9 ? a : a + 1;
+  const NOMS = ['juin', 'juillet', 'août', 'septembre'];
+  const ev = [...MOON.new.map(d => [d, 'new']), ...MOON.full.map(d => [d, 'full'])]
+    .filter(([d]) => d.slice(0, 4) === String(an) && d.slice(5, 7) >= '06' && d.slice(5, 7) <= '09').sort();
+  let html = '';
+  NOMS.forEach((nom, i) => {
+    const L = ev.filter(([d]) => +d.slice(5, 7) === 6 + i); if (!L.length) return;
+    html += `<div class="jr-annee">${nom.toUpperCase()} ${an}</div><div class="mont-bloc" style="margin:6px 16px 0;padding:2px 0">`
+      + L.map(([d, t]) => `<div class="lu-l${d < todayStr ? ' passe' : ''}"><span class="lune-emo${t === 'new' ? ' lune-nouv' : ''}">${t === 'new' ? '🌑' : '🌕'}</span>`
+      + `<span>${t === 'new' ? 'Nouvelle lune' : 'Pleine lune'}</span><b>${+d.slice(8)} ${nom}</b></div>`).join('') + '</div>';
+  });
+  if (!html) html = '<div class="jr-note" style="margin:14px 16px">Dates non disponibles pour cette saison.</div>';
+  jrVue = 'lunes'; jrForm = null;
+  jrMontrer(`Lunes <b>saison ${an}</b><span>Juin à septembre</span>`, html + '<div style="height:16px"></div>');
+  document.getElementById('jr-ecran').scrollTop = 0;
 }
 
 function updateMoon() {
