@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.60">
+<meta name="currentrun-version" content="2.61">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -299,7 +299,7 @@
 
   .refresh-btn {
     background: none; border: 1px solid var(--accent); color: var(--accent);
-    font-family: inherit; font-size: 0.75rem; padding: 6px 10px; border-radius: 4px;
+    font-family: inherit; font-size: 0.58rem; padding: 6px 10px; border-radius: 4px;
     cursor: pointer; letter-spacing: 0.1em; white-space: nowrap;
     transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
     flex-shrink: 0;
@@ -328,7 +328,7 @@
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
 
   .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
-  .last-update { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.06em; text-align: right; white-space: nowrap; }
+  .last-update { font-size: 0.52rem; color: var(--muted); letter-spacing: 0.06em; text-align: right; white-space: nowrap; }
   /* Flash bref de la ligne MAJ à chaque refresh réussi — confirme visiblement
      que l'actualisation a fonctionné, même si l'heure affichée n'a pas changé
      (cas où les données étaient en cache et le refresh est quasi instantané). */
@@ -349,7 +349,7 @@
   .filters { display: flex; gap: 8px; padding: 10px 16px; border-bottom: 2px solid var(--accent); background: var(--surface); }
   .filter-btn {
     background: none; border: 1px solid var(--muted); color: var(--muted);
-    font-family: inherit; font-size: 0.75rem; padding: 5px 12px; border-radius: 20px;
+    font-family: inherit; font-size: 0.58rem; padding: 5px 12px; border-radius: 20px;
     cursor: pointer; letter-spacing: 0.08em; transition: all 0.2s;
     -webkit-appearance: none; appearance: none;
   }
@@ -370,17 +370,17 @@
 
   .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .river-name { font-family: Georgia, serif; font-size: 1rem; font-weight: 700; line-height: 1.1; }
-  .station-id { font-size: 0.6875rem; color: var(--muted); opacity: 0.6; letter-spacing: 0.1em; margin-top: 2px; }   /* v1.76 : plus discret */
+  .station-id { font-size: 0.56rem; color: var(--muted); opacity: 0.6; letter-spacing: 0.1em; margin-top: 2px; }   /* v1.76 : plus discret */
   .debit-main { text-align: right; flex-shrink: 0; }
   /* v2.45 : gabarit invisible de « Descendante » (le badge le plus large) : le bloc du débit
      a toujours au moins cette largeur, mesurée dans la vraie police du téléphone. La
      mini-prévision (et son « N/D ») reste ainsi à la même place sur toutes les cartes. */
   .dm-gabarit { display: flex !important; visibility: hidden; height: 0; margin: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; border-top: 0 !important; border-bottom: 0 !important; overflow: hidden; }
   .debit-value { font-size: 1.4rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
-  .debit-unit { font-size: 0.6875rem; color: var(--muted); letter-spacing: 0.04em; }
+  .debit-unit { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.04em; }
 
   /* v1.76 : pastille teintée avec flèche, au lieu du bloc blanc éclatant */
-  .trend-badge { display: inline-flex; align-items: center; font-size: 0.6875rem; padding: 3px 10px; border-radius: 999px; margin-top: 4px; letter-spacing: 0.05em; font-weight: 600; white-space: nowrap; }
+  .trend-badge { display: inline-flex; align-items: center; font-size: 0.65rem; padding: 3px 10px; border-radius: 999px; margin-top: 4px; letter-spacing: 0.05em; font-weight: 600; white-space: nowrap; }
   .trend-up   { background: rgba(var(--up-rgb),0.13); color: var(--up); box-shadow: inset 0 0 0 1px rgba(var(--up-rgb),0.35); }
   .trend-down { background: rgba(var(--down-rgb),0.13);  color: var(--down-texte); box-shadow: inset 0 0 0 1px rgba(var(--down-rgb),0.35); }
   .trend-up::before   { content: '▲\00a0'; font-size: 0.8em; }
@@ -472,7 +472,7 @@
     border-color: rgba(var(--acc-rgb),0.4);
   }
 
-  .status-msg { font-size: 0.6875rem; color: var(--muted); padding: 4px 0 0; letter-spacing: 0.04em; min-height: 16px; }
+  .status-msg { font-size: 0.58rem; color: var(--muted); padding: 4px 0 0; letter-spacing: 0.04em; min-height: 16px; }
   .status-msg.ok  { color: var(--accent); }
   .status-msg.err { color: var(--muted); }   /* v1.81 : gris doux, plus d'alarme rouge */
 
@@ -519,14 +519,14 @@
     .an-pluie path, .an-v1, .an-v2, .an-saut, .an-mercure { animation: none; }
     .an-gerbe { animation: none; opacity: 0; }
   }
-  .d-unit { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+  .d-unit { font-size: 0.55rem; font-weight: 400; color: var(--muted); }
   .d-meteo .d-col { min-width: 0; }
   /* v1.86 : pluie prévue (3 jours) sous la météo du jour. Espaces de la carte
      dépliée resserrés de quelques px pour qu'elle tienne encore à l'écran. */
   .pp-row { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(var(--acc-rgb),0.15); }
-  .pp-lab { font-size: 0.6875rem; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
+  .pp-lab { font-size: 0.5rem; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
   .pp-j { flex: 1; min-width: 0; display: flex; justify-content: space-around; }
-  .pp-j span { font-size: 0.6875rem; color: var(--muted); white-space: nowrap; }
+  .pp-j span { font-size: 0.62rem; color: var(--muted); white-space: nowrap; }
   .pp-j b { font-size: 0.75rem; color: var(--debit-color); }
   .pp-j b.fort { color: var(--pluie-fort); }
   .pp-lab.pp-unite { text-transform: none; }
@@ -543,7 +543,7 @@
   .detail-links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
   /* v2.12 : « Noter une prise » et « Fosses » sur la même ligne */
   .jr-duo{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; margin-top:10px}
-  @media (max-width: 360px){ .jr-duo .jr-btn{font-size:0.75rem; letter-spacing:0; gap:4px; padding:12px 4px} .jr-duo .jr-btn svg{width:14px; height:14px} }
+  @media (max-width: 360px){ .jr-duo .jr-btn{font-size:0.64rem; letter-spacing:0; gap:4px; padding:12px 4px} .jr-duo .jr-btn svg{width:14px; height:14px} }
   button.detail-link{background:none; font-family:inherit; cursor:pointer; -webkit-appearance:none; appearance:none; width:100%}
   .jr-duo .jr-btn{margin-top:0; padding:12px 6px; gap:6px; letter-spacing:0.02em; white-space:nowrap}
   /* v2.12 : carte de la rivière, plein écran par-dessus la liste des fosses */
@@ -567,13 +567,13 @@
   /* v2.28 : numéro en pancarte de bois sur poteau (choix de JP) */
   .fo-n{flex:0 0 auto; width:30px; height:22px; box-sizing:border-box; display:flex; align-items:center; justify-content:center;
         position:relative; overflow:visible; border:0; border-radius:3px; background:#6b4a2f; color:#f5ead0;
-        font-size:0.75rem; font-weight:700; box-shadow:inset 0 0 0 2px #6b4a2f, inset 0 0 0 3px #f5ead0}
+        font-size:0.58rem; font-weight:700; box-shadow:inset 0 0 0 2px #6b4a2f, inset 0 0 0 3px #f5ead0}
   .fo-n::after{content:''; position:absolute; left:50%; bottom:-6px; width:3px; height:6px; margin-left:-1.5px; background:#8a6a45; border-radius:0 0 1px 1px}
   .fo-n.x{background:transparent; color:var(--muted); box-shadow:none; border:1.5px dashed var(--muted)}   /* éliminée par la crue */
   .fo-n.x::after{background:var(--muted); opacity:0.6}
   .detail-link {
     display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0;
-    font-size: 0.6875rem; color: var(--accent); text-decoration: none; letter-spacing: 0.02em;
+    font-size: 0.68rem; color: var(--accent); text-decoration: none; letter-spacing: 0.02em;
     line-height: 1.3; padding: 9px 6px; border: 1px solid rgba(var(--acc-rgb),0.35); border-radius: 8px;
     text-align: center;
   }
@@ -581,7 +581,7 @@
   .detail-link.off { color: var(--muted); border-color: rgba(var(--muted-rgb),0.25); cursor: default; }
   .detail-link:active { opacity: 0.65; }
 
-  footer { padding: 16px; text-align: center; font-size: 0.75rem; color: var(--muted); letter-spacing: 0.08em; border-top: 1px solid var(--border); margin-top: 8px; }
+  footer { padding: 16px; text-align: center; font-size: 0.52rem; color: var(--muted); letter-spacing: 0.08em; border-top: 1px solid var(--border); margin-top: 8px; }
 
   /* ─── Écran Montaison (v1.50) — plein écran par-dessus l'app ─── */
   #mont-ecran{
@@ -621,7 +621,7 @@
   }
   .mont-marees button.sel{border-color:var(--accent); color:var(--accent);
                           background:rgba(var(--acc-rgb),0.09)}
-  .mont-marees button small{display:block; font-size:0.75rem; font-weight:400;
+  .mont-marees button small{display:block; font-size:0.45rem; font-weight:400;
                             letter-spacing:0.08em; opacity:0.75; margin-top:2px}
   .mont-fenetre{margin-top:11px; padding:8px 10px; background:var(--sub-bg); border-radius:6px;
                 font-size:0.55rem; color:var(--muted); line-height:1.6; letter-spacing:0.03em}
@@ -629,13 +629,13 @@
   .mont-fosse{display:flex; align-items:baseline; gap:9px; padding:10px 0;
               border-bottom:1px solid rgba(var(--acc-rgb),0.12)}
   .mont-fosse:last-child{border-bottom:none}
-  .mont-num{font-size:0.75rem; color:var(--accent); width:22px; flex-shrink:0; font-weight:700}
+  .mont-num{font-size:0.6rem; color:var(--accent); width:22px; flex-shrink:0; font-weight:700}
   .mont-nom{flex:1; min-width:0}
   .mont-nom b{font-family:Georgia,serif; font-size:0.92rem; font-weight:700; display:block; line-height:1.25}
   .mont-nom span{font-size:0.46rem; color:var(--muted); letter-spacing:0.09em}
   .mont-h{text-align:right; flex-shrink:0}
   .mont-h b{font-size:0.95rem; font-weight:700; color:var(--debit-color); white-space:nowrap}
-  .mont-h span{display:block; font-size:0.75rem; color:var(--muted); letter-spacing:0.05em; margin-top:2px}
+  .mont-h span{display:block; font-size:0.46rem; color:var(--muted); letter-spacing:0.05em; margin-top:2px}
   .mont-fosse.ancre .mont-h b{color:var(--up)}
   .mont-fosse.hors{opacity:0.45}
   .mont-fosse.hors .mont-h b::before{content:'☾ '; opacity:0.7}
@@ -654,7 +654,7 @@
   #jr-corps{padding-bottom:40px}
   .jr-champ{margin-top:14px}
   .jr-champ:first-child{margin-top:0}
-  .jr-lab{font-size:0.75rem; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase;
+  .jr-lab{font-size:0.55rem; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase;
           margin-bottom:6px; display:flex; justify-content:space-between; gap:8px}
   .jr-lab i{font-style:normal; text-transform:none; letter-spacing:0}
   /* 16 px : en dessous, Safari zoome sur le champ touché */
@@ -679,7 +679,7 @@
   .jr-puces button.autre{border-style:dashed; color:var(--muted)}
   .jr-filtre{margin:12px 16px 0}
   .jr-filtre button{font-size:0.68rem; padding:7px 12px}
-  .jr-aide{font-size:0.6875rem; color:var(--muted); margin-top:6px; line-height:1.5}
+  .jr-aide{font-size:0.56rem; color:var(--muted); margin-top:6px; line-height:1.5}
   .jr-pas{display:flex; align-items:center; gap:8px}
   .jr-pas .jr-input{text-align:center; font-size:20px; font-weight:700}
   .jr-pas button{width:46px; height:46px; flex-shrink:0; border-radius:8px; border:1px solid rgba(var(--acc-rgb),0.4);
@@ -697,7 +697,7 @@
   /* v2.51 : actions d'un appareil, côte à côte, assez grandes pour le doigt (44 px). Dans la
      confirmation, « Annuler » prend la place de « Retirer » : un double toucher annule. */
   .ap-acts{display:flex; gap:12px; margin-top:10px}
-  .ap-acts .jr-btn{flex:1; width:auto; margin-top:0; min-height:44px; padding:8px; font-size:0.6875rem; letter-spacing:0.04em}
+  .ap-acts .jr-btn{flex:1; width:auto; margin-top:0; min-height:44px; padding:8px; font-size:0.68rem; letter-spacing:0.04em}
   .jr-btn.retab{color:var(--up); border-color:var(--up)}
   /* v2.57 : invitations */
   .ap-inv-carte{padding:4px 0}
@@ -713,7 +713,7 @@
   .ro-obs{padding:10px 0; border-top:1px solid rgba(var(--acc-rgb),0.15)}
   .ro-obs:first-child{border-top:none}
   .ro-l1{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:0.8rem; color:var(--text)}
-  .ro-l2{font-size:0.6875rem; color:var(--muted); margin-top:3px; line-height:1.5; min-width:0}
+  .ro-l2{font-size:0.62rem; color:var(--muted); margin-top:3px; line-height:1.5; min-width:0}
   .ro-l2 b{color:var(--accent); font-weight:600}
   .ro-eff{background:none; border:none; font:inherit; font-size:0.6rem; color:var(--muted); padding:0 0 0 12px; min-height:44px; flex-shrink:0}
   /* v2.51 : appareils retirés repliés en bas (ils restent bloqués) */
@@ -722,7 +722,7 @@
   #ap-ret summary::after{content:' · AFFICHER'; color:var(--muted)}
   #ap-ret[open] summary::after{content:' · MASQUER'}
   .jr-btn svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
-  .jr-cond{font-size:0.6875rem; color:var(--muted); line-height:1.9; overflow-wrap:anywhere}
+  .jr-cond{font-size:0.62rem; color:var(--muted); line-height:1.9; overflow-wrap:anywhere}
   .jr-cond b{color:var(--text)}
   .jr-resume{display:grid; grid-template-columns:repeat(3,1fr); text-align:center}
   .jr-resume > div + div{border-left:1px solid rgba(var(--acc-rgb),0.2)}
@@ -732,7 +732,7 @@
   .jr-entree:last-child{border-bottom:none; padding-bottom:0}
   .jr-taille{flex-shrink:0; width:50px; text-align:center; border:1px solid rgba(var(--acc-rgb),0.35); border-radius:8px; padding:6px 0}
   .jr-taille b{display:block; font-size:1.05rem; color:var(--text)}
-  .jr-taille span{font-size:0.75rem; color:var(--muted); letter-spacing:0.1em}
+  .jr-taille span{font-size:0.5rem; color:var(--muted); letter-spacing:0.1em}
   .jr-annee{font-size:0.55rem; color:var(--accent); letter-spacing:0.15em; margin:14px 16px 0}
   /* v2.10 : menu des saisons. 16 px minimum : sinon l'iPhone zoome au toucher. */
   .jr-saison{display:flex; align-items:center; gap:10px; margin:14px 16px 0}
@@ -751,7 +751,7 @@
   /* ─── Bilan de saison (v1.89) ─── */
   .jr-resume-bloc{cursor:pointer}
   .bl-acces{display:flex; justify-content:space-between; align-items:center; margin-top:11px; padding-top:10px;
-            border-top:1px solid rgba(var(--acc-rgb),0.2); font-size:0.75rem; color:var(--accent); letter-spacing:0.06em}
+            border-top:1px solid rgba(var(--acc-rgb),0.2); font-size:0.62rem; color:var(--accent); letter-spacing:0.06em}
   .bl-acces svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
   .bl-tuiles{display:grid; grid-template-columns:repeat(3,1fr); text-align:center; row-gap:12px}
   .bl-tuiles > div:not(:nth-child(3n+1)){border-left:1px solid rgba(var(--acc-rgb),0.2)}
@@ -794,8 +794,8 @@
   #inst-bandeau button{width:100%; padding:9px; border-radius:8px; border:1px solid rgba(var(--acc-rgb),0.45);
                        background:none; color:var(--accent); font:inherit; font-size:0.68rem; letter-spacing:0.04em}
   .jr-rappel{margin:12px 16px 0; padding:12px 14px; border:1px solid var(--accent); border-radius:10px; background:rgba(var(--acc-rgb),0.08)}
-  .jr-rappel .t{font-size:0.75rem; letter-spacing:0.15em; color:var(--accent); font-weight:700}
-  .jr-rappel p{margin:6px 0 10px; font-size:0.6875rem; color:var(--text); line-height:1.5}
+  .jr-rappel .t{font-size:0.62rem; letter-spacing:0.15em; color:var(--accent); font-weight:700}
+  .jr-rappel p{margin:6px 0 10px; font-size:0.68rem; color:var(--text); line-height:1.5}
   .jr-rappel div{display:grid; grid-template-columns:1fr 1fr; gap:10px}
   #maj-bandeau{position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 14px); z-index:10001;
                background:var(--surface); border:1px solid var(--accent); border-radius:10px; padding:12px 14px;
@@ -855,7 +855,7 @@
     padding: 32px;
   }
   #pw-title { color: var(--text); }
-  #pw-subtitle { font-size: 0.6875rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; }
+  #pw-subtitle { font-size: 0.6rem; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; }
   #pw-input {
     width: 100%; max-width: 280px; padding: 12px 16px; border: 1px solid var(--accent);
     border-radius: 8px; font-family: inherit; font-size: 1rem; text-align: center;
@@ -863,7 +863,7 @@
     -webkit-appearance: none; appearance: none; outline: none;
   }
   #pw-input::placeholder { color: var(--muted); opacity: 0.7; font-size: 0.85rem; }
-  #pw-aide { font-size: 0.6875rem; color: var(--muted); line-height: 1.6; max-width: 280px; text-align: center; letter-spacing: 0.03em; }
+  #pw-aide { font-size: 0.6rem; color: var(--muted); line-height: 1.6; max-width: 280px; text-align: center; letter-spacing: 0.03em; }
   #pw-screen.installer #pw-aide, #pw-screen.attente #pw-aide { display: none; }
   #pw-input:focus { border-color: var(--text); }
   #pw-btn {
@@ -1318,7 +1318,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.6875rem;color:var(--muted);letter-spacing:0.1em">v2.60<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.61<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -4475,7 +4475,7 @@ function renderCard(stationId) {
   if (!st.expanded) return;
 
   // ── Détail ──
-  const fmt = v => v !== null ? v.toFixed(1) + '<span style="font-size:0.75rem;color:var(--muted);margin-left:2px;font-weight:400">m³/s</span>' : 'N/D';
+  const fmt = v => v !== null ? v.toFixed(1) + '<span style="font-size:0.55rem;color:var(--muted);margin-left:2px;font-weight:400">m³/s</span>' : 'N/D';
 
   // v1.62 : hors service, ces trois chiffres décriraient des mesures vieilles de
   // plusieurs semaines sous une étiquette « 24h » : on les remplace par N/D.
@@ -4570,11 +4570,11 @@ function renderCard(stationId) {
       tidesEl.innerHTML = `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <div>
-            <div style="font-size:0.75rem;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px">Aujourd'hui</div>
+            <div style="font-size:0.5rem;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px">Aujourd'hui</div>
             ${renderCol(td?.today, 'today')}
           </div>
           <div>
-            <div style="font-size:0.75rem;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px">Demain</div>
+            <div style="font-size:0.5rem;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px">Demain</div>
             ${renderCol(td?.tomorrow, 'tomorrow')}
           </div>
         </div>`;
@@ -4642,13 +4642,13 @@ function renderCard(stationId) {
         secEl.innerHTML = p.secteurs.map(x =>
           `<div style="display:flex;align-items:baseline;gap:6px;padding:4px 0;
                        border-bottom:1px solid rgba(var(--acc-rgb),0.12)">
-            <span style="font-size:0.75rem;color:var(--accent);font-weight:700;
+            <span style="font-size:0.6rem;color:var(--accent);font-weight:700;
                          width:60px;flex-shrink:0">SECT. ${esc(x.num)}</span>
             <span style="flex:1;text-align:center;font-size:0.85rem;
                          font-weight:700;color:var(--text)">${esc(x.auj)}</span>
             <span style="width:52px;text-align:right;font-size:0.72rem;
                          color:var(--text)">${esc(x.a2026)}</span>
-            <span style="width:46px;text-align:right;font-size:0.75rem;
+            <span style="width:46px;text-align:right;font-size:0.68rem;
                          color:var(--muted)">${esc(x.a2025)}</span>
           </div>`
         ).join('');
@@ -5582,7 +5582,7 @@ function buildCards() {
               <div class="dv-temp-air d-value" style="font-size:1.4rem;margin-top:3px">—</div>
             </div>
           </div>
-          <div class="dv-temp-date" style="font-size:0.75rem;color:var(--muted);margin-top:5px;text-align:right"></div>
+          <div class="dv-temp-date" style="font-size:0.5rem;color:var(--muted);margin-top:5px;text-align:right"></div>
         </div>` : ''}
         ${MONT_RIVIERES[s.id] ? `
         <div class="detail-item" style="margin-top:5px;text-align:center;cursor:pointer"
@@ -6459,7 +6459,7 @@ function jrPartFermer() { const e = document.getElementById('jr-part'); if (e) e
 function jrLbHtml(po) {
   const lb = jrLivres(po);
   return lb == null
-    ? `<span style="font-size:0.75rem;color:var(--muted)">${po == null ? 'Poids estimé selon la charte' : 'Hors charte (19 à 52½ po)'}</span>`
+    ? `<span style="font-size:0.6rem;color:var(--muted)">${po == null ? 'Poids estimé selon la charte' : 'Hors charte (19 à 52½ po)'}</span>`
     : `<span style="font-size:1rem;font-weight:700;color:var(--accent)">≈ ${jrNb(lb, 1)} lb</span>
        <span style="font-size:0.5rem;color:var(--muted);letter-spacing:0.08em">&nbsp;SALMOMÈTRE</span>`;
 }
@@ -6596,8 +6596,8 @@ function jrOuvrirJournal(msg) {
     const s = STATION_MAP[p.st], lb = jrLivres(p.po);
     const det = [p.fosse, p.mouche].filter(Boolean).map(jrEsc).join(' · ');
     return `<div class="jr-entree" onclick="jrModifier('${jrEsc(p.id)}')"><div class="jr-taille"><b>${jrPo(p.po)}</b><span>PO</span></div><div style="flex:1;min-width:0">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(s.name)}</div><div style="font-size:0.6875rem;color:var(--muted);white-space:nowrap">${jrQuandTxt(p)}</div></div>
-      <div style="font-size:0.6875rem;color:var(--accent);margin-top:1px">${famille && jrPecheur(p) ? `<b>${jrEsc(jrPecheur(p))}</b> · ` : ''}${p.type === 'mad' ? 'Madeleineau' : 'Grand saumon'}${lb != null ? ` · ≈ ${jrNb(lb, 1)} lb` : ''} · ${p.remis === false ? 'gardé' : 'remis'}</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(s.name)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${jrQuandTxt(p)}</div></div>
+      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${famille && jrPecheur(p) ? `<b>${jrEsc(jrPecheur(p))}</b> · ` : ''}${p.type === 'mad' ? 'Madeleineau' : 'Grand saumon'}${lb != null ? ` · ≈ ${jrNb(lb, 1)} lb` : ''} · ${p.remis === false ? 'gardé' : 'remis'}</div>
       ${det ? `<div style="font-size:0.65rem;color:var(--text);margin-top:2px;overflow-wrap:anywhere">${det}</div>` : ''}
       ${p.rem ? `<div style="font-size:0.6rem;color:var(--muted);margin-top:2px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(p.rem)}</div>` : ''}
       <div class="jr-cond" style="line-height:1.6">${jrCondCourt(p)}</div></div></div>`;
@@ -7179,12 +7179,12 @@ function apRendu(edition, confirme) {
     const admin = id === moi || (Array.isArray(d.admins) && d.admins.includes(id));   // v2.40 : jamais retiré
     const nom = edition === id
       ? `<div style="display:flex;gap:6px"><input id="ap-nom" class="jr-input" maxlength="30" value="${E(a.nom || '')}" style="flex:1;border-color:var(--accent)" onkeydown="if(event.key==='Enter')apNommer('${E(id)}')"><button type="button" class="jr-btn or" style="width:auto;padding:0 16px" onclick="apNommer('${E(id)}')">OK</button></div>`
-      : `<div style="font-size:0.9rem;font-weight:700;color:${retire ? 'var(--muted)' : neuf ? 'var(--accent)' : 'var(--text)'}${retire ? ';text-decoration:line-through' : ''}">${neuf ? 'Nouvel appareil' : E(a.nom)}${id === moi ? ' <span style="font-size:0.75rem;color:var(--muted);font-weight:400">(ce téléphone)</span>' : ''}</div>`;
+      : `<div style="font-size:0.9rem;font-weight:700;color:${retire ? 'var(--muted)' : neuf ? 'var(--accent)' : 'var(--text)'}${retire ? ';text-decoration:line-through' : ''}">${neuf ? 'Nouvel appareil' : E(a.nom)}${id === moi ? ' <span style="font-size:0.55rem;color:var(--muted);font-weight:400">(ce téléphone)</span>' : ''}</div>`;
     return `<div class="jr-entree" style="${neuf ? 'border-left:3px solid var(--accent);padding-left:10px' : ''}"><div style="flex:1;min-width:0">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="min-width:0;flex:1">${nom}</div>${edition === id ? '' : `<div style="font-size:0.75rem;color:var(--muted);white-space:nowrap">vu ${apQuand(a.der || 0, M)}</div>`}</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="min-width:0;flex:1">${nom}</div>${edition === id ? '' : `<div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">vu ${apQuand(a.der || 0, M)}</div>`}</div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}${apModeTxt(a)}${!a.k3 && !retire ? ' <span class="ap-vieille">· ancienne clé</span>' : ''}</div>
       <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · depuis ${(q => /^\d/.test(q) ? 'le ' + q : q)(apQuand(a.pre || 0, M))} · n° ${E(id.slice(0, 6))}</div>
-      ${retire ? `<div style="font-size:0.75rem;letter-spacing:0.15em;color:var(--down);font-weight:700;margin-top:4px">ACCÈS RETIRÉ ${apQuand(a.retire, M).toUpperCase()}</div>` : ''}
+      ${retire ? `<div style="font-size:0.55rem;letter-spacing:0.15em;color:var(--down);font-weight:700;margin-top:4px">ACCÈS RETIRÉ ${apQuand(a.retire, M).toUpperCase()}</div>` : ''}
       ${confirme === id ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Retirer l'accès à ${E(a.nom || 'cet appareil')} ?</div><div class="ap-acts">
         <button type="button" class="jr-btn danger" onclick="apRetirer('${E(id)}', true)">Retirer l'accès</button>
         <button type="button" class="jr-btn" onclick="apRendu()">Annuler</button></div>`
@@ -7282,7 +7282,7 @@ function apInvBloc() {
   h += `<div class="jr-annee">INVITATIONS EN COURS (${autres.length})</div><div class="mont-bloc">`;
   autres.forEach(i => { const n = apInv.indexOf(i);
     h += `<div class="jr-entree"><div style="flex:1;min-width:0">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;font-weight:700;min-width:0;overflow-wrap:anywhere">${E(i.nom)}</div><div style="font-size:0.75rem;color:var(--muted);white-space:nowrap">jusqu'au ${apDate(i.exp)}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;font-weight:700;min-width:0;overflow-wrap:anywhere">${E(i.nom)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">jusqu'au ${apDate(i.exp)}</div></div>
       <div style="font-size:0.7rem;color:var(--accent);margin-top:2px;-webkit-user-select:text;user-select:text">${E(i.code)}</div>
       ${apInvCopie === i.cle ? '<div class="ap-inv-s" style="color:var(--up)">Message copié : colle-le dans Messages.</div>' : ''}
       ${apInvConf === i.cle ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Annuler l'invitation de ${E(i.nom)} ?</div><div class="ap-acts">
