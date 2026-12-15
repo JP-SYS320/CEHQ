@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.61">
+<meta name="currentrun-version" content="2.62">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -387,8 +387,11 @@
   .trend-down::before { content: '▼\00a0'; font-size: 0.8em; }
   .trend-nd   { background: rgba(var(--muted-rgb),0.15); color: var(--muted); }
   .dv-var { white-space: nowrap; }
+  /* v2.62 : « dans 2 h 24 » à 12 px ; « PROCHAINE · » retiré partout (la ligne est déjà
+     surlignée), sinon la colonne Aujourd'hui s'élargit et pousse Demain. */
+  .maree-prochaine .mp-lab { display: none; }
   /* v1.77 : étiquette sous la prochaine marée — sur une seule ligne */
-  .maree-prochaine { font-size: 0.5rem; letter-spacing: 0.08em; color: var(--accent); margin: 3px 0 2px 5px; white-space: nowrap; }
+  .maree-prochaine { font-size: 0.75rem; letter-spacing: 0.08em; color: var(--accent); margin: 3px 0 2px 5px; white-space: nowrap; }
   /* v1.76 : petits écrans (iPhone SE, mini) — la pastille, la mini-prévision
      et les boutons se resserrent pour que rien ne déborde de la carte. */
   @media (max-width: 360px) {
@@ -621,7 +624,7 @@
   }
   .mont-marees button.sel{border-color:var(--accent); color:var(--accent);
                           background:rgba(var(--acc-rgb),0.09)}
-  .mont-marees button small{display:block; font-size:0.45rem; font-weight:400;
+  .mont-marees button small{display:block; font-size:0.6875rem; font-weight:400;   /* v2.62 : 7,2 → 11 px, sous l'heure (11,5 px) */
                             letter-spacing:0.08em; opacity:0.75; margin-top:2px}
   .mont-fenetre{margin-top:11px; padding:8px 10px; background:var(--sub-bg); border-radius:6px;
                 font-size:0.55rem; color:var(--muted); line-height:1.6; letter-spacing:0.03em}
@@ -1318,7 +1321,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.61<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.62<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
