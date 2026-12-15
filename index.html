@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.56">
+<meta name="currentrun-version" content="2.57">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -693,6 +693,13 @@
   .ap-acts{display:flex; gap:12px; margin-top:10px}
   .ap-acts .jr-btn{flex:1; width:auto; margin-top:0; min-height:44px; padding:8px; font-size:0.68rem; letter-spacing:0.04em}
   .jr-btn.retab{color:var(--up); border-color:var(--up)}
+  /* v2.57 : invitations */
+  .ap-inv-carte{padding:4px 0}
+  .ap-inv-t{font-size:0.8rem; font-weight:700; color:var(--text); margin-bottom:8px; overflow-wrap:anywhere}
+  .ap-inv-code{font-size:1.25rem; font-weight:700; color:var(--accent); letter-spacing:0.02em; line-height:1.35; text-align:center;
+    padding:12px 8px; border:1px dashed rgba(var(--acc-rgb),0.6); border-radius:10px; -webkit-user-select:text; user-select:text; overflow-wrap:anywhere}
+  .ap-inv-s{font-size:0.6rem; color:var(--muted); margin-top:6px; text-align:center}
+  .ap-vieille{color:var(--muted)}
   /* v2.54 : observations de passage de la run */
   .ro-form{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px}
   .ro-form .plein{grid-column:1 / -1}
@@ -845,9 +852,12 @@
   #pw-input {
     width: 100%; max-width: 280px; padding: 12px 16px; border: 1px solid var(--accent);
     border-radius: 8px; font-family: inherit; font-size: 1rem; text-align: center;
-    background: var(--surface); color: var(--text); letter-spacing: 0.2em;
+    background: var(--surface); color: var(--text); letter-spacing: 0.04em;
     -webkit-appearance: none; appearance: none; outline: none;
   }
+  #pw-input::placeholder { color: var(--muted); opacity: 0.7; font-size: 0.85rem; }
+  #pw-aide { font-size: 0.6rem; color: var(--muted); line-height: 1.6; max-width: 280px; text-align: center; letter-spacing: 0.03em; }
+  #pw-screen.installer #pw-aide, #pw-screen.attente #pw-aide { display: none; }
   #pw-input:focus { border-color: var(--text); }
   #pw-btn {
     width: 100%; max-width: 280px; padding: 12px; border: 1px solid var(--accent);
@@ -856,7 +866,7 @@
     cursor: pointer; -webkit-appearance: none; appearance: none;
   }
   #pw-btn:active { background: rgba(var(--acc-rgb),0.1); }
-  #pw-error { font-size: 0.6rem; color: var(--down); letter-spacing: 0.08em; min-height: 16px; }
+  #pw-error { font-size: 0.62rem; color: var(--down); letter-spacing: 0.04em; min-height: 16px; max-width: 280px; text-align: center; line-height: 1.5; }
   /* v2.48 : demande d'accès en attente d'approbation */
   #pw-screen.attente #pw-input { display: none; }
   #pw-screen.attente #pw-error { color: var(--text); font-size: 0.75rem; line-height: 1.6; text-align: center; max-width: 280px; letter-spacing: 0.02em; }
@@ -990,13 +1000,15 @@
   <div id="pw-title" class="brand brand-xl">
     <span class="brand-current">Current</span><span class="brand-run">Run</span>
   </div>
-  <div id="pw-subtitle">Accès privé — Mot de passe requis</div>
-  <input id="pw-input" type="password" placeholder="••••••••" autocomplete="off"
+  <div id="pw-subtitle">Accès privé — Code d'invitation</div>
+  <input id="pw-input" type="text" placeholder="ex. : Lunch Molson Kelly 27" autocomplete="off" autocorrect="off"
+    autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="100"
     onkeydown="if(event.key==='Enter') checkPassword()">
+  <div id="pw-aide">Entre le code que JP t'a envoyé : trois noms de fosses et un nombre.</div>
   <div id="pw-inst"></div>
   <div id="pw-error"></div>
   <div id="pw-num"><div class="n"></div><div class="s"></div></div>
-  <div id="pw-btn" onclick="checkPassword()">Accéder</div>
+  <div id="pw-btn" onclick="checkPassword()">Entrer</div>
 </div>
 
 <script>
@@ -1097,8 +1109,8 @@ function crAttente(oui) {
   const e = document.getElementById('pw-screen'); if (!e) return;
   e.classList.toggle('attente', crEnAttente);
   if (crEnAttente) e.classList.remove('installer');
-  document.getElementById('pw-subtitle').textContent = crEnAttente ? 'Demande envoyée' : 'Accès privé — Mot de passe requis';
-  document.getElementById('pw-btn').textContent = crEnAttente ? 'Vérifier' : 'Accéder';
+  document.getElementById('pw-subtitle').textContent = crEnAttente ? 'Demande envoyée' : 'Accès privé — Code d\'invitation';
+  document.getElementById('pw-btn').textContent = crEnAttente ? 'Vérifier' : 'Entrer';
   if (crEnAttente) {
     e.style.display = '';
     document.getElementById('pw-error').textContent = 'JP doit approuver ce téléphone. Envoie-lui ce numéro :';
@@ -1137,7 +1149,9 @@ async function checkPassword() {
   if (pwEnCours) return;
   pwEnCours = true; error.textContent = 'Vérification…';
   let r = null;
-  try { r = await crPoster('/auth', { mot: input.value, a: crAppareil(), ipad: crEstIpad() }); } catch (e) {}
+  // v2.57 : plus de mot de passe ; on entre avec le code d'invitation créé par JP.
+  if (!input.value.trim()) { pwEnCours = false; error.textContent = 'Entre le code que JP t\'a envoyé.'; input.focus(); return; }
+  try { r = await crPoster('/auth', { code: input.value, a: crAppareil(), ipad: crEstIpad() }); } catch (e) {}
   pwEnCours = false;
   if (r && r.status === 200 && r.j && (r.j.cleA || r.j.cle)) {
     crGarderCle(r.j.cleA || r.j.cle);   // v2.40 : cleA = clé de cet appareil
@@ -1153,12 +1167,12 @@ async function checkPassword() {
       : r.status === 429 && r.j && r.j.erreur === 'demandes' ? 'Trop de demandes d\'accès aujourd\'hui. Réessaie demain.'
       : r.status === 429 ? 'Trop d\'essais. Réessaie demain.'
       : r.status === 403 && r.j && r.j.erreur === 'retire' ? 'Accès retiré par l\'administrateur.'
-      : r.status === 401 ? 'Mot de passe incorrect' : 'Service indisponible. Réessaie dans un moment.';
-    if (r && r.status === 401) input.value = '';
-    input.focus();
+      : r.status === 401 ? 'Code inconnu, expiré ou déjà utilisé. Vérifie-le, ou demande-en un nouveau à JP.'
+      : 'Service indisponible. Réessaie dans un moment.';
+    input.focus();   // v2.57 : le code reste dans le champ (corriger une lettre sans tout retaper)
   }
 }
-// Mot de passe changé (le worker refuse la clé) : retour à l'écran du mot de passe.
+// Clé refusée ou accès retiré : retour à l'écran d'accès, avec la raison.
 function crDeconnecter(msg) {
   crGarderCle(''); crAttente(false);
   document.getElementById('pw-screen').classList.remove('installer');   // v2.50 : le message doit se voir
@@ -1173,7 +1187,7 @@ if (CR_CLE && crEnAttente) {
   document.getElementById('pw-screen').style.display = 'none';
 } else {
   // Ami déjà entré avec une version d'avant la v2.37 : on lui dit pourquoi.
-  if (lireStockage('auth') === '1') document.getElementById('pw-error').textContent = 'Nouvelle version : entre le mot de passe une dernière fois.';
+  if (lireStockage('auth') === '1') document.getElementById('pw-error').textContent = 'Nouvelle version : demande un code d\'invitation à JP.';
   setTimeout(() => document.getElementById('pw-input').focus(), 100);
 }
 </script>
@@ -1294,7 +1308,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.56<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.57<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -7110,7 +7124,7 @@ async function crVu() {
   if (!r || r.status !== 200 || !r.j) { crVuT = 0; return; }   // réseau ou worker en panne : réessayé au prochain retour
   if (r.j.retire) { crPied(false); crDeconnecter('Accès retiré par l\'administrateur.'); return; }   // v2.40
   if (r.j.demandes) { crPied(false); crDeconnecter('Trop de demandes d\'accès aujourd\'hui. Réessaie demain.'); return; }   // v2.48
-  if (r.j.cle === false) { crPied(false); crDeconnecter('Le mot de passe a changé. Entre le nouveau.'); return; }
+  if (r.j.cle === false) { crPied(false); crDeconnecter('Accès à renouveler : demande un code d\'invitation à JP.'); return; }
   const echange = !!(r.j.cleA && r.j.cleA !== CR_CLE);
   if (echange) crGarderCle(r.j.cleA);   // v2.40 : clé commune remplacée par celle de l'appareil, sans rien demander
   if (r.j.attente) { crPied(false); crAttente(true); return; }   // v2.48 : pas encore approuvé
@@ -7120,6 +7134,8 @@ async function crVu() {
 }
 // Liste « Mes appareils » (administrateur seulement ; le worker vérifie).
 let apDonnees = null, apRetOuvert = false;   // v2.51 : section « Retirés » ouverte ou non
+// v2.57 : invitations (en cours, formulaire ouvert, invitation qu'on vient de créer, annulation à confirmer)
+let apInv = null, apInvForm = false, apInvNouv = null, apInvConf = null, apInvCopie = '';
 function apQuand(t, maint) {
   const j = x => new Date(x - 5 * 3600000).toISOString().slice(0, 10);
   if (j(t) === j(maint)) return "aujourd'hui";
@@ -7130,9 +7146,12 @@ function apQuand(t, maint) {
 async function apOuvrir() {
   jrVue = 'appareils';
   jrMontrer('Mes <b>appareils</b><span>Qui utilise CurrentRun</span>', '<div class="jr-vide">Chargement…</div>');
-  let r = null;
-  try { r = await crPoster('/appareils', { a: crAppareil(), k: CR_CLE }, 15000); } catch (e) {}
+  let r = null, ri = null;
+  apInvForm = false; apInvNouv = null; apInvConf = null;
+  try { [r, ri] = await Promise.all([crPoster('/appareils', { a: crAppareil(), k: CR_CLE }, 15000),
+    crPoster('/invitations', { a: crAppareil(), k: CR_CLE }, 15000).catch(() => null)]); } catch (e) {}
   if (jrVue !== 'appareils') return;
+  apInv = ri && ri.status === 200 && ri.j && Array.isArray(ri.j.invitations) ? ri.j.invitations : null;   // v2.57
   if (!r || r.status !== 200 || !r.j || !Array.isArray(r.j.appareils)) {
     document.getElementById('jr-corps').innerHTML = `<div class="jr-vide">${!r ? 'Pas de réseau : la liste est chez Cloudflare.' : 'Liste refusée ou indisponible.'}</div>`;
     return;
@@ -7153,7 +7172,7 @@ function apRendu(edition, confirme) {
       : `<div style="font-size:0.9rem;font-weight:700;color:${retire ? 'var(--muted)' : neuf ? 'var(--accent)' : 'var(--text)'}${retire ? ';text-decoration:line-through' : ''}">${neuf ? 'Nouvel appareil' : E(a.nom)}${id === moi ? ' <span style="font-size:0.55rem;color:var(--muted);font-weight:400">(ce téléphone)</span>' : ''}</div>`;
     return `<div class="jr-entree" style="${neuf ? 'border-left:3px solid var(--accent);padding-left:10px' : ''}"><div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="min-width:0;flex:1">${nom}</div>${edition === id ? '' : `<div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">vu ${apQuand(a.der || 0, M)}</div>`}</div>
-      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}</div>
+      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}${!a.k3 && !retire ? ' <span class="ap-vieille">· ancienne clé</span>' : ''}</div>
       <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · depuis ${(q => /^\d/.test(q) ? 'le ' + q : q)(apQuand(a.pre || 0, M))} · n° ${E(id.slice(0, 6))}</div>
       ${retire ? `<div style="font-size:0.55rem;letter-spacing:0.15em;color:var(--down);font-weight:700;margin-top:4px">ACCÈS RETIRÉ ${apQuand(a.retire, M).toUpperCase()}</div>` : ''}
       ${confirme === id ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Retirer l'accès à ${E(a.nom || 'cet appareil')} ?</div><div class="ap-acts">
@@ -7178,10 +7197,12 @@ function apRendu(edition, confirme) {
         <button type="button" class="jr-btn danger" onclick="apRendu(null, '${E(id)}')">Refuser</button></div>`}</div></div>`; };
   let html = `<div class="mont-bloc" style="margin-top:12px"><div class="jr-resume">${tuile('Appareils', ap.filter(a => !a.retire).length)}${tuile('Actifs 7 j', actifs)}${tuile('Nouveaux', sansNom)}</div></div>`;
   if (att.length) html += `<div class="jr-annee" style="color:var(--diag-orange-texte)">DEMANDES EN ATTENTE</div><div class="mont-bloc">${att.map(demande).join('')}</div>`;
+  html += apInvBloc();   // v2.57
   const actifsL = ap.filter(a => !a.retire), ret = ap.filter(a => a.retire);   // v2.51 : retirés repliés en bas
   html += `<div class="jr-annee">APPAREILS</div><div class="mont-bloc">${actifsL.length ? actifsL.map(ligne).join('') : '<div class="jr-vide">Aucun appareil pour l\'instant.</div>'}</div>`;
   if (ret.length) html += `<details id="ap-ret"${apRetOuvert || ret.some(a => a.id === edition || a.id === confirme) ? ' open' : ''} ontoggle="apRetOuvert=this.open"><summary class="jr-annee" style="color:var(--muted)">RETIRÉS (${ret.length})</summary><div class="mont-bloc">${ret.map(ligne).join('')}</div></details>`;
-  html += `<div class="jr-note">Seul ton téléphone voit cette liste. Un appareil = une installation : Safari et l'icône comptent pour deux.</div>`;
+  const vieilles = actifsL.filter(a => !a.k3).length;   // v2.57 : on fermera l'ancien système à 0
+  html += `<div class="jr-note">Seul ton téléphone voit cette liste. Un appareil = une installation : Safari et l'icône comptent pour deux.${vieilles ? `<br>Anciennes clés restantes : ${vieilles}. Chacune s'échange toute seule à la prochaine ouverture de l'app.` : '<br>Tous les appareils ont la nouvelle clé.'}</div>`;
   document.getElementById('jr-corps').innerHTML = html;
   if (edition) { const i = document.getElementById('ap-nom'); if (i) i.focus(); }
 }
@@ -7203,6 +7224,87 @@ async function apNommer(id) {
     const a = apDonnees.appareils.find(x => x.id === id); if (a) a.nom = r.j.nom;
     apRendu();
   } else if (i) { i.style.borderColor = 'var(--down)'; }
+}
+// ─── v2.57 : INVITATIONS ─────────────────────────────────────────────────────
+// JP crée une invitation (un nom) ; le worker tire un code de 3 noms de fosses et
+// un nombre, valide 7 jours, un seul usage. JP l'envoie par texto (feuille de partage).
+const AP_URL = 'https://jp-sys320.github.io/CEHQ/';
+function apDate(t) {
+  const d = new Date(t - 5 * 3600000);
+  return d.getUTCDate() + ' ' + ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][d.getUTCMonth()];
+}
+function apInvMessage(inv) {
+  const prenom = String(inv.nom || '').trim().split(/\s+/)[0] || '';
+  return `Salut${prenom ? ' ' + prenom : ''} ! Voici CurrentRun, les conditions de nos rivières à saumon : ${AP_URL}
+
+1. Ouvre le lien dans Safari (Chrome sur Android) et ajoute l'app à l'écran d'accueil : touche Partager (ou •••, puis Partager), puis « Sur l'écran d'accueil ».
+2. Ouvre l'app par son icône.
+3. Entre ce code : ${inv.code}
+
+Le code est valide 7 jours et ne sert qu'une fois.`;
+}
+function apInvBloc() {
+  const E = jrEsc, bt = (txt, f, cl = '') => `<button type="button" class="jr-btn ${cl}" onclick="${f}">${txt}</button>`;
+  let h = '<div class="mont-bloc" style="margin-top:12px">';
+  if (apInvNouv) {
+    const i = apInvNouv;
+    h += `<div class="ap-inv-carte"><div class="ap-inv-t">Invitation pour ${E(i.nom)}</div>
+      <div class="ap-inv-code">${E(i.code)}</div>
+      <div class="ap-inv-s">Valide jusqu'au ${apDate(i.exp)} · un seul usage</div>
+      <div class="ap-acts">${bt('Envoyer le message', 'apInvEnvoyer(-1)', 'or')}${bt('Terminé', 'apInvFermer()')}</div>
+      ${apInvCopie === i.cle ? '<div class="ap-inv-s" style="color:var(--up)">Message copié : colle-le dans Messages.</div>' : ''}</div>`;
+  } else if (apInvForm) {
+    h += `<div class="ap-inv-carte"><div class="ap-inv-t">Qui veux-tu inviter ?</div>
+      <input id="ap-inv-nom" class="jr-input" maxlength="30" placeholder="Nom (ex. : Olivier Gendron)" autocomplete="off" onkeydown="if(event.key==='Enter')apInvCreer()">
+      <div id="ap-inv-err" class="ap-inv-s" style="color:var(--down)"></div>
+      <div class="ap-acts">${bt('Annuler', 'apInvFermer()')}${bt('Créer l\'invitation', 'apInvCreer()', 'or')}</div></div>`;
+  } else {
+    h += bt('+ Inviter quelqu\'un', 'apInvOuvrir()', 'or');
+  }
+  h += '</div>';
+  if (apInv === null) return h + '<div class="jr-note">Invitations en cours : liste indisponible pour l\'instant.</div>';
+  const autres = apInv.filter(i => !apInvNouv || i.cle !== apInvNouv.cle);
+  if (!autres.length) return h;
+  h += `<div class="jr-annee">INVITATIONS EN COURS (${autres.length})</div><div class="mont-bloc">`;
+  autres.forEach(i => { const n = apInv.indexOf(i);
+    h += `<div class="jr-entree"><div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;font-weight:700;min-width:0;overflow-wrap:anywhere">${E(i.nom)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">jusqu'au ${apDate(i.exp)}</div></div>
+      <div style="font-size:0.7rem;color:var(--accent);margin-top:2px;-webkit-user-select:text;user-select:text">${E(i.code)}</div>
+      ${apInvCopie === i.cle ? '<div class="ap-inv-s" style="color:var(--up)">Message copié : colle-le dans Messages.</div>' : ''}
+      ${apInvConf === i.cle ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Annuler l'invitation de ${E(i.nom)} ?</div><div class="ap-acts">
+        ${bt('Annuler l\'invitation', `apInvAnnuler(${n})`, 'danger')}${bt('Garder', 'apInvConf=null;apRendu()')}</div>`
+      : `<div class="ap-acts">${bt('Renvoyer', `apInvEnvoyer(${n})`)}${bt('Annuler', `apInvConf=apInv[${n}].cle;apRendu()`, 'danger')}</div>`}</div></div>`; });
+  return h + '</div>';
+}
+function apInvOuvrir() { apInvForm = true; apInvNouv = null; apInvCopie = ''; apRendu(); const i = document.getElementById('ap-inv-nom'); if (i) i.focus(); }
+function apInvFermer() { apInvForm = false; apInvNouv = null; apInvCopie = ''; apRendu(); }
+let apInvEnCours = false;
+async function apInvCreer() {
+  const i = document.getElementById('ap-inv-nom'), err = document.getElementById('ap-inv-err'), nom = i ? i.value.trim() : '';
+  if (!nom) { if (err) err.textContent = 'Écris le nom de la personne.'; if (i) i.focus(); return; }
+  if (apInvEnCours) return; apInvEnCours = true; if (err) err.textContent = 'Création…';
+  let r = null;
+  try { r = await crPoster('/inviter', { a: crAppareil(), k: CR_CLE, nom }, 15000); } catch (e) {}
+  apInvEnCours = false;
+  if (r && r.status === 200 && r.j && r.j.ok) {
+    apInvNouv = { cle: r.j.cle, code: r.j.code, nom: r.j.nom, exp: r.j.exp }; apInvForm = false;
+    if (Array.isArray(apInv)) apInv.push(apInvNouv);
+    apRendu();
+  } else if (err) err.textContent = !r ? 'Pas de réseau.' : r.status === 429 ? 'Trop d\'invitations en cours (20 au plus) : annules-en une.' : 'Création impossible pour l\'instant.';
+}
+async function apInvEnvoyer(n) {
+  const inv = n < 0 ? apInvNouv : apInv && apInv[n]; if (!inv) return;
+  const texte = apInvMessage(inv);
+  if (navigator.share) { try { await navigator.share({ text: texte }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(texte); apInvCopie = inv.cle; apRendu(); return; } catch (e) {}
+  jrMontrer('Message <b>d\'invitation</b><span>Copie-le et envoie-le</span>', `<div class="mont-bloc" style="margin-top:12px"><textarea class="jr-input" style="min-height:260px;font-size:0.75rem" readonly>${jrEsc(texte)}</textarea></div>`);
+}
+async function apInvAnnuler(n) {
+  const inv = apInv && apInv[n]; if (!inv) return;
+  let r = null;
+  try { r = await crPoster('/annuler', { a: crAppareil(), k: CR_CLE, cle: inv.cle }); } catch (e) {}
+  if (r && r.status === 200 && r.j && r.j.ok) apInv = apInv.filter(x => x.cle !== inv.cle);
+  apInvConf = null; apRendu();
 }
 // ─── v2.38 : DIAGNOSTIC (téléphone administrateur seulement) ─────────────────
 // Lit l'état DÉJÀ en mémoire (aucune requête) : pour chaque rivière, chaque
@@ -7340,10 +7442,10 @@ function pwInstaller(oui) {
   const e = document.getElementById('pw-screen'), mode = oui ? instMode() : null;
   e.classList.toggle('installer', !!mode);
   if (!mode) return;
-  const ici = { ios: 'dans Safari', android: 'dans Chrome', appli: 'ici' }[mode];
+  // v2.57 : le code d'invitation ne s'entre que dans l'app installée (Safari et l'icône
+  // sont deux appareils ; un code entré dans Safari ne servirait plus pour l'icône).
   document.getElementById('pw-inst').innerHTML = instCorps(mode)
-    + `<div class="av">Entre ensuite le mot de passe dans l'app installée : il ne sera demandé qu'une fois.</div>`
-    + `<button type="button" onclick="pwInstaller(false);document.getElementById('pw-input').focus()">Utiliser ${ici} quand même</button>`;
+    + `<div class="av" style="margin-bottom:2px">Entre ensuite ton code d'invitation dans l'app installée.</div>`;
 }
 if (!CR_CLE && !crEnAttente) pwInstaller(true);
 function instPlusTard() {
