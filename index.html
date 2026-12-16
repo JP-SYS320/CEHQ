@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.63">
+<meta name="currentrun-version" content="2.64">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -342,11 +342,21 @@
   .stat-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.54rem; letter-spacing: 0.05em; color: var(--muted); flex-shrink: 0; line-height: 1; }
   .stat-val { color: var(--text); font-weight: 700; }
   /* v2.63 : la barre ouvre les dates des lunes de la saison de pêche */
-  /* La flèche loge dans la marge droite de la barre (12 px) : elle ne prend aucune place,
-     la barre ne défile pas plus qu'avant (déjà en v2.62 sous 352 px). */
+  /* v2.64 : « NL » et « PL » au lieu de « Nouv. lune » et « Pleine lune » (demande de JP), centrés
+     dans la barre (marges automatiques : si un jour le texte déborde, il déborde à droite sans
+     être coupé à gauche). La barre ne défile plus, même à 320 px avec les textes les plus longs.
+     Au bout, le chevron du bouton « déplier » des cartes, seul, posé par-dessus (il ne prend
+     aucune place) et aligné à droite sur le bouton du journal (16 px du bord), animé : il descend
+     de deux petits coups et passe au doré, toutes les 4 s. */
   .status-bar { cursor: pointer; position: relative; }
-  .lu-chev { position: absolute; right: 0; top: 0; bottom: 0; width: 12px; display: flex; align-items: center; justify-content: center;
-             background: var(--bg); color: var(--accent); font-size: 0.9rem; line-height: 1; pointer-events: none; }
+  .status-bar .stat-pill:first-of-type { margin-left: auto; }
+  .status-bar .stat-pill:last-of-type { margin-right: auto; }
+  .lu-fin { position: absolute; right: 16px; top: 0; bottom: 0; display: flex; align-items: center;
+            pointer-events: none; color: var(--muted); animation: luTeinte 4s ease-in-out infinite; }
+  .lu-fin svg { width: 12px; height: 12px; display: block; animation: luDescend 4s ease-in-out infinite; }
+  @keyframes luDescend { 0%, 60%, 100% { transform: translateY(0); } 68% { transform: translateY(3px); } 76% { transform: translateY(0); } 84% { transform: translateY(3px); } 92% { transform: translateY(0); } }
+  @keyframes luTeinte { 0%, 55%, 100% { color: var(--muted); } 65%, 90% { color: var(--accent); } }
+  @media (prefers-reduced-motion: reduce) { .lu-fin, .lu-fin svg { animation: none; } }
   .lu-l { display: flex; align-items: center; gap: 8px; margin: 0 16px; padding: 9px 0; font-size: 0.8rem; color: var(--text);
           border-bottom: 1px solid rgba(var(--acc-rgb),0.12); }
   .lu-l:last-child { border-bottom: none; }
@@ -719,7 +729,7 @@
   .ap-inv-code{font-size:1.25rem; font-weight:700; color:var(--accent); letter-spacing:0.02em; line-height:1.35; text-align:center;
     padding:12px 8px; border:1px dashed rgba(var(--acc-rgb),0.6); border-radius:10px; -webkit-user-select:text; user-select:text; overflow-wrap:anywhere}
   .ap-inv-s{font-size:0.6rem; color:var(--muted); margin-top:6px; text-align:center}
-  .ap-vieille{color:var(--muted)}
+  .ap-vieille{color:var(--muted); white-space:nowrap}   /* v2.64 : « ancienne clé » ne se coupe pas en deux */
   .ap-nav{color:var(--diag-orange-texte)}
   /* v2.54 : observations de passage de la run */
   .ro-form{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px}
@@ -1109,6 +1119,9 @@ const crEstIpad = () => /Macintosh/.test(navigator.userAgent) && navigator.maxTo
 // v2.59 : ouverte par l'icône ou dans un navigateur ? (Safari efface les données d'un site
 // après 7 jours d'usage sans l'ouvrir ; l'icône n'est pas touchée.) Montré à JP dans Appareils.
 const crMode = () => { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches ? 'icone' : 'nav'; } catch (e) { return 'nav'; } };
+// v2.64 : largeur de l'écran en points, téléphone tenu droit (le plus petit côté) ; l'affichage
+// « Agrandi » d'iOS la réduit (ex. 390 → 320). Envoyée au worker pour la page Appareils.
+const crLarg = () => { try { const l = Math.round(Math.min(screen.width, screen.height)); return l >= 200 && l <= 3000 ? l : undefined; } catch (e) { return undefined; } };
 async function crPoster(chemin, corps, ms = 10000) {
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -1175,7 +1188,7 @@ async function checkPassword() {
   let r = null;
   // v2.57 : plus de mot de passe ; on entre avec le code d'invitation créé par JP.
   if (!input.value.trim()) { pwEnCours = false; error.textContent = 'Entre le code que JP t\'a envoyé.'; input.focus(); return; }
-  try { r = await crPoster('/auth', { code: input.value, a: crAppareil(), ipad: crEstIpad(), m: crMode() }); } catch (e) {}
+  try { r = await crPoster('/auth', { code: input.value, a: crAppareil(), ipad: crEstIpad(), m: crMode(), l: crLarg() }); } catch (e) {}
   pwEnCours = false;
   if (r && r.status === 200 && r.j && (r.j.cleA || r.j.cle)) {
     crGarderCle(r.j.cleA || r.j.cle);   // v2.40 : cleA = clé de cet appareil
@@ -1279,9 +1292,9 @@ if (CR_CLE && crEnAttente) {
 
 <div class="status-bar" onclick="luOuvrir()" role="button" aria-label="Dates des lunes de la saison">
   <!-- v1.80 : émojis gardés ; nouvelle lune éclaircie + halo sur les deux, trait doré -->
-  <div class="stat-pill"><span class="lune-emo lune-nouv">🌑</span> Nouv. lune&nbsp;<span class="stat-val" id="nextNew">—</span>&nbsp;<span id="nextNewDays"></span></div>
-  <div class="stat-pill" style="margin-left:10px;padding-left:10px;border-left:1px solid rgba(var(--acc-rgb),0.35)"><span class="lune-emo">🌕</span> Pleine lune&nbsp;<span class="stat-val" id="nextFull">—</span>&nbsp;<span id="nextFullDays"></span></div>
-  <span class="lu-chev" aria-hidden="true">›</span>
+  <div class="stat-pill"><span class="lune-emo lune-nouv">🌑</span> NL&nbsp;<span class="stat-val" id="nextNew">—</span>&nbsp;<span id="nextNewDays"></span></div>
+  <div class="stat-pill" style="margin-left:10px;padding-left:10px;border-left:1px solid rgba(var(--acc-rgb),0.35)"><span class="lune-emo">🌕</span> PL&nbsp;<span class="stat-val" id="nextFull">—</span>&nbsp;<span id="nextFullDays"></span></div>
+  <span class="lu-fin" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 8 11 13 6"/></svg></span>
 </div>
 
 <div class="filters">
@@ -1333,7 +1346,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.63<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.64<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -7165,7 +7178,7 @@ async function crVu() {
   if (!CR_CLE || navigator.onLine === false || (!crEnAttente && Date.now() - crVuT < 6 * 3600000)) return;   // v2.48 : en attente, à chaque fois
   crVuT = Date.now();
   let r = null;
-  try { r = await crPoster('/vu', { a: crAppareil(), v: APP_VERSION, k: CR_CLE, ipad: crEstIpad(), m: crMode() }); } catch (e) {}
+  try { r = await crPoster('/vu', { a: crAppareil(), v: APP_VERSION, k: CR_CLE, ipad: crEstIpad(), m: crMode(), l: crLarg() }); } catch (e) {}
   crVuEtat = { t: Date.now(), status: r ? r.status : 0, cle: r && r.j ? r.j.cle : null };   // v2.38 : pour le diagnostic
   if (!r || r.status !== 200 || !r.j) { crVuT = 0; return; }   // réseau ou worker en panne : réessayé au prochain retour
   if (r.j.retire) { crPied(false); crDeconnecter('Accès retiré par l\'administrateur.'); return; }   // v2.40
@@ -7218,7 +7231,7 @@ function apRendu(edition, confirme) {
       : `<div style="font-size:0.9rem;font-weight:700;color:${retire ? 'var(--muted)' : neuf ? 'var(--accent)' : 'var(--text)'}${retire ? ';text-decoration:line-through' : ''}">${neuf ? 'Nouvel appareil' : E(a.nom)}${id === moi ? ' <span style="font-size:0.55rem;color:var(--muted);font-weight:400">(ce téléphone)</span>' : ''}</div>`;
     return `<div class="jr-entree" style="${neuf ? 'border-left:3px solid var(--accent);padding-left:10px' : ''}"><div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="min-width:0;flex:1">${nom}</div>${edition === id ? '' : `<div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">vu ${apQuand(a.der || 0, M)}</div>`}</div>
-      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}${apModeTxt(a)}${!a.k3 && !retire ? ' <span class="ap-vieille">· ancienne clé</span>' : ''}</div>
+      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}${apModeTxt(a)}${apLargTxt(a)}${!a.k3 && !retire ? ' <span class="ap-vieille">· ancienne clé</span>' : ''}</div>
       <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · depuis ${(q => /^\d/.test(q) ? 'le ' + q : q)(apQuand(a.pre || 0, M))} · n° ${E(id.slice(0, 6))}</div>
       ${retire ? `<div style="font-size:0.55rem;letter-spacing:0.15em;color:var(--down);font-weight:700;margin-top:4px">ACCÈS RETIRÉ ${apQuand(a.retire, M).toUpperCase()}</div>` : ''}
       ${confirme === id ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Retirer l'accès à ${E(a.nom || 'cet appareil')} ?</div><div class="ap-acts">
@@ -7278,6 +7291,8 @@ async function apNommer(id) {
 const AP_URL = 'https://jp-sys320.github.io/CEHQ/';
 // v2.59 : « icône » ou le navigateur (Safari, Chrome…) ; rien si l'app ne l'a pas encore dit.
 const apNav = a => /^(iPhone|iPad)/.test(a.mod || '') ? 'Safari' : /^Android/.test(a.mod || '') ? 'Chrome' : 'navigateur';
+// v2.64 : largeur de l'écran envoyée par l'app (v2.64 et plus) ; rien pour les autres.
+const apLargTxt = a => !a.retire && Number.isInteger(a.l) ? ' · ' + a.l + ' px' : '';
 const apModeTxt = a => a.retire ? '' : a.mode === 'icone' ? ' · icône' : a.mode === 'nav' ? ` <span class="ap-nav">· ${apNav(a)}</span>` : '';
 function apDate(t) {
   const d = new Date(t - 5 * 3600000);
