@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.64">
+<meta name="currentrun-version" content="2.65">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -345,18 +345,16 @@
   /* v2.64 : « NL » et « PL » au lieu de « Nouv. lune » et « Pleine lune » (demande de JP), centrés
      dans la barre (marges automatiques : si un jour le texte déborde, il déborde à droite sans
      être coupé à gauche). La barre ne défile plus, même à 320 px avec les textes les plus longs.
-     Au bout, le chevron du bouton « déplier » des cartes, seul, posé par-dessus (il ne prend
-     aucune place) et aligné à droite sur le bouton du journal (16 px du bord), animé : il descend
-     de deux petits coups et passe au doré, toutes les 4 s. */
+     v2.65 : au bout, le chevron des cartes, fixe (plus d'animation) et de la même couleur, posé
+     par-dessus la barre (il ne prend aucune place), dans l'axe des chevrons des cartes (38 px du
+     bord). Sous 375 px, il n'y a pas la place à cet endroit avec les textes longs : il se range
+     à 16 px du bord, sur le bouton du journal. */
   .status-bar { cursor: pointer; position: relative; }
   .status-bar .stat-pill:first-of-type { margin-left: auto; }
   .status-bar .stat-pill:last-of-type { margin-right: auto; }
-  .lu-fin { position: absolute; right: 16px; top: 0; bottom: 0; display: flex; align-items: center;
-            pointer-events: none; color: var(--muted); animation: luTeinte 4s ease-in-out infinite; }
-  .lu-fin svg { width: 12px; height: 12px; display: block; animation: luDescend 4s ease-in-out infinite; }
-  @keyframes luDescend { 0%, 60%, 100% { transform: translateY(0); } 68% { transform: translateY(3px); } 76% { transform: translateY(0); } 84% { transform: translateY(3px); } 92% { transform: translateY(0); } }
-  @keyframes luTeinte { 0%, 55%, 100% { color: var(--muted); } 65%, 90% { color: var(--accent); } }
-  @media (prefers-reduced-motion: reduce) { .lu-fin, .lu-fin svg { animation: none; } }
+  .lu-fin { position: absolute; right: 38px; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; color: var(--muted); }
+  .lu-fin svg { width: 12px; height: 12px; display: block; }
+  @media (max-width: 374px) { .lu-fin { right: 16px; } }
   .lu-l { display: flex; align-items: center; gap: 8px; margin: 0 16px; padding: 9px 0; font-size: 0.8rem; color: var(--text);
           border-bottom: 1px solid rgba(var(--acc-rgb),0.12); }
   .lu-l:last-child { border-bottom: none; }
@@ -1346,7 +1344,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.64<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.65<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
