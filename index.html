@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.65">
+<meta name="currentrun-version" content="2.66">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1344,7 +1344,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.65<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.66<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -7048,6 +7048,11 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
+  // v2.66 : ce qui touche les amis depuis la v2.47 (habitude : une note à chaque changement visible).
+  '2.66': [
+    '<b>Lunes de la saison</b> : touche la barre des lunes en haut (NL = nouvelle lune, PL = pleine lune) pour voir leurs dates de juin à septembre.',
+    '<b>Marées plus lisibles</b> : la hauteur sous chaque pleine mer (Passage de la run) et le « dans 2 h 24 » de la prochaine marée sont plus gros.'
+  ],
   // v2.47 : ce qui touche les amis depuis la v2.30 (le reste est réservé à JP ou invisible).
   '2.47': [
     '<b>Photo dans le partage</b> : dans le journal, « Partager cette prise » ouvre maintenant un aperçu. Touche « Ajouter une photo » : ta photo de la prise remplace le médaillon.',
@@ -7442,6 +7447,8 @@ async function diagOuvrir() {
   jrMontrer('<b>Diagnostic</b><span>Sources et téléphone</span>', html);
 }
 crPied(false);
+// v2.66 : espaces insécables devant « : » et « » », et après « « » : plus de « » » seul en début de ligne.
+const qdnInsec = t => t.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 function qdnAfficher() {
   if (!APP_VERSION || document.getElementById('qdn-fond')) return;
   const pw = document.getElementById('pw-screen');
@@ -7455,7 +7462,7 @@ function qdnAfficher() {
   const vers = Object.keys(NOUVEAUTES).filter(v => majCmp(v, APP_VERSION) <= 0 && (!vue || majCmp(v, vue) > 0))
     .sort(majCmp).slice(-3).reverse();
   if (!vers.length) { if (vue !== APP_VERSION) safeSetItem(QDN_VUE, APP_VERSION); return; }
-  const li = vers.map(v => (vers.length > 1 ? `<li class="ver">V${v}</li>` : '') + NOUVEAUTES[v].map(t => `<li>${t}</li>`).join('')).join('');
+  const li = vers.map(v => (vers.length > 1 ? `<li class="ver">V${v}</li>` : '') + NOUVEAUTES[v].map(t => `<li>${qdnInsec(t)}</li>`).join('')).join('');
   document.body.insertAdjacentHTML('beforeend', `<div id="qdn-fond"><div id="qdn" role="dialog" aria-label="Quoi de neuf">
     <div class="t">Quoi de <b>neuf</b></div><div class="v">CURRENTRUN V${APP_VERSION}</div><ul>${li}</ul>
     <button type="button" onclick="qdnFermer()">OK</button></div></div>`);
