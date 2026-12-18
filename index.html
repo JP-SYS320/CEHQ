@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.67">
+<meta name="currentrun-version" content="2.68">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1344,7 +1344,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.67<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.68<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1900,18 +1900,24 @@ async function fetchAllStations() {
 // IMPORTANT: les heures CEHQ sont en HNE (heure normale de l'Est, UTC-5)
 // quelle que soit la saison, même en mai. On convertit en UTC absolu pour
 // stockage cohérent.
-// Sérialisation des hydratations : on fait une station après l'autre avec un
-// petit délai pour éviter de saturer le Worker (limite Cloudflare: 100k req/jour).
+// v2.68 : TROIS stations à la fois, sans pause (avant : une après l'autre, 300 ms
+// entre chacune). Le CEHQ répond d'habitude en 0,5 s, mais 5 % des tableaux
+// prennent plus de 10 s (journaux du worker, 7 jours de déc. 2026) : une station
+// lente (le plus souvent la Bonaventure, première de la liste) retenait toutes
+// les suivantes, et les 14 tableaux prenaient 50 à 55 s. Au plus 3 requêtes en
+// même temps au CEHQ. Une même station n'est jamais traitée deux fois en même
+// temps (HYDRATING est vérifié et posé sans attente entre les deux).
 //
 // Implémentation par worker-loop plutôt que par chaînage de promesses :
 // - Le chaînage `hydrateQueue = hydrateQueue.then(...)` allonge la chaîne à
 //   chaque appel, ce qui peut retenir des références et accumuler des frames
 //   inutiles sur une session longue (app ouverte des heures avec auto-refresh).
-// - Avec une file FIFO + un drapeau "workerRunning", on a O(1) en mémoire
+// - Avec une file FIFO + un compteur de boucles, on a O(1) en mémoire
 //   peu importe le nombre de stations en file.
 const HYDRATING = new Set();
 const hydrateQueueList = [];
-let hydrateWorkerRunning = false;
+const HYDRA_EN_MEME_TEMPS = 3;   // v2.68
+let hydrateWorkerRunning = 0;    // v2.68 : nombre de boucles actives (au plus 3)
 
 // ─── Queue similaire pour les fetches Open-Meteo ──────────────────────────
 // Au démarrage, on lance 12 stations en parallèle. Chacune appelle
@@ -1923,12 +1929,19 @@ let hydrateWorkerRunning = false;
 // Solution : on sérialise les appels fetchWeather via cette queue, avec
 // petit délai entre stations. 12 stations × ~500ms = ~6 secondes pour tout
 // charger, sans aucun rate-limit.
+// v2.68 : TROIS stations à la fois, sans pause (6 requêtes au plus en même
+// temps, contre 24 au départ). Avant : 7 à 8 s avant que la dernière carte ait
+// sa météo, à chaque ouverture après 30 min. Les limites publiées d'Open-Meteo
+// sont 600 appels/min, 5 000/h, 10 000/jour par adresse IP : une ouverture en
+// fait 32. Une réponse refusée n'est pas gardée en cache ; le validateur la
+// redemande (+20 s), comme avant.
 const weatherQueueList = [];
-let weatherWorkerRunning = false;
+const METEO_EN_MEME_TEMPS = 3;   // v2.68
+let weatherWorkerRunning = 0;    // v2.68 : nombre de boucles actives (au plus 3)
 
 async function weatherWorker() {
-  if (weatherWorkerRunning) return;
-  weatherWorkerRunning = true;
+  if (weatherWorkerRunning >= METEO_EN_MEME_TEMPS) return;
+  weatherWorkerRunning++;
   try {
     while (weatherQueueList.length) {
       const { s, resolve } = weatherQueueList.shift();
@@ -1936,10 +1949,9 @@ async function weatherWorker() {
         const result = await fetchWeatherDirect(s);
         resolve(result);
       } catch(e) { resolve(null); }
-      if (weatherQueueList.length) await new Promise(r => setTimeout(r, 200));
     }
   } finally {
-    weatherWorkerRunning = false;
+    weatherWorkerRunning--;
   }
 }
 
@@ -1951,25 +1963,23 @@ function fetchWeather(s) {
 }
 
 async function hydrateWorker() {
-  if (hydrateWorkerRunning) return;
-  hydrateWorkerRunning = true;
+  if (hydrateWorkerRunning >= HYDRA_EN_MEME_TEMPS) return;
+  hydrateWorkerRunning++;
   try {
     while (hydrateQueueList.length) {
       const { stationId, resolve } = hydrateQueueList.shift();
       try { await hydrateHistoryIfNeeded(stationId); } catch(e) {}
       resolve();
-      // Petit délai entre stations
-      if (hydrateQueueList.length) await new Promise(r => setTimeout(r, 300));
     }
   } finally {
-    hydrateWorkerRunning = false;
+    hydrateWorkerRunning--;
   }
 }
 
 function queueHydration(stationId) {
   return new Promise(resolve => {
     hydrateQueueList.push({ stationId, resolve });
-    hydrateWorker();  // démarre la boucle si pas déjà en cours
+    hydrateWorker();  // démarre une boucle s'il y en a moins de 3 (v2.68)
   });
 }
 
@@ -2123,11 +2133,16 @@ async function hydrateHistoryIfNeeded(stationId) {
     // Avant, un serveur qui envoyait le début puis se taisait bloquait la file
     // d'hydratation — donc TOUTES les stations suivantes — jusqu'à ce que
     // Safari abandonne de lui-même (~1 min).
+    // v2.68 : 1er essai 10 s, 2e essai 20 s (les deux couvrent la lecture).
+    // Journaux du worker (déc. 2026) : 2,7 % des tableaux arrivent entre 10 et
+    // 20 s, surtout la Bonaventure ; après un essai lent, le suivant réussit
+    // 68 fois sur 80 (2,5 s en médiane). Le 2e essai garde 20 s pour les
+    // stations lentes ; avec 3 stations à la fois, elles ne bloquent plus les autres.
     for (let attempt = 0; attempt < 2; attempt++) {
       let tmout = null;
       try {
         const ctrl = new AbortController();
-        tmout = setTimeout(() => ctrl.abort(), 20000);
+        tmout = setTimeout(() => ctrl.abort(), attempt === 0 ? 10000 : 20000);   // v2.68 : 10 s, puis 20 s
         const res = await fetchProxy(cehqUrl, { cache: 'no-store', signal: ctrl.signal });
         if (!res.ok || res.status >= 400) {
           clearTimeout(tmout);
