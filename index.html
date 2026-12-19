@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.69">
+<meta name="currentrun-version" content="2.70">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1344,7 +1344,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.69<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.70<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1967,8 +1967,13 @@ async function hydrateWorker() {
   hydrateWorkerRunning++;
   try {
     while (hydrateQueueList.length) {
-      const { stationId, resolve } = hydrateQueueList.shift();
-      try { await hydrateHistoryIfNeeded(stationId); } catch(e) {}
+      const { stationId, resolve, essai = 0, pasAvant = 0 } = hydrateQueueList.shift();
+      // v2.70 : 2e essai au plus tôt 3 s après le 1er (comme avant), mais la file
+      // a servi les autres stations entre-temps.
+      const attente = pasAvant - Date.now();
+      if (attente > 0) await new Promise(r => setTimeout(r, attente));
+      let rep; try { rep = await hydrateHistoryIfNeeded(stationId, essai); } catch(e) {}
+      if (rep === 'reessayer') { hydrateQueueList.push({ stationId, resolve, essai: 1, pasAvant: Date.now() + 3000 }); continue; }
       resolve();
     }
   } finally {
@@ -2063,7 +2068,21 @@ function pageWorker(url) {
   return p;
 }
 
-async function hydrateHistoryIfNeeded(stationId) {
+// v2.70 : UN essai par appel. Un 1er essai raté (délai de 10 s, erreur, tableau
+// trop court) rend « reessayer » : la file remet la station à la fin pour son
+// 2e essai (20 s) et sert les autres stations en attendant. Avant, la station
+// gardait sa file pendant ses deux essais (jusqu'à 33 s) : trois stations lentes
+// en même temps bloquaient toutes les autres (vu le 18 déc. à 21 h 46).
+// REPRISES : stations qui attendent leur 2e essai ; on ne les relance pas en double.
+const REPRISES = new Set();
+async function hydrateHistoryIfNeeded(stationId, essai = 0) {
+  if (essai === 1) REPRISES.delete(stationId);
+  else if (REPRISES.has(stationId)) return;
+  const etat = { reessayer: false };
+  await hydraterUnEssai(stationId, essai, etat);
+  if (etat.reessayer) { REPRISES.add(stationId); return 'reessayer'; }
+}
+async function hydraterUnEssai(stationId, essai, etat) {
   if (stationId === 'MITIS' || stationId === 'PATAPEDIA') return;
   if (HYDRATING.has(stationId)) return;
 
@@ -2138,7 +2157,7 @@ async function hydrateHistoryIfNeeded(stationId) {
     // 20 s, surtout la Bonaventure ; après un essai lent, le suivant réussit
     // 68 fois sur 80 (2,5 s en médiane). Le 2e essai garde 20 s pour les
     // stations lentes ; avec 3 stations à la fois, elles ne bloquent plus les autres.
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = essai; attempt <= essai; attempt++) {   // v2.70 : un seul essai ici
       let tmout = null;
       try {
         const ctrl = new AbortController();
@@ -2146,30 +2165,21 @@ async function hydrateHistoryIfNeeded(stationId) {
         const res = await fetchProxy(cehqUrl, { cache: 'no-store', signal: ctrl.signal });
         if (!res.ok || res.status >= 400) {
           clearTimeout(tmout);
-          if (attempt === 0) {
-            await new Promise(r => setTimeout(r, 3000));
-            continue;
-          }
+          if (attempt === 0) { etat.reessayer = true; return; }   // v2.70 : 2e essai en fin de file
           return;
         }
         const text = await res.text();
         clearTimeout(tmout);
         tableauRecu = true;
         if (text.length < 10000) {
-          if (attempt === 0) {
-            await new Promise(r => setTimeout(r, 3000));
-            continue;
-          }
+          if (attempt === 0) { etat.reessayer = true; return; }   // v2.70 : 2e essai en fin de file
           return;
         }
         html = text;
         break;
       } catch(e) {
         clearTimeout(tmout);
-        if (attempt === 0) {
-          await new Promise(r => setTimeout(r, 3000));
-          continue;
-        }
+        if (attempt === 0) { etat.reessayer = true; return; }   // v2.70 : 2e essai en fin de file
         return;
       }
     }
@@ -2312,7 +2322,7 @@ async function hydrateHistoryIfNeeded(stationId) {
     // Échec silencieux — on garde l'historique progressif normal
   } finally {
     HYDRATING.delete(stationId);
-    if (tableauRecu) hydraNoter(stationId);
+    if (tableauRecu && !etat.reessayer) hydraNoter(stationId);   // v2.70 : pas noté si le 2e essai est à venir
   }
 }
 
@@ -7410,6 +7420,24 @@ const VITESSE_SOURCES = [
 ];
 let vitesseEnCours = null, vitesseNb = 0;
 try { performance.setResourceTimingBufferSize(1000); } catch (e) {}
+// v2.70 : le chronométrage du navigateur ne voit une requête qu'une fois TERMINÉE.
+// L'app compte donc elle-même, par source, ses requêtes lancées, en cours et
+// abandonnées (délai dépassé, réseau). Le fetch d'origine est appelé tel quel et
+// sa promesse est rendue telle quelle : on ne fait qu'observer.
+(function () {
+  const f0 = window.fetch;
+  if (typeof f0 !== 'function') return;
+  window.fetch = function (entree) {
+    const p = f0.apply(this, arguments);
+    try {
+      const v = vitesseEnCours, u = String(typeof entree === 'string' ? entree : (entree && entree.url) || '');
+      const s = v && VITESSE_SOURCES.find(z => z[2](u));
+      if (s) { const o = v.vol[s[0]] || (v.vol[s[0]] = { l: 0, c: 0, a: 0 }); o.l++; o.c++;
+        p.then(() => { o.c--; }, () => { o.c--; o.a++; }); }
+    } catch (e) {}
+    return p;
+  };
+})();
 function vitesseLire() {
   try { const x = JSON.parse(lireStockage(VITESSE_K) || '[]'); return Array.isArray(x) ? x.filter(v => v && typeof v === 'object' && v.src) : []; } catch (e) { return []; }
 }
@@ -7422,13 +7450,19 @@ function vitesseCalculer(v) {
     const o = src[s[0]] || (src[s[0]] = { n: 0, ms: 0 });
     o.n++; o.ms = Math.max(o.ms, Math.round(x.responseEnd - v.p0));
   }
-  const ms = Object.values(src).map(o => o.ms);
+  // v2.70 : requêtes lancées (pas seulement terminées), en cours et abandonnées
+  for (const [k, w] of Object.entries(v.vol || {})) {
+    const o = src[k] || (src[k] = { n: 0, ms: null });
+    o.n = Math.max(o.n, w.l); if (w.a) o.a = w.a; if (w.c > 0) o.c = w.c;
+  }
+  const ms = Object.values(src).map(o => o.ms).filter(x => typeof x === 'number');
   return { t: v.t, type: v.type, debits: v.debits, src, tout: ms.length ? Math.max(...ms) : null };
 }
 function vitesseFinir() {
   const v = vitesseEnCours; if (!v) return;
   vitesseEnCours = null; clearTimeout(v.minut);
   const r = vitesseCalculer(v);
+  Object.values(r.src).forEach(o => { delete o.c; });   // v2.70 : une mesure close n'affiche plus « en cours »
   if (r.debits != null || r.tout != null) safeSetItem(VITESSE_K, JSON.stringify(vitesseLire().concat(r).slice(-5)));
   try { performance.clearResourceTimings(); } catch (e) {}
 }
@@ -7436,7 +7470,7 @@ function vitesseDebut() {
   try {
     vitesseFinir();
     vitesseNb++;
-    vitesseEnCours = { t: Date.now(), p0: performance.now(), type: vitesseNb === 1 ? 'ouverture' : 'actualisation', debits: null };
+    vitesseEnCours = { t: Date.now(), p0: performance.now(), type: vitesseNb === 1 ? 'ouverture' : 'actualisation', debits: null, vol: {} };
     vitesseEnCours.minut = setTimeout(vitesseFinir, VITESSE_FENETRE);
   } catch (e) { vitesseEnCours = null; }
 }
@@ -7450,12 +7484,16 @@ function vitesseHtml(pt) {
   const med = f => { const x = L.map(f).filter(v => typeof v === 'number').sort((a, b) => a - b);
     return !x.length ? null : x.length % 2 ? x[(x.length - 1) / 2] : Math.round((x[x.length / 2 - 1] + x[x.length / 2]) / 2); };
   const niv = ms => ms == null ? 'gris' : ms < 2000 ? 'vert' : ms <= 6000 ? 'orange' : 'rouge';
-  const lig = (nom, det, ms, m, trait) => `<div style="display:flex;align-items:flex-start;font-size:0.65rem;margin-top:5px${trait ? ';padding-top:5px;border-top:1px solid var(--border)' : ''}">${pt(niv(ms))}<div style="flex:1;min-width:0"><b style="color:var(--text)">${nom}</b>${det ? ` <span style="color:var(--muted)">· ${det}</span>` : ''}</div><div style="white-space:nowrap;text-align:right"><b style="color:var(--text)">${sec(ms)}</b> <span style="color:var(--muted)">· ${sec(m)}</span></div></div>`;
+  // v2.70 : en cours (même en partie) → gris ; abandonnée → au moins orange ; toutes abandonnées → rouge
+  const nivSrc = o => !o || o.c > 0 ? 'gris' : o.ms == null ? 'rouge' : o.a ? (niv(o.ms) === 'rouge' ? 'rouge' : 'orange') : niv(o.ms);
+  const detSrc = o => !o ? 'pas demandé' : o.n + (o.n > 1 ? ' requêtes' : ' requête') + (o.a ? ` · ${o.a} abandonnée${o.a > 1 ? 's' : ''}` : '') + (o.c > 0 ? ` · ${o.c} en cours` : '');
+  const lig = (nom, det, ms, m, trait, n) => `<div style="display:flex;align-items:flex-start;font-size:0.65rem;margin-top:5px${trait ? ';padding-top:5px;border-top:1px solid var(--border)' : ''}">${pt(n || niv(ms))}<div style="flex:1;min-width:0"><b style="color:var(--text)">${nom}</b>${det ? ` <span style="color:var(--muted)">· ${det}</span>` : ''}</div><div style="white-space:nowrap;text-align:right;margin-left:8px"><b style="color:var(--text)">${sec(ms)}</b> <span style="color:var(--muted)">· ${sec(m)}</span></div></div>`;
   const q = partiesQc(der.t), quand = `${pad2(q.h)}:${pad2(q.mi)}`;
   let h = lig('Débits affichés', cours && der.debits == null ? 'en cours' : '', der.debits, med(v => v.debits), false);
   VITESSE_SOURCES.forEach(([k, nom], i) => { const o = der.src[k];
-    h += lig(nom, o ? o.n + (o.n > 1 ? ' requêtes' : ' requête') : 'pas demandé', o ? o.ms : null, med(v => v.src[k] ? v.src[k].ms : null), i === 0); });
-  h += lig('Tout reçu', '', der.tout, med(v => v.tout), true);
+    h += lig(nom, detSrc(o), o ? o.ms : null, med(v => v.src[k] ? v.src[k].ms : null), i === 0, nivSrc(o)); });
+  const attend = Object.values(der.src).reduce((n, o) => n + (o.c > 0 ? o.c : 0), 0);   // v2.70
+  h += lig('Tout reçu', attend ? attend + ' en cours' : '', attend ? null : der.tout, med(v => v.tout), true);
   return `<div class="jr-annee">VITESSE · ${der.type === 'ouverture' ? 'OUVERTURE' : 'ACTUALISATION'} DE ${quand}${cours ? ' · EN COURS' : ''}</div>`
     + `<div class="mont-bloc" style="padding:10px 14px"><div style="display:flex;justify-content:space-between;font-size:0.55rem;color:var(--muted);letter-spacing:0.08em;margin-bottom:2px"><span>SOURCE</span><span>CETTE FOIS · MÉDIANE 5 DERN.</span></div>${h}</div>`
     + `<div class="jr-note" style="margin-top:4px">Temps depuis le début de l'ouverture jusqu'à la dernière réponse de chaque source. Vert : moins de 2 s ; orange : 2 à 6 s ; rouge : plus de 6 s.</div>`;
