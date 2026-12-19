@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.70">
+<meta name="currentrun-version" content="2.71">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1344,11 +1344,14 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.70<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.71<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
 <script>
+// v2.71 : DÉMARRAGE. Moment où le code principal commence (page lue, code prêt), puis
+// cartes construites et premier affichage (plus bas). En ms depuis le début du chargement.
+const DEM = { lu: Math.round(performance.now()) };
 // ─── Constantes ───────────────────────────────────────────────────────────────
 // IMPORTANT : utiliser la date LOCALE (HAE), pas UTC.
 // En soirée HAE, .toISOString() bascule au lendemain en UTC, ce qui faisait
@@ -7038,11 +7041,13 @@ getCSSVar('--debit-color');
 buildCards();
 updateMoon();
 filterStations('gaspesie', document.querySelector('.filter-btn'));
+DEM.cartes = Math.round(performance.now());   // v2.71
 
 // Cacher le splash maintenant que les cartes sont construites et visibles.
 // requestAnimationFrame garantit qu'on attend le premier paint réel avant
 // de masquer le splash, donc transition fluide vers l'app.
 requestAnimationFrame(() => {
+  DEM.vis = Math.round(performance.now());   // v2.71 : premier affichage
   if (window.__hideSplash) window.__hideSplash();
 });
 
@@ -7207,7 +7212,9 @@ async function crVu() {
   if (!CR_CLE || navigator.onLine === false || (!crEnAttente && Date.now() - crVuT < 6 * 3600000)) return;   // v2.48 : en attente, à chaque fois
   crVuT = Date.now();
   let r = null;
-  try { r = await crPoster('/vu', { a: crAppareil(), v: APP_VERSION, k: CR_CLE, ipad: crEstIpad(), m: crMode(), l: crLarg() }); } catch (e) {}
+  let dv = null; try { dv = typeof vitesseAEnvoyer === 'function' ? vitesseAEnvoyer() : null; } catch (e) {}   // v2.71
+  try { r = await crPoster('/vu' + (dv ? '?d=' + encodeURIComponent(dv.d) : ''), { a: crAppareil(), v: APP_VERSION, k: CR_CLE, ipad: crEstIpad(), m: crMode(), l: crLarg() }); } catch (e) {}
+  if (dv && r && r.status === 200) safeSetItem('vitesse_env', String(dv.t));   // v2.71 : reçu par le worker
   crVuEtat = { t: Date.now(), status: r ? r.status : 0, cle: r && r.j ? r.j.cle : null };   // v2.38 : pour le diagnostic
   if (!r || r.status !== 200 || !r.j) { crVuT = 0; return; }   // réseau ou worker en panne : réessayé au prochain retour
   if (r.j.retire) { crPied(false); crDeconnecter('Accès retiré par l\'administrateur.'); return; }   // v2.40
@@ -7456,15 +7463,41 @@ function vitesseCalculer(v) {
     o.n = Math.max(o.n, w.l); if (w.a) o.a = w.a; if (w.c > 0) o.c = w.c;
   }
   const ms = Object.values(src).map(o => o.ms).filter(x => typeof x === 'number');
-  return { t: v.t, type: v.type, debits: v.debits, src, tout: ms.length ? Math.max(...ms) : null };
+  const r = { t: v.t, type: v.type, debits: v.debits, src, tout: ms.length ? Math.max(...ms) : null };
+  if (v.type === 'ouverture') { let rep = null;   // v2.71 : démarrage (page reçue, code lu, cartes, affichage)
+    try { const n = performance.getEntriesByType('navigation')[0]; if (n && n.responseEnd > 0) rep = Math.round(n.responseEnd); } catch (e) {}
+    r.dem = { rep, lu: DEM.lu, cartes: DEM.cartes == null ? null : DEM.cartes, vis: DEM.vis == null ? null : DEM.vis }; }
+  return r;
 }
 function vitesseFinir() {
   const v = vitesseEnCours; if (!v) return;
   vitesseEnCours = null; clearTimeout(v.minut);
   const r = vitesseCalculer(v);
   Object.values(r.src).forEach(o => { delete o.c; });   // v2.70 : une mesure close n'affiche plus « en cours »
-  if (r.debits != null || r.tout != null) safeSetItem(VITESSE_K, JSON.stringify(vitesseLire().concat(r).slice(-5)));
+  if (r.debits != null || r.tout != null || r.dem) vitesseGarder(r);
   try { performance.clearResourceTimings(); } catch (e) {}
+}
+// v2.71 : une mesure remplace celle de même début (gardée en partie quand l'app passe en arrière-plan).
+function vitesseGarder(r) { safeSetItem(VITESSE_K, JSON.stringify(vitesseLire().filter(x => x.t !== r.t).concat(r).slice(-5))); }
+// v2.71 : iOS peut fermer l'app en arrière-plan sans prévenir : on garde ce qui est déjà mesuré.
+// La mesure continue au retour et remplacera celle-ci.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden' || !vitesseEnCours) return;
+  try { const r = vitesseCalculer(vitesseEnCours); Object.values(r.src).forEach(o => { delete o.c; });
+    if (r.debits != null || r.tout != null || r.dem) vitesseGarder(r); } catch (e) {}
+});
+// v2.71 : la dernière ouverture mesurée, en chiffres seulement, pour le message /vu au worker
+// (version_page_code_cartes_affichage_débits_tout_historique_msp, en ms ; x = inconnu).
+// JP la lit dans les journaux du worker (aucun changement au worker). Une seule fois par ouverture.
+function vitesseAEnvoyer() {
+  try {
+    const env = parseInt(lireStockage('vitesse_env') || '0', 10) || 0, cours = vitesseEnCours ? vitesseEnCours.t : 0;
+    const r = vitesseLire().filter(x => x.type === 'ouverture' && x.dem && x.t > env && x.t !== cours).pop();
+    if (!r) return null;
+    const c = x => typeof x === 'number' && isFinite(x) && x >= 0 ? String(Math.round(x)) : 'x';
+    const s = r.src || {};
+    return { t: r.t, d: [APP_VERSION, r.dem.rep, r.dem.lu, r.dem.cartes, r.dem.vis, r.debits, r.tout, s.histo && s.histo.ms, s.msp && s.msp.ms].map((x, i) => i ? c(x) : String(x)).join('_') };
+  } catch (e) { return null; }
 }
 function vitesseDebut() {
   try {
@@ -7478,7 +7511,7 @@ function vitesseDebits() {
   try { if (vitesseEnCours && vitesseEnCours.debits == null) vitesseEnCours.debits = Math.round(performance.now() - vitesseEnCours.p0); } catch (e) {}
 }
 function vitesseHtml(pt) {
-  const L = vitesseLire(), cours = vitesseEnCours ? vitesseCalculer(vitesseEnCours) : null, der = cours || L[L.length - 1];
+  const cours = vitesseEnCours ? vitesseCalculer(vitesseEnCours) : null, L = vitesseLire().filter(x => !cours || x.t !== cours.t), der = cours || L[L.length - 1];   // v2.71 : sans la copie de la mesure en cours
   if (!der) return `<div class="jr-annee">VITESSE</div><div class="mont-bloc" style="padding:10px 14px;font-size:0.65rem;color:var(--muted)">Aucune mesure encore : touche « Actualiser ».</div>`;
   const sec = ms => ms == null ? '—' : ms < 10000 ? (ms / 1000).toFixed(1).replace('.', ',') + ' s' : Math.round(ms / 1000) + ' s';
   const med = f => { const x = L.map(f).filter(v => typeof v === 'number').sort((a, b) => a - b);
@@ -7489,14 +7522,19 @@ function vitesseHtml(pt) {
   const detSrc = o => !o ? 'pas demandé' : o.n + (o.n > 1 ? ' requêtes' : ' requête') + (o.a ? ` · ${o.a} abandonnée${o.a > 1 ? 's' : ''}` : '') + (o.c > 0 ? ` · ${o.c} en cours` : '');
   const lig = (nom, det, ms, m, trait, n) => `<div style="display:flex;align-items:flex-start;font-size:0.65rem;margin-top:5px${trait ? ';padding-top:5px;border-top:1px solid var(--border)' : ''}">${pt(n || niv(ms))}<div style="flex:1;min-width:0"><b style="color:var(--text)">${nom}</b>${det ? ` <span style="color:var(--muted)">· ${det}</span>` : ''}</div><div style="white-space:nowrap;text-align:right;margin-left:8px"><b style="color:var(--text)">${sec(ms)}</b> <span style="color:var(--muted)">· ${sec(m)}</span></div></div>`;
   const q = partiesQc(der.t), quand = `${pad2(q.h)}:${pad2(q.mi)}`;
-  let h = lig('Débits affichés', cours && der.debits == null ? 'en cours' : '', der.debits, med(v => v.debits), false);
+  // v2.71 : démarrage (ouverture seulement), depuis le début du chargement de la page
+  const nivD = ms => ms == null ? 'gris' : ms < 1000 ? 'vert' : ms <= 3000 ? 'orange' : 'rouge';
+  const dm = (v, k) => v.dem && typeof v.dem[k] === 'number' ? v.dem[k] : null;
+  let h = '';
+  if (der.dem) [['rep', 'Page chargée'], ['lu', 'Code lu'], ['vis', 'Cartes affichées']].forEach(([k, nom]) => { h += lig(nom, '', dm(der, k), med(v => dm(v, k)), false, nivD(dm(der, k))); });
+  h += lig('Débits affichés', cours && der.debits == null ? 'en cours' : '', der.debits, med(v => v.debits), !!der.dem);
   VITESSE_SOURCES.forEach(([k, nom], i) => { const o = der.src[k];
     h += lig(nom, detSrc(o), o ? o.ms : null, med(v => v.src[k] ? v.src[k].ms : null), i === 0, nivSrc(o)); });
   const attend = Object.values(der.src).reduce((n, o) => n + (o.c > 0 ? o.c : 0), 0);   // v2.70
   h += lig('Tout reçu', attend ? attend + ' en cours' : '', attend ? null : der.tout, med(v => v.tout), true);
   return `<div class="jr-annee">VITESSE · ${der.type === 'ouverture' ? 'OUVERTURE' : 'ACTUALISATION'} DE ${quand}${cours ? ' · EN COURS' : ''}</div>`
     + `<div class="mont-bloc" style="padding:10px 14px"><div style="display:flex;justify-content:space-between;font-size:0.55rem;color:var(--muted);letter-spacing:0.08em;margin-bottom:2px"><span>SOURCE</span><span>CETTE FOIS · MÉDIANE 5 DERN.</span></div>${h}</div>`
-    + `<div class="jr-note" style="margin-top:4px">Temps depuis le début de l'ouverture jusqu'à la dernière réponse de chaque source. Vert : moins de 2 s ; orange : 2 à 6 s ; rouge : plus de 6 s.</div>`;
+    + `<div class="jr-note" style="margin-top:4px">${der.dem ? 'Page, code et cartes : temps depuis le début du chargement de la page (vert : moins de 1 s ; orange : 1 à 3 s ; rouge : plus de 3 s). Le reste : t' : 'T'}emps depuis le début ${der.dem ? 'du chargement des données' : "de l'ouverture"} jusqu'à la dernière réponse de chaque source. Vert : moins de 2 s ; orange : 2 à 6 s ; rouge : plus de 6 s.</div>`;
 }
 // ─── v2.38 : DIAGNOSTIC (téléphone administrateur seulement) ─────────────────
 // Lit l'état DÉJÀ en mémoire (aucune requête) : pour chaque rivière, chaque
