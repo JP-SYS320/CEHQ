@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.71">
+<meta name="currentrun-version" content="2.72">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -445,6 +445,15 @@
     opacity: 0.85;
   }
   .prevision-mini svg { width: 100%; height: 28px; display: block; }
+  /* v2.72 : toucher la mini-prévision → bulle avec le débit prévu des 4 jours. Elle est
+     posée dans la carte, hors de la mini-prévision (transparente à 0,85) : elle reste opaque. */
+  .pm-bulle { position: absolute; z-index: 5; max-width: calc(100% - 12px); box-sizing: border-box;
+              background: var(--sub-bg); border: 1px solid var(--accent); border-radius: 6px;
+              padding: 4px 8px; font-size: 0.7rem; line-height: 1.5; color: var(--text); text-align: center;
+              box-shadow: 0 2px 10px rgba(0,0,0,0.45); cursor: pointer; }
+  .pm-bulle b { color: var(--debit-color); }
+  .pm-b-j { white-space: nowrap; }
+  .pm-b-u { color: var(--muted); font-size: 0.6rem; white-space: nowrap; }
 
   .sparkline-row { margin-top: 4px; height: 36px; position: relative; margin-bottom: 10px; }
   .spark-bars { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 2px; }
@@ -1344,7 +1353,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.71<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.72<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -4171,6 +4180,49 @@ const JOURS2 = ['Di', 'Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa'];
 // des jours sous « N/D » disparaît.
 const SANS_PREVISION = new Set(['MITIS', 'PATAPEDIA', '070204', '020602']);
 
+// v2.72 : les jours J+1 … J+4 de la prévision (lecture v1.78, sortie de buildPrevisionMini
+// pour servir aussi à la bulle). off = jours après aujourd'hui, value = débit prévu (m³/s).
+function prevJours(prevision) {
+  const [ya, ma, ja] = todayStr.split('-').map(Number);
+  const midi0 = Date.UTC(ya, ma - 1, ja, 12, 0, 0);
+  const vus = new Set();
+  return (Array.isArray(prevision) ? prevision : [])
+    .map(p => ({ off: Math.round((Number(p && p.ts) - midi0) / 86400000), value: Number(p && p.value) }))
+    .filter(p => Number.isFinite(p.off) && p.off >= 1 && p.off <= 4 && Number.isFinite(p.value) && !vus.has(p.off) && vus.add(p.off))
+    .sort((a, b) => a.off - b.off);
+}
+// v2.72 : toucher la mini-prévision ouvre une bulle sous elle avec le débit prévu de
+// chaque jour (« Di 23.4 · Lu 25.1 · … m³/s »). Une seule bulle à la fois ; elle se
+// ferme après 6 s, en la touchant, en retouchant la courbe ou en touchant ailleurs.
+// Sans prévision (« N/D »), toucher la courbe ouvre la carte comme avant.
+let pmBulleEl = null, pmBulleT = 0;
+function pmFermer() { clearTimeout(pmBulleT); if (pmBulleEl) { pmBulleEl.remove(); pmBulleEl = null; } }
+function pmToucher(e, card) {
+  const t = e && e.target && e.target.closest ? e.target : null;
+  if (!t) return false;
+  if (t.closest('.pm-bulle')) { pmFermer(); return true; }
+  const pm = t.closest('.prevision-mini');
+  if (!pm || !pm.dataset.bulle) return false;
+  const deja = !!(pmBulleEl && pmBulleEl.parentNode === card);
+  pmFermer();
+  if (deja) return true;
+  const b = document.createElement('div');
+  b.className = 'pm-bulle'; b.setAttribute('role', 'status'); b.innerHTML = pm.dataset.bulle;
+  b.style.left = '0px';   // mesurée à gauche : toute la largeur de la carte est disponible
+  card.appendChild(b);
+  // Position dans la carte (repère : intérieur de la bordure) : centrée sous la courbe,
+  // à 6 px au moins des bords ; au besoin sur deux lignes (largeur max : carte − 12 px).
+  const rc = card.getBoundingClientRect(), rp = pm.getBoundingClientRect(), w = b.offsetWidth;
+  const x0 = rc.left + card.clientLeft, y0 = rc.top + card.clientTop;
+  b.style.top = Math.round(rp.bottom - y0 + 4) + 'px';
+  b.style.left = Math.round(Math.max(6, Math.min(card.clientWidth - w - 6, rp.left - x0 + rp.width / 2 - w / 2))) + 'px';
+  pmBulleEl = b; pmBulleT = setTimeout(pmFermer, 6000);
+  return true;
+}
+document.addEventListener('click', e => {
+  if (pmBulleEl && !(e.target && e.target.closest && e.target.closest('.prevision-mini, .pm-bulle'))) pmFermer();
+}, true);
+
 function buildPrevisionMini(currentDebit, trend, prevision, stationId) {
   // Placeholder N/D quand la prévision n'est pas disponible :
   // - Stations sans système de prévision CEHQ (ex. Escoumins)
@@ -4196,11 +4248,7 @@ function buildPrevisionMini(currentDebit, trend, prevision, stationId) {
   const midi0 = Date.UTC(ya, ma - 1, ja, 12, 0, 0);
   const jour0 = new Date(midi0).getUTCDay();
   const xDe = off => padX + (off / 4) * usableW;
-  const vus = new Set();
-  const prevs = (Array.isArray(prevision) ? prevision : [])
-    .map(p => ({ off: Math.round((Number(p && p.ts) - midi0) / 86400000), value: Number(p && p.value) }))
-    .filter(p => Number.isFinite(p.off) && p.off >= 1 && p.off <= 4 && Number.isFinite(p.value) && !vus.has(p.off) && vus.add(p.off))
-    .sort((a, b) => a.off - b.off);
+  const prevs = prevJours(prevision);   // v2.72 : même lecture que la bulle
   const jours = (presents) => `<div class="pm-jours">${[0, 1, 2, 3, 4].map(off => {
       const j = JOURS2[(jour0 + off) % 7];
       const cls = off === 0 ? 'pm-auj' : (presents.has(off) ? '' : 'pm-vide');
@@ -4518,6 +4566,12 @@ function renderCard(stationId) {
   if (prevEl) {
     const pm = buildPrevisionMini(debitForPrev, horsService ? null : st.trend, st.prevision, stationId);
     prevEl.innerHTML = pm + (sq && !SANS_PREVISION.has(stationId) && pm.includes('>N/D</text>') ? '<span class="sq-bloc sq-prev"></span>' : '');
+    // v2.72 : le texte de la bulle, seulement quand la courbe est dessinée (mêmes conditions)
+    const pj = debitForPrev !== null ? prevJours(st.prevision) : [];
+    if (pj.length >= 2) {
+      const [ya, ma, ja] = todayStr.split('-').map(Number), j0 = new Date(Date.UTC(ya, ma - 1, ja, 12, 0, 0)).getUTCDay();
+      prevEl.dataset.bulle = pj.map((p, i) => `<span class="pm-b-j">${JOURS2[(j0 + p.off) % 7]} <b>${p.value.toFixed(1)}</b>${i === pj.length - 1 ? ' <span class="pm-b-u">m³/s</span>' : ''}</span>`).join(' · ');   // l'unité reste avec le dernier jour
+    } else delete prevEl.dataset.bulle;
   }
 
   // Message statut
@@ -5490,7 +5544,7 @@ function buildCards() {
     div.className = 'card';
     div.id = `card-${s.id}`;
     div.dataset.id = s.id;
-    div.onclick = () => toggleCard(s.id);
+    div.onclick = e => { if (pmToucher(e, div)) return; toggleCard(s.id); };   // v2.72 : courbe de prévision → bulle
 
     // v1.76 : deux boutons côte à côte ; l'émoji du libellé choisit l'icône.
     const lienHtml = l => {
@@ -7079,6 +7133,9 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
+  '2.72': [
+    '<b>Débit prévu</b> : touche la petite courbe de prévision à côté du débit pour voir le débit prévu des 4 prochains jours.'
+  ],
   // v2.66 : ce qui touche les amis depuis la v2.47 (habitude : une note à chaque changement visible).
   '2.66': [
     '<b>Lunes de la saison</b> : touche la barre des lunes en haut (NL = nouvelle lune, PL = pleine lune) pour voir leurs dates de juin à septembre.',
