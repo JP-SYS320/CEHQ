@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.68">
+<meta name="currentrun-version" content="2.69">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1344,7 +1344,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.68<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.69<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -3937,6 +3937,7 @@ function refreshAll() {
     Promise.all(STATIONS.map(s => loadStation(s.id))),
     new Promise(r => setTimeout(r, 22000))
   ]).then(() => {
+    vitesseDebits();   // v2.69 : débits affichés (page Diagnostic)
     finishWithMinDelay();
     // Programmer le validateur de complétude des données (v1.04).
     // Si une donnée manque (ex. hydratation CEHQ qui a timeout), on retentera
@@ -7389,6 +7390,76 @@ async function apInvAnnuler(n) {
   if (r && r.status === 200 && r.j && r.j.ok) apInv = apInv.filter(x => x.cle !== inv.cle);
   apInvConf = null; apRendu();
 }
+// ─── v2.69 : VITESSE (page Diagnostic, téléphone administrateur) ─────────────
+// À chaque ouverture et chaque actualisation : le temps entre le début et la
+// dernière réponse de chaque source, lu dans le chronométrage du navigateur
+// (Resource Timing). Aucune requête de plus ; le code des requêtes ne change pas.
+// Une requête abandonnée (délai dépassé) n'a pas de chronométrage : elle n'est
+// pas comptée. La mesure est close 90 s après le début (ou à l'actualisation
+// suivante) ; les 5 dernières restent sur le téléphone (clé « vitesse »).
+const VITESSE_K = 'vitesse', VITESSE_FENETRE = 90000;
+const VITESSE_SOURCES = [
+  ['msp', 'Débit MSP', u => u.includes('geoegl.msp.gouv.qc.ca')],
+  ['meteo', 'Météo', u => u.includes('open-meteo.com')],
+  ['marees', 'Marées', u => u.includes('api-iwls.dfo-mpo.gc.ca')],
+  ['ginu', 'Température GINU', u => u.includes('licor.cloud')],
+  ['histo', 'Historique CEHQ', u => u.includes('workers.dev') && u.includes('tableau.asp')],
+  ['prev', 'Prévision CEHQ', u => u.includes('workers.dev') && /%2FJSON%2F/i.test(u)],
+  ['pech', 'Pêcheurs', u => u.includes('workers.dev') && u.includes('manisoft')],
+  ['mont', 'Montaisons, CGRMP', u => u.includes('workers.dev') && /rivierematapedia|rivierematane|rivieremitis/.test(u)]
+];
+let vitesseEnCours = null, vitesseNb = 0;
+try { performance.setResourceTimingBufferSize(1000); } catch (e) {}
+function vitesseLire() {
+  try { const x = JSON.parse(lireStockage(VITESSE_K) || '[]'); return Array.isArray(x) ? x.filter(v => v && typeof v === 'object' && v.src) : []; } catch (e) { return []; }
+}
+function vitesseCalculer(v) {
+  const src = {}; let E = [];
+  try { E = performance.getEntriesByType('resource'); } catch (e) {}
+  for (const x of E) {
+    if (!(x.startTime >= v.p0 && x.startTime <= v.p0 + VITESSE_FENETRE)) continue;
+    const s = VITESSE_SOURCES.find(z => z[2](String(x.name))); if (!s) continue;
+    const o = src[s[0]] || (src[s[0]] = { n: 0, ms: 0 });
+    o.n++; o.ms = Math.max(o.ms, Math.round(x.responseEnd - v.p0));
+  }
+  const ms = Object.values(src).map(o => o.ms);
+  return { t: v.t, type: v.type, debits: v.debits, src, tout: ms.length ? Math.max(...ms) : null };
+}
+function vitesseFinir() {
+  const v = vitesseEnCours; if (!v) return;
+  vitesseEnCours = null; clearTimeout(v.minut);
+  const r = vitesseCalculer(v);
+  if (r.debits != null || r.tout != null) safeSetItem(VITESSE_K, JSON.stringify(vitesseLire().concat(r).slice(-5)));
+  try { performance.clearResourceTimings(); } catch (e) {}
+}
+function vitesseDebut() {
+  try {
+    vitesseFinir();
+    vitesseNb++;
+    vitesseEnCours = { t: Date.now(), p0: performance.now(), type: vitesseNb === 1 ? 'ouverture' : 'actualisation', debits: null };
+    vitesseEnCours.minut = setTimeout(vitesseFinir, VITESSE_FENETRE);
+  } catch (e) { vitesseEnCours = null; }
+}
+function vitesseDebits() {
+  try { if (vitesseEnCours && vitesseEnCours.debits == null) vitesseEnCours.debits = Math.round(performance.now() - vitesseEnCours.p0); } catch (e) {}
+}
+function vitesseHtml(pt) {
+  const L = vitesseLire(), cours = vitesseEnCours ? vitesseCalculer(vitesseEnCours) : null, der = cours || L[L.length - 1];
+  if (!der) return `<div class="jr-annee">VITESSE</div><div class="mont-bloc" style="padding:10px 14px;font-size:0.65rem;color:var(--muted)">Aucune mesure encore : touche « Actualiser ».</div>`;
+  const sec = ms => ms == null ? '—' : ms < 10000 ? (ms / 1000).toFixed(1).replace('.', ',') + ' s' : Math.round(ms / 1000) + ' s';
+  const med = f => { const x = L.map(f).filter(v => typeof v === 'number').sort((a, b) => a - b);
+    return !x.length ? null : x.length % 2 ? x[(x.length - 1) / 2] : Math.round((x[x.length / 2 - 1] + x[x.length / 2]) / 2); };
+  const niv = ms => ms == null ? 'gris' : ms < 2000 ? 'vert' : ms <= 6000 ? 'orange' : 'rouge';
+  const lig = (nom, det, ms, m, trait) => `<div style="display:flex;align-items:flex-start;font-size:0.65rem;margin-top:5px${trait ? ';padding-top:5px;border-top:1px solid var(--border)' : ''}">${pt(niv(ms))}<div style="flex:1;min-width:0"><b style="color:var(--text)">${nom}</b>${det ? ` <span style="color:var(--muted)">· ${det}</span>` : ''}</div><div style="white-space:nowrap;text-align:right"><b style="color:var(--text)">${sec(ms)}</b> <span style="color:var(--muted)">· ${sec(m)}</span></div></div>`;
+  const q = partiesQc(der.t), quand = `${pad2(q.h)}:${pad2(q.mi)}`;
+  let h = lig('Débits affichés', cours && der.debits == null ? 'en cours' : '', der.debits, med(v => v.debits), false);
+  VITESSE_SOURCES.forEach(([k, nom], i) => { const o = der.src[k];
+    h += lig(nom, o ? o.n + (o.n > 1 ? ' requêtes' : ' requête') : 'pas demandé', o ? o.ms : null, med(v => v.src[k] ? v.src[k].ms : null), i === 0); });
+  h += lig('Tout reçu', '', der.tout, med(v => v.tout), true);
+  return `<div class="jr-annee">VITESSE · ${der.type === 'ouverture' ? 'OUVERTURE' : 'ACTUALISATION'} DE ${quand}${cours ? ' · EN COURS' : ''}</div>`
+    + `<div class="mont-bloc" style="padding:10px 14px"><div style="display:flex;justify-content:space-between;font-size:0.55rem;color:var(--muted);letter-spacing:0.08em;margin-bottom:2px"><span>SOURCE</span><span>CETTE FOIS · MÉDIANE 5 DERN.</span></div>${h}</div>`
+    + `<div class="jr-note" style="margin-top:4px">Temps depuis le début de l'ouverture jusqu'à la dernière réponse de chaque source. Vert : moins de 2 s ; orange : 2 à 6 s ; rouge : plus de 6 s.</div>`;
+}
 // ─── v2.38 : DIAGNOSTIC (téléphone administrateur seulement) ─────────────────
 // Lit l'état DÉJÀ en mémoire (aucune requête) : pour chaque rivière, chaque
 // source avec un voyant (vert = fraîche, orange = vieille, absente ou hors
@@ -7453,6 +7524,7 @@ async function diagOuvrir() {
     [sw === 'actif' ? 'vert' : 'orange', 'Service worker', sw + ' · caches : ' + nCaches]
   ];
   let html = `<div class="jr-annee">TÉLÉPHONE</div><div class="mont-bloc" style="padding:10px 14px">${tel.map(x => ligne(...x)).join('')}</div>`;
+  html += vitesseHtml(pt);   // v2.69
   let compte = { vert: 0, orange: 0, rouge: 0 };
   const blocs = STATIONS.map(s => { const L = diagSources(s); L.forEach(x => { if (compte[x.niv] != null) compte[x.niv]++; });
     const pire = L.some(x => x.niv === 'rouge') ? 'rouge' : L.some(x => x.niv === 'orange') ? 'orange' : 'vert';
@@ -7556,6 +7628,7 @@ const AUTO_REFRESH_THRESHOLD_MS = 10 * 60 * 1000;  // 10 minutes
 // déclencher trop tôt parce que lastRefreshTime restait à la valeur d'init.
 const originalRefreshAll = refreshAll;
 refreshAll = function() {
+  vitesseDebut();   // v2.69 : chronométrage de cette ouverture ou actualisation (page Diagnostic)
   lastRefreshTime = Date.now();
   if (!majPremierCheck) verifierVersion();   // v1.92 : « Actualiser » et actualisations auto (au plus 1 fois/min)
   jrPlanifier();   // v1.82 : compléter les prises en attente, après les cartes
