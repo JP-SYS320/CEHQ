@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.73">
+<meta name="currentrun-version" content="2.74">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -498,6 +498,17 @@
   .card.expanded .toggle-label svg {
     transform: rotate(180deg);
   }
+  /* v2.74 : petite carte pour les deux rivières sans station CEHQ (Mitis, Patapédia) :
+     pas de rangée de barres (toujours vide) ni de mini-prévision (« N/D ») ; le bouton
+     d'ouverture monte en haut à droite. La Mitis n'a pas de débit : seulement son nom. */
+  .card.compacte .sparkline-row { position: absolute; top: 12px; right: 12px; height: auto; margin: 0; }
+  .card.compacte .spark-bars { display: none; }
+  .card.compacte .toggle-label { position: static; }
+  .card.compacte .prevision-mini { display: none; }
+  .card.compacte .debit-main { margin-right: 46px; }
+  .card.compacte .card-header { min-height: 34px; }
+  .card.compacte .status-msg { min-height: 0; }
+  .card.compacte.sans-debit .debit-main, .card.compacte.sans-debit .status-msg { display: none; }
   .card.expanded .toggle-label {
     color: var(--accent);
     border-color: rgba(var(--acc-rgb),0.4);
@@ -1353,7 +1364,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.73<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.74<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -4178,7 +4189,9 @@ const JOURS2 = ['Di', 'Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa'];
 // elle (indStationPrevision « N », tableau « prevision » vide, vérifié le 12 déc. 2026).
 // Si elle en publie un jour, la courbe s'affichera quand même : seule la rangée
 // des jours sous « N/D » disparaît.
-const SANS_PREVISION = new Set(['MITIS', 'PATAPEDIA', '070204', '020602']);
+// v2.74 : Dartmouth retirée : sa station et sa prévision sont revenues (JP, 19 déc. 2026 ;
+// journaux du worker : prévision reçue depuis au moins le 16 déc.).
+const SANS_PREVISION = new Set(['MITIS', 'PATAPEDIA', '070204']);
 
 // v2.72 : les jours J+1 … J+4 de la prévision (lecture v1.78, sortie de buildPrevisionMini
 // pour servir aussi à la bulle). off = jours après aujourd'hui, value = débit prévu (m³/s).
@@ -5541,7 +5554,7 @@ function buildCards() {
   grid.innerHTML = '';
   STATIONS.forEach(s => {
     const div = document.createElement('div');
-    div.className = 'card';
+    div.className = 'card' + (s.id === 'MITIS' ? ' compacte sans-debit' : s.id === 'PATAPEDIA' ? ' compacte' : '');   // v2.74
     div.id = `card-${s.id}`;
     div.dataset.id = s.id;
     div.onclick = e => { if (pmToucher(e, div)) return; toggleCard(s.id); };   // v2.72 : courbe de prévision → bulle
