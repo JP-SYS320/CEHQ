@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.76">
+<meta name="currentrun-version" content="2.77">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1364,7 +1364,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.76<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.77<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -7627,11 +7627,6 @@ function vitesseCalculer(v) {
     const s = VITESSE_SOURCES.find(z => z[2](String(x.name))); if (!s) continue;
     const o = src[s[0]] || (src[s[0]] = { n: 0, ms: 0 });
     o.n++; o.ms = Math.max(o.ms, Math.round(x.responseEnd - v.p0));
-    // v2.76 : tailles (Safari 16.4+). Reçu = corps tel que transmis (compressé ou non) ;
-    // ouvert = une fois décompressé ; cache = réponse venue du téléphone (rien de transmis).
-    // Un serveur d'un autre site qui ne l'autorise pas (Timing-Allow-Origin) donne 0 : rien n'est compté.
-    const dec = +x.decodedBodySize || 0, enc = +x.encodedBodySize || 0, tr = +x.transferSize || 0;
-    if (dec > 0) { if (tr === 0) o.cache = (o.cache || 0) + 1; else { o.recu = (o.recu || 0) + (enc || dec); o.ouv = (o.ouv || 0) + dec; } }
   }
   // v2.70 : requêtes lancées (pas seulement terminées), en cours et abandonnées
   for (const [k, w] of Object.entries(v.vol || {})) {
@@ -7695,10 +7690,7 @@ function vitesseHtml(pt) {
   const niv = ms => ms == null ? 'gris' : ms < 2000 ? 'vert' : ms <= 6000 ? 'orange' : 'rouge';
   // v2.70 : en cours (même en partie) → gris ; abandonnée → au moins orange ; toutes abandonnées → rouge
   const nivSrc = o => !o || o.c > 0 ? 'gris' : o.ms == null ? 'rouge' : o.a ? (niv(o.ms) === 'rouge' ? 'rouge' : 'orange') : niv(o.ms);
-  // v2.76 : tailles reçues (et décompressées si différentes), réponses venues du cache du téléphone
-  const taille = n => n < 1e6 ? Math.max(1, Math.round(n / 1000)) + '\u00a0ko' : (n / 1e6).toFixed(1).replace('.', ',') + '\u00a0Mo';   // espace insécable : le nombre reste avec son unité
-  const detTaille = o => (o.recu ? ` · ${taille(o.recu)} reçus` + (o.ouv > o.recu * 1.05 ? ` (${taille(o.ouv)} ouverts)` : '') : '') + (o.cache ? ` · ${o.cache} du cache` : '');
-  const detSrc = o => !o ? 'pas demandé' : o.n + (o.n > 1 ? ' requêtes' : ' requête') + detTaille(o) + (o.a ? ` · ${o.a} abandonnée${o.a > 1 ? 's' : ''}` : '') + (o.c > 0 ? ` · ${o.c} en cours` : '');
+  const detSrc = o => !o ? 'pas demandé' : o.n + (o.n > 1 ? ' requêtes' : ' requête') + (o.a ? ` · ${o.a} abandonnée${o.a > 1 ? 's' : ''}` : '') + (o.c > 0 ? ` · ${o.c} en cours` : '');
   const lig = (nom, det, ms, m, trait, n) => `<div style="display:flex;align-items:flex-start;font-size:0.65rem;margin-top:5px${trait ? ';padding-top:5px;border-top:1px solid var(--border)' : ''}">${pt(n || niv(ms))}<div style="flex:1;min-width:0"><b style="color:var(--text)">${nom}</b>${det ? ` <span style="color:var(--muted)">· ${det}</span>` : ''}</div><div style="white-space:nowrap;text-align:right;margin-left:8px"><b style="color:var(--text)">${sec(ms)}</b> <span style="color:var(--muted)">· ${sec(m)}</span></div></div>`;
   const q = partiesQc(der.t), quand = `${pad2(q.h)}:${pad2(q.mi)}`;
   // v2.71 : démarrage (ouverture seulement), depuis le début du chargement de la page
@@ -7710,8 +7702,7 @@ function vitesseHtml(pt) {
   VITESSE_SOURCES.forEach(([k, nom], i) => { const o = der.src[k];
     h += lig(nom, detSrc(o), o ? o.ms : null, med(v => v.src[k] ? v.src[k].ms : null), i === 0, nivSrc(o)); });
   const attend = Object.values(der.src).reduce((n, o) => n + (o.c > 0 ? o.c : 0), 0);   // v2.70
-  const recuTot = Object.values(der.src).reduce((n, o) => n + (o.recu || 0), 0);   // v2.76
-  h += lig('Tout reçu', (attend ? attend + ' en cours' : '') + (recuTot ? (attend ? ' · ' : '') + taille(recuTot) + ' mesurés' : ''), attend ? null : der.tout, med(v => v.tout), true);
+  h += lig('Tout reçu', attend ? attend + ' en cours' : '', attend ? null : der.tout, med(v => v.tout), true);
   return `<div class="jr-annee">VITESSE · ${der.type === 'ouverture' ? 'OUVERTURE' : 'ACTUALISATION'} DE ${quand}${cours ? ' · EN COURS' : ''}</div>`
     + `<div class="mont-bloc" style="padding:10px 14px"><div style="display:flex;justify-content:space-between;font-size:0.55rem;color:var(--muted);letter-spacing:0.08em;margin-bottom:2px"><span>SOURCE</span><span>CETTE FOIS · MÉDIANE 5 DERN.</span></div>${h}</div>`
     + `<div class="jr-note" style="margin-top:4px">${der.dem ? 'Page, code et cartes : temps depuis le début du chargement de la page (vert : moins de 1 s ; orange : 1 à 3 s ; rouge : plus de 3 s). Le reste : t' : 'T'}emps depuis le début ${der.dem ? 'du chargement des données' : "de l'ouverture"} jusqu'à la dernière réponse de chaque source. Vert : moins de 2 s ; orange : 2 à 6 s ; rouge : plus de 6 s.</div>`;
