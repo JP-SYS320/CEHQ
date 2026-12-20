@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.72">
+<meta name="currentrun-version" content="2.73">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1353,7 +1353,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.72<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.73<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -6674,6 +6674,98 @@ function jrEnregistrer() {
   jrOuvrirJournal(f.id ? 'Prise modifiée.' : 'Prise enregistrée.');
   jrPlanifier(300);
 }
+// ─── v2.73 : RÉSERVATIONS (dans le journal) ──────────────────────────────────
+// Décisions de JP (19 déc. 2026) : pour tous, chacune sur son téléphone (comme le
+// journal, rien n'est envoyé) ; une section en haut du journal ; on ajoute
+// seulement depuis le journal ; rien sur la carte de la rivière ; champs : rivière
+// (liste de l'app), secteur et note facultatifs, dates du… au… ; effacée d'elle-même
+// le lendemain du dernier jour (à l'ouverture du journal). Pas dans « Exporter ».
+const RS_CLE = 'reservations';
+const rsValide = r => !!(r && r.id && STATION_MAP[r.st] && /^\d{4}-\d{2}-\d{2}$/.test(r.du) && /^\d{4}-\d{2}-\d{2}$/.test(r.au) && r.au >= r.du);
+function rsLire() {
+  try { const x = JSON.parse(lireStockage(RS_CLE) || '[]'); return Array.isArray(x) ? x.filter(rsValide) : []; } catch (e) { return []; }
+}
+const rsEcrire = L => safeSetItem(RS_CLE, JSON.stringify(L));
+const rsTri = (a, b) => a.du.localeCompare(b.du) || a.au.localeCompare(b.au);
+// « 7 au 9 juin 2027 », « 30 juin au 2 juil 2027 », « 28 déc 2027 au 2 janv 2028 », « 7 juin 2027 »
+function rsDates(r) {
+  const [a1, m1, j1] = r.du.split('-').map(Number), [a2, m2, j2] = r.au.split('-').map(Number), mo = m => JR_MOIS[m - 1];
+  if (r.du === r.au) return `${j1} ${mo(m1)} ${a1}`;
+  if (a1 !== a2) return `${j1} ${mo(m1)} ${a1} au ${j2} ${mo(m2)} ${a2}`;
+  return m1 === m2 ? `${j1} au ${j2} ${mo(m2)} ${a2}` : `${j1} ${mo(m1)} au ${j2} ${mo(m2)} ${a2}`;
+}
+const rsJours = d => Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(todayStr + 'T12:00:00Z')) / 86400000);
+function rsSection() {
+  const tout = rsLire(), L = tout.filter(r => r.au >= todayStr).sort(rsTri);
+  if (L.length !== tout.length) rsEcrire(L);   // voyages passés : effacés
+  const entree = r => {
+    const j = rsJours(r.du), cours = r.du <= todayStr;
+    return `<div class="jr-entree" onclick="rsModifier('${jrEsc(r.id)}')"><div class="jr-taille">${cours ? '<b style="font-size:0.75rem">EN</b><span>COURS</span>' : `<b>${j}</b><span>${j > 1 ? 'JOURS' : 'JOUR'}</span>`}</div><div style="flex:1;min-width:0">
+      <div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(STATION_MAP[r.st].name)}</div>
+      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${r.sec ? jrEsc(r.sec) + ' · ' : ''}${rsDates(r)}</div>
+      ${r.note ? `<div style="font-size:0.6rem;color:var(--muted);margin-top:2px;font-style:italic;overflow-wrap:anywhere">${jrEsc(r.note)}</div>` : ''}</div></div>`;
+  };
+  return `<div class="jr-annee">RÉSERVATIONS</div>`
+    + (L.length ? `<div class="mont-bloc" style="margin-top:6px">${L.map(entree).join('')}</div>` : '')
+    + `<div style="margin:${L.length ? '0' : '6px'} 16px 14px"><button type="button" class="jr-btn" onclick="rsNouvelle()">+ Ajouter une réservation</button></div>`;
+}
+function rsNouvelle() { jrForm = { resa: true, id: null, st: '', sec: '', du: '', au: '', note: '' }; rsRendreForm(); }
+function rsModifier(id) {
+  const r = rsLire().find(x => x.id === id); if (!r) return jrOuvrirJournal();
+  jrForm = { resa: true, id: r.id, st: r.st, sec: r.sec || '', du: r.du, au: r.au, note: r.note || '' }; rsRendreForm();
+}
+function rsDu(v) { jrForm.du = v; if (v && (!jrForm.au || jrForm.au < v)) { jrForm.au = v; const a = document.getElementById('rs-au'); if (a) a.value = v; }
+  const a = document.getElementById('rs-au'); if (a) a.min = v || todayStr; }
+function rsRendreForm() {
+  const f = jrForm, edit = !!f.id;
+  const opts = `<option value=""${f.st ? '' : ' selected'} disabled>Choisir une rivière</option>`
+    + STATIONS.map(x => `<option value="${x.id}"${x.id === f.st ? ' selected' : ''}>${jrEsc(x.name)}</option>`).join('');
+  jrVue = 'resa';
+  jrMontrer(`${edit ? 'Modifier la' : 'Nouvelle'} <b>réservation</b><span>Journal</span>`, `
+  <div class="mont-bloc">
+    <div class="jr-champ"><div class="jr-lab">Rivière</div>
+      <select class="jr-input" id="rs-st" onchange="jrForm.st=this.value">${opts}</select></div>
+    <div class="jr-champ"><div class="jr-lab">Secteur <i>facultatif</i></div>
+      <input class="jr-input" id="rs-sec" maxlength="40" placeholder="ex. Secteur 2" value="${jrEsc(f.sec)}" oninput="jrForm.sec=this.value"></div>
+    <div class="jr-champ"><div class="jr-lab">Dates</div>
+      <div class="jr-ligne2">
+        <input class="jr-input" type="date" id="rs-du" min="${todayStr}" value="${f.du}" onchange="rsDu(this.value)" aria-label="Premier jour">
+        <input class="jr-input" type="date" id="rs-au" min="${f.du || todayStr}" value="${f.au}" onchange="jrForm.au=this.value" aria-label="Dernier jour"></div>
+      <div class="jr-aide">Du… au… (même date pour un seul jour). La réservation s'efface toute seule le lendemain du dernier jour.</div></div>
+    <div class="jr-champ"><div class="jr-lab">Note <i>facultatif</i></div>
+      <textarea class="jr-input" id="rs-note" rows="2" maxlength="200" placeholder="ex. ZEC, numéro de confirmation" oninput="jrForm.note=this.value">${jrEsc(f.note)}</textarea></div>
+  </div>
+  <div class="jr-msg err" id="jr-err"></div>
+  <div style="margin:0 16px">
+    <button type="button" class="jr-btn or" onclick="rsEnregistrer()">${ICO.crochet}${edit ? 'Enregistrer les changements' : 'Enregistrer la réservation'}</button>
+    ${edit ? `<button type="button" class="jr-btn danger" id="jr-suppr" onclick="rsSupprimer()">Supprimer cette réservation</button>` : ''}
+    <button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button>
+  </div>`);
+  document.getElementById('jr-ecran').scrollTop = 0;
+}
+function rsEnregistrer() {
+  const f = jrForm; if (!f || !f.resa) return;
+  // Valeurs relues dans les champs (le clavier ou le calendrier d'iOS ne préviennent pas toujours)
+  const v = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+  f.st = v('rs-st') || f.st; f.du = v('rs-du'); f.au = v('rs-au') || f.du;
+  const r = { id: f.id || 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st: f.st,
+    sec: String(v('rs-sec')).trim().slice(0, 40), du: f.du, au: f.au, note: String(v('rs-note')).trim().slice(0, 200) };
+  if (!STATION_MAP[r.st]) return jrErreur('Choisis une rivière.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.du)) return jrErreur('Entre la date du premier jour.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.au)) return jrErreur('Entre la date du dernier jour.');
+  if (r.au < r.du) return jrErreur('Le dernier jour est avant le premier jour.');
+  if (r.au < todayStr) return jrErreur('Ce voyage est déjà passé.');
+  if (!r.sec) delete r.sec; if (!r.note) delete r.note;
+  const L = rsLire().filter(x => x.id !== r.id).concat(r);
+  if (!rsEcrire(L)) return jrErreur('Impossible d\'enregistrer : le stockage de l\'iPhone est bloqué.');
+  jrOuvrirJournal(f.id ? 'Réservation modifiée.' : 'Réservation enregistrée.');
+}
+function rsSupprimer() {
+  const f = jrForm; if (!f || !f.resa || !f.id) return;
+  if (!f.suppr) { f.suppr = true; const b = document.getElementById('jr-suppr'); if (b) b.textContent = 'Toucher encore pour supprimer'; return; }
+  if (!rsEcrire(rsLire().filter(x => x.id !== f.id))) return jrErreur('Impossible de supprimer : le stockage de l\'iPhone est bloqué.');
+  jrOuvrirJournal('Réservation supprimée.');
+}
 function jrSupprimer() {
   const f = jrForm; if (!f || !f.id) return;
   if (!f.suppr) {   // deux touchers : pas de boîte de dialogue (elles bloquent la PWA)
@@ -6734,6 +6826,7 @@ function jrOuvrirJournal(msg) {
   };
   const tuile = (lab, n) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.4rem">${n}</div></div>`;
   let html = msg ? `<div class="jr-msg">${jrEsc(msg)}</div>` : '';
+  html += rsSection();   // v2.73 : réservations à venir, en haut du journal
   html += jrRappelHtml(tout);   // v2.36
   if (noms.length > 1) html += `<div class="jr-puces jr-filtre"><button type="button" class="${jrFiltre ? '' : 'on'}" onclick="jrFiltrer(this)">Tous</button>`
     + noms.map(n => `<button type="button" class="${jrMemeNom(n, jrFiltre) ? 'on' : ''}" data-nom="${jrEsc(n)}" onclick="jrFiltrer(this)">${jrEsc(n)}</button>`).join('') + '</div>';
@@ -7133,7 +7226,10 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  '2.72': [
+  // v2.73 : notes 2.72 et 2.73 réunies (décision de JP) : « Quoi de neuf » montre les 3 dernières
+  // versions ; ainsi la note 2.47 y reste pour les amis encore en 2.40.
+  '2.73': [
+    '<b>Réservations</b> : dans le journal, note tes réservations à venir (rivière, secteur, dates). Elles s\'effacent toutes seules une fois le voyage passé.',
     '<b>Débit prévu</b> : touche la petite courbe de prévision à côté du débit pour voir le débit prévu des 4 prochains jours.'
   ],
   // v2.66 : ce qui touche les amis depuis la v2.47 (habitude : une note à chaque changement visible).
