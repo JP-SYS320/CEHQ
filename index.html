@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.74">
+<meta name="currentrun-version" content="2.75">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1364,7 +1364,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.74<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.75<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -4235,6 +4235,11 @@ function pmToucher(e, card) {
 document.addEventListener('click', e => {
   if (pmBulleEl && !(e.target && e.target.closest && e.target.closest('.prevision-mini, .pm-bulle'))) pmFermer();
 }, true);
+// v2.75 (audit) : sur iPhone, toucher une zone qui ne réagit pas (marge, en-tête) ne
+// produit pas de « click » : la bulle restait jusqu'à ses 6 s. Le simple contact suffit.
+document.addEventListener('touchstart', e => {
+  if (pmBulleEl && !(e.target && e.target.closest && e.target.closest('.prevision-mini, .pm-bulle'))) pmFermer();
+}, { capture: true, passive: true });
 
 function buildPrevisionMini(currentDebit, trend, prevision, stationId) {
   // Placeholder N/D quand la prévision n'est pas disponible :
