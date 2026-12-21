@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.77">
+<meta name="currentrun-version" content="2.78">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -520,6 +520,29 @@
 
   .detail { display: none; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }   /* v1.86 : 10 → 6 */
   .card.expanded .detail { display: block; }
+
+  /* ─── v2.78 : transitions animées ───────────────────────────────────────────
+     Cartes et régions : View Transitions (Safari 18+), le DOM change d'un coup et le navigateur anime
+     entre les deux images. Écrans (journal, passage de la run) : simple animation CSS.
+     « Réduire les animations » (réglages d'accessibilité) : aucun mouvement, comme avant. */
+  ::view-transition-group(*){animation-duration:.28s; animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+  ::view-transition-old(*), ::view-transition-new(*){height:100%; object-fit:none; object-position:top}
+  html.vt-gauche::view-transition-old(.carte){animation:.28s cubic-bezier(.2,.8,.2,1) both vtSortG}
+  html.vt-gauche::view-transition-new(.carte){animation:.28s cubic-bezier(.2,.8,.2,1) both vtEntreD}
+  html.vt-droite::view-transition-old(.carte){animation:.28s cubic-bezier(.2,.8,.2,1) both vtSortD}
+  html.vt-droite::view-transition-new(.carte){animation:.28s cubic-bezier(.2,.8,.2,1) both vtEntreG}
+  @keyframes vtSortG{to{transform:translateX(-35%); opacity:0}}
+  @keyframes vtSortD{to{transform:translateX(35%); opacity:0}}
+  @keyframes vtEntreD{from{transform:translateX(35%); opacity:0}}
+  @keyframes vtEntreG{from{transform:translateX(-35%); opacity:0}}
+  #jr-ecran.on, #mont-ecran.on{animation:vtMonte .3s cubic-bezier(.2,.8,.2,1)}
+  #jr-ecran.ferme, #mont-ecran.ferme{display:block; animation:vtDescend .24s cubic-bezier(.4,0,1,1) both}
+  @keyframes vtMonte{from{transform:translateY(100%)}}
+  @keyframes vtDescend{to{transform:translateY(100%)}}
+  @media (prefers-reduced-motion: reduce){
+    #jr-ecran.on, #mont-ecran.on{animation:none}
+    #jr-ecran.ferme, #mont-ecran.ferme{display:none; animation:none}
+  }
 
   .detail-grid { display: grid; gap: 6px; margin-bottom: 5px; }
   .detail-item { background: var(--bg); border-radius: 6px; padding: 7px 9px; }
@@ -1316,9 +1339,9 @@ if (CR_CLE && crEnAttente) {
 </div>
 
 <div class="filters">
-  <div class="filter-btn active" onclick="filterStations('gaspesie', this)">Gaspésie</div>
-  <div class="filter-btn" onclick="filterStations('bas-st-laurent', this)">Bas-St-Laurent</div>
-  <div class="filter-btn" onclick="filterStations('autres', this)">Autres</div>
+  <div class="filter-btn active" onclick="filterStations('gaspesie', this, true)">Gaspésie</div>
+  <div class="filter-btn" onclick="filterStations('bas-st-laurent', this, true)">Bas-St-Laurent</div>
+  <div class="filter-btn" onclick="filterStations('autres', this, true)">Autres</div>
   <!-- v1.82 : journal de pêche -->
   <button class="filter-btn jr-acces" onclick="jrOuvrirJournal()" aria-label="Journal de pêche"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg></button>
 </div>
@@ -1364,7 +1387,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.77<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.78<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -5161,7 +5184,29 @@ function fosOuvrir(id) {
 
 // ─── Toggle carte ─────────────────────────────────────────────────────────────
 // La rotation du chevron est gérée par CSS via .card.expanded
-function toggleCard(id) {
+// v2.78 : transitions animées. Sans View Transitions (Safari < 18) ou avec « Réduire les animations » :
+// changement immédiat, comme avant.
+const vtMouvement = () => !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function vtFaire(maj, sens) {
+  if (!document.startViewTransition || !vtMouvement()) { maj(); return; }
+  const h = document.documentElement; if (sens) h.classList.add(sens);
+  const t = document.startViewTransition(maj);
+  t.ready.catch(() => {});   // remplacée par une autre transition (touchers rapides) : rien à signaler, la mise à jour se fait quand même
+  t.finished.catch(() => {}).finally(() => { if (sens) h.classList.remove(sens); });
+}
+// Écran plein (journal, passage de la run) : il redescend avant de disparaître.
+function vtFermerEcran(e) {
+  if (!e.classList.contains('on')) return;
+  e.classList.remove('on');
+  if (!vtMouvement()) return;
+  e.classList.add('ferme');
+  const fin = () => e.classList.remove('ferme');
+  const sur = ev => { if (ev.target !== e) return; e.removeEventListener('animationend', sur); fin(); };
+  e.addEventListener('animationend', sur);                    // fin de la descente (pas celle d'un élément à l'intérieur)
+  setTimeout(fin, 400);                                       // secours si l'animation ne se termine pas
+}
+function toggleCard(id) { vtFaire(() => basculerCarte(id)); }   // v2.78
+function basculerCarte(id) {
   const st = state[id];
   st.expanded = !st.expanded;
   const card = document.getElementById(`card-${id}`);
@@ -5175,7 +5220,12 @@ function toggleCard(id) {
 }
 
 // ─── Filtre région ────────────────────────────────────────────────────────────
-function filterStations(filter, btn) {
+function filterStations(filter, btn, anime) {
+  if (anime) {   // v2.78 : les cartes glissent dans le sens de l'onglet touché
+    const b = [...document.querySelectorAll('.filter-btn')], av = b.findIndex(x => x.classList.contains('active')), ap = b.indexOf(btn);
+    if (av === ap) return;
+    return vtFaire(() => filterStations(filter, btn), ap > av ? 'vt-gauche' : 'vt-droite');
+  }
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.querySelectorAll('.card').forEach(card => {
@@ -5365,6 +5415,7 @@ function ouvrirMontaison(id) {
   } else montMareeSel = null;
   document.querySelector('#mont-ecran h2').innerHTML =
     'Passage de la <b>run</b><span>' + riv.nom + ' · ' + riv.secteur + '</span>';
+  document.getElementById('mont-ecran').classList.remove('ferme');   // v2.78
   document.getElementById('mont-ecran').classList.add('on');
   document.body.style.overflow = 'hidden';
   runObsForm = false; runObsConf = null;   // v2.54
@@ -5372,7 +5423,7 @@ function ouvrirMontaison(id) {
   runObsCompleter();
 }
 function fermerMontaison() {
-  document.getElementById('mont-ecran').classList.remove('on');
+  vtFermerEcran(document.getElementById('mont-ecran'));   // v2.78
   document.body.style.overflow = '';
 }
 function choisirMaree(dec) { montMareeSel = dec; rendreMontaison(); }
@@ -5560,6 +5611,8 @@ function buildCards() {
   STATIONS.forEach(s => {
     const div = document.createElement('div');
     div.className = 'card' + (s.id === 'MITIS' ? ' compacte sans-debit' : s.id === 'PATAPEDIA' ? ' compacte' : '');   // v2.74
+    div.style.viewTransitionName = 'c-' + String(s.id).replace(/[^A-Za-z0-9]/g, '');   // v2.78 : chaque carte s'anime seule
+    div.style.viewTransitionClass = 'carte';
     div.id = `card-${s.id}`;
     div.dataset.id = s.id;
     div.onclick = e => { if (pmToucher(e, div)) return; toggleCard(s.id); };   // v2.72 : courbe de prévision → bulle
@@ -6210,11 +6263,12 @@ function jrMontrer(titre, html) {
   document.getElementById('jr-titre').innerHTML = titre;
   document.getElementById('jr-corps').innerHTML = html;
   const e = document.getElementById('jr-ecran');
+  e.classList.remove('ferme');   // v2.78 : rouvert pendant qu'il redescend
   e.classList.add('on');
   document.body.style.overflow = 'hidden';
 }
 function jrFermer() {
-  document.getElementById('jr-ecran').classList.remove('on');
+  vtFermerEcran(document.getElementById('jr-ecran'));   // v2.78
   document.body.style.overflow = '';
   jrVue = null; jrForm = null;
   jrFiltre = null;   // v1.91 : le filtre des pêcheurs ne survit pas à la fermeture du journal
@@ -7244,14 +7298,15 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.73 : notes 2.72 et 2.73 réunies (décision de JP) : « Quoi de neuf » montre les 3 dernières
+  '2.78': [
+    '<b>Animations</b> : les cartes se déplient en douceur, les régions glissent sur le côté et le journal monte du bas comme une feuille. Si « Réduire les animations » est activé dans les réglages d\'accessibilité, rien ne bouge.'
+  ],
+  // v2.73 : notes 2.72 et 2.73 réunies (décision de JP) ; v2.78 : notes 2.66 réunies ici aussi (décision de JP,
+  // 20 déc. 2026 : aucun appareil entre 2.66 et 2.72). « Quoi de neuf » montre les 3 dernières
   // versions ; ainsi la note 2.47 y reste pour les amis encore en 2.40.
   '2.73': [
     '<b>Réservations</b> : dans le journal, note tes réservations à venir (rivière, secteur, dates). Elles s\'effacent toutes seules une fois le voyage passé.',
-    '<b>Débit prévu</b> : touche la petite courbe de prévision à côté du débit pour voir le débit prévu des 4 prochains jours.'
-  ],
-  // v2.66 : ce qui touche les amis depuis la v2.47 (habitude : une note à chaque changement visible).
-  '2.66': [
+    '<b>Débit prévu</b> : touche la petite courbe de prévision à côté du débit pour voir le débit prévu des 4 prochains jours.',
     '<b>Lunes de la saison</b> : touche la barre des lunes en haut (NL = nouvelle lune, PL = pleine lune) pour voir leurs dates de juin à septembre.',
     '<b>Marées plus lisibles</b> : la hauteur sous chaque pleine mer (Passage de la run) et le « dans 2 h 24 » de la prochaine marée sont plus gros.'
   ],
