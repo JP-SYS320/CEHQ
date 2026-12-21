@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.78">
+<meta name="currentrun-version" content="2.79">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -802,6 +802,17 @@
   /* v2.10 : menu des saisons. 16 px minimum : sinon l'iPhone zoome au toucher. */
   .jr-saison{display:flex; align-items:center; gap:10px; margin:14px 16px 0}
   .jr-saison .jr-annee{margin:0}
+
+  /* v2.79 : groupes repliables du journal (réservations par mois, prises par rivière) */
+  .jr-groupe{margin:8px 16px}
+  .jr-groupe > summary{list-style:none; display:flex; align-items:center; gap:10px; cursor:pointer; -webkit-tap-highlight-color:transparent}
+  .jr-groupe > summary::-webkit-details-marker{display:none}
+  .jr-g-nom{flex:1; min-width:0; font-size:0.9rem; font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .jr-g-n{flex-shrink:0; font-size:0.62rem; color:var(--accent); letter-spacing:0.06em}
+  .jr-g-chev{flex-shrink:0; width:14px; height:14px; fill:none; stroke:var(--accent); stroke-width:2.2; transition:transform .2s}
+  .jr-groupe[open] .jr-g-chev{transform:rotate(90deg)}
+  .jr-g-corps{margin-top:12px; padding-top:12px; border-top:1px solid rgba(var(--acc-rgb),0.25)}
+  @media (prefers-reduced-motion: reduce){ .jr-g-chev{transition:none} }
   .jr-saison select{-webkit-appearance:none; appearance:none; font-family:inherit; font-size:16px; font-weight:700; color:var(--accent);
     background:rgba(var(--acc-rgb),0.12) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ffcf4a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px;
     border:1px solid var(--accent); border-radius:8px; padding:6px 36px 6px 12px; min-height:36px}
@@ -1387,7 +1398,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.78<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.79<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -6273,6 +6284,7 @@ function jrFermer() {
   jrVue = null; jrForm = null;
   jrFiltre = null;   // v1.91 : le filtre des pêcheurs ne survit pas à la fermeture du journal
   jrSaison = null;   // v2.10 : la saison non plus ; le journal rouvre sur la plus récente
+  jrGroupes = null;  // v2.79 : les groupes repartent à leurs valeurs de départ
   // v1.87 : une nouvelle version est arrivée pendant que le journal était
   // ouvert ; on l'applique maintenant que rien n'est en cours de saisie.
   if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); }
@@ -6743,6 +6755,7 @@ function jrEnregistrer() {
   // juste après « Prise enregistrée » ; on revient à « Tous ».
   if (jrFiltre && !jrMemeNom(jrPecheur(p), jrFiltre)) jrFiltre = null;
   jrSaison = p.date.slice(0, 4);   // v2.10 : on montre la saison de la prise enregistrée
+  jrGroupeMontrer('p:' + p.date.slice(0, 4) + ':' + p.st);   // v2.79 : et sa rivière, ouverte
   jrOuvrirJournal(f.id ? 'Prise modifiée.' : 'Prise enregistrée.');
   jrPlanifier(300);
 }
@@ -6767,6 +6780,25 @@ function rsDates(r) {
   return m1 === m2 ? `${j1} au ${j2} ${mo(m2)} ${a2}` : `${j1} ${mo(m1)} au ${j2} ${mo(m2)} ${a2}`;
 }
 const rsJours = d => Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(todayStr + 'T12:00:00Z')) / 86400000);
+// ─── v2.79 : groupes repliables du journal ───────────────────────────────────
+// Réservations par mois de départ ; prises de la saison par rivière. Décisions de JP
+// (21 déc. 2026) : seul le mois du prochain voyage est ouvert ; les rivières sont
+// fermées (ouvertes s'il n'y en a qu'une) ; ordre des rivières : la dernière prise
+// d'abord. Les groupes ouverts ou fermés restent tels quels pendant que le journal
+// est ouvert (modifier une prise et revenir) ; ils repartent à zéro à sa fermeture.
+const JR_MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+let jrGroupes = null;   // Map clé → ouvert (true/false) ; null = valeurs de départ
+function jrGroupeOuvert(cle, defaut) {
+  if (!jrGroupes) jrGroupes = new Map();
+  if (!jrGroupes.has(cle)) jrGroupes.set(cle, !!defaut);
+  return jrGroupes.get(cle);
+}
+// Après « Prise enregistrée » ou « Réservation enregistrée » : son groupe s'ouvre, pour qu'on la voie.
+function jrGroupeMontrer(cle) { if (!jrGroupes) jrGroupes = new Map(); jrGroupes.set(cle, true); }
+function jrGroupeBasculer(el) { if (jrGroupes) jrGroupes.set(el.dataset.g, el.open); }
+const jrGroupeHtml = (cle, ouvert, nom, n, corps) => `<details class="mont-bloc jr-groupe" data-g="${jrEsc(cle)}"${ouvert ? ' open' : ''} ontoggle="jrGroupeBasculer(this)">`
+  + `<summary><span class="jr-g-nom">${nom}</span><span class="jr-g-n">${n}</span><svg class="jr-g-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary>`
+  + `<div class="jr-g-corps">${corps}</div></details>`;
 function rsSection() {
   const tout = rsLire(), L = tout.filter(r => r.au >= todayStr).sort(rsTri);
   if (L.length !== tout.length) rsEcrire(L);   // voyages passés : effacés
@@ -6777,8 +6809,12 @@ function rsSection() {
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${r.sec ? jrEsc(r.sec) + ' · ' : ''}${rsDates(r)}</div>
       ${r.note ? `<div style="font-size:0.6rem;color:var(--muted);margin-top:2px;font-style:italic;overflow-wrap:anywhere">${jrEsc(r.note)}</div>` : ''}</div></div>`;
   };
+  const mois = [];   // v2.79 : par mois de départ, dans l'ordre des voyages
+  L.forEach(r => { const m = r.du.slice(0, 7); if (!mois.length || mois[mois.length - 1].m !== m) mois.push({ m, L: [] }); mois[mois.length - 1].L.push(r); });
   return `<div class="jr-annee">RÉSERVATIONS</div>`
-    + (L.length ? `<div class="mont-bloc" style="margin-top:6px">${L.map(entree).join('')}</div>` : '')
+    + (mois.length ? `<div style="margin-top:6px">` + mois.map((g, i) => jrGroupeHtml('r:' + g.m, jrGroupeOuvert('r:' + g.m, i === 0),
+        JR_MOIS_LONG[+g.m.slice(5) - 1].replace(/^./, c => c.toUpperCase()) + ' ' + g.m.slice(0, 4),
+        g.L.length + (g.L.length > 1 ? ' voyages' : ' voyage'), g.L.map(entree).join(''))).join('') + '</div>' : '')
     + `<div style="margin:${L.length ? '0' : '6px'} 16px 14px"><button type="button" class="jr-btn" onclick="rsNouvelle()">+ Ajouter une réservation</button></div>`;
 }
 function rsNouvelle() { jrForm = { resa: true, id: null, st: '', sec: '', du: '', au: '', note: '' }; rsRendreForm(); }
@@ -6830,6 +6866,7 @@ function rsEnregistrer() {
   if (!r.sec) delete r.sec; if (!r.note) delete r.note;
   const L = rsLire().filter(x => x.id !== r.id).concat(r);
   if (!rsEcrire(L)) return jrErreur('Impossible d\'enregistrer : le stockage de l\'iPhone est bloqué.');
+  jrGroupeMontrer('r:' + r.du.slice(0, 7));   // v2.79 : son mois, ouvert
   jrOuvrirJournal(f.id ? 'Réservation modifiée.' : 'Réservation enregistrée.');
 }
 function rsSupprimer() {
@@ -6855,6 +6892,14 @@ function jrSupprimer() {
 function jrFiltrer(btn) { jrFiltre = btn.dataset.nom || null; jrOuvrirJournal(); }
 // v2.10 : décisions de JP : une saison à la fois, choisie dans un menu
 // déroulant (roulette de l'iPhone) ; la plus récente par défaut.
+// v2.79 : prises d'une saison groupées par rivière (ordre : la dernière prise d'abord ;
+// z.prises est déjà trié de la plus récente à la plus ancienne).
+function jrParRiviere(z, entree) {
+  const riv = [];
+  z.prises.forEach(p => { let g = riv.find(x => x.st === p.st); if (!g) riv.push(g = { st: p.st, L: [] }); g.L.push(p); });
+  return riv.map(g => { const cle = 'p:' + z.a + ':' + g.st;
+    return jrGroupeHtml(cle, jrGroupeOuvert(cle, riv.length === 1), jrEsc(STATION_MAP[g.st].name), g.L.length + (g.L.length > 1 ? ' prises' : ' prise'), g.L.map(entree).join('')); }).join('');
+}
 function jrChoisirSaison(sel) { jrSaison = sel.value; jrOuvrirJournal(); }
 // ─── v2.36 : rappel de sauvegarde du journal (piste 2) ──────────────────────
 // Le journal n'existe que sur ce téléphone. Rappel en haut du journal quand des
@@ -6913,7 +6958,7 @@ function jrOuvrirJournal(msg) {
     : saisons.filter(z => z.a === jrSaison).map(z => `${titreSaison(z)}
         <div class="mont-bloc jr-resume-bloc" style="margin-top:6px" onclick="jrBilan('${z.a}')"><div class="jr-resume">${tuile('Prises', z.prises.length)}${tuile('Grands', z.prises.filter(p => p.type !== 'mad').length)}${tuile('Mad.', z.prises.filter(p => p.type === 'mad').length)}</div>
           <div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
-        <div class="mont-bloc">${z.prises.map(entree).join('')}</div>`).join('');
+        ${jrParRiviere(z, entree)}`).join('');
   html += `<div style="margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <button type="button" class="jr-btn" onclick="jrExporter()" ${tout.length || runObsLire().length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
       <button type="button" class="jr-btn" onclick="document.getElementById('jr-fichier').click()">Importer</button></div>
@@ -7298,7 +7343,10 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  '2.78': [
+  // v2.79 : notes 2.78 et 2.79 réunies (décision de JP, 21 déc. 2026) pour que la note 2.47 reste
+  // dans les 3 dernières versions des amis encore en 2.40.
+  '2.79': [
+    '<b>Journal plus court</b> : les réservations sont classées par mois et les prises de la saison par rivière. Touche un mois ou une rivière pour l\'ouvrir ou le fermer.',
     '<b>Animations</b> : les cartes se déplient en douceur, les régions glissent sur le côté et le journal monte du bas comme une feuille. Si « Réduire les animations » est activé dans les réglages d\'accessibilité, rien ne bouge.'
   ],
   // v2.73 : notes 2.72 et 2.73 réunies (décision de JP) ; v2.78 : notes 2.66 réunies ici aussi (décision de JP,
