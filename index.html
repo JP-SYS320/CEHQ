@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.79">
+<meta name="currentrun-version" content="2.80">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -385,6 +385,18 @@
   .card:active { transform: scale(0.99); }
   .card.expanded { border-color: var(--accent); }
 
+  /* v2.80 : « La run monte » : saut des montaisons (Mitis, Matane), sous le nom de la rivière */
+  .run-monte{display:flex; align-items:center; gap:5px; margin-top:4px; white-space:nowrap; font-size:0.62rem; font-weight:700; letter-spacing:0.06em; color:#7fd8a0}
+  .run-monte[hidden]{display:none}
+  .run-monte svg{width:22px; height:22px; fill:none; stroke:#7fd8a0; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; overflow:visible}
+  .run-monte .rm-saumon{transform-box:view-box; transform-origin:12px 13px}
+  .run-monte.saute .rm-saumon{animation:rmSaut 1.6s ease-in-out 0.4s 3}
+  .run-monte.saute .rm-gerbe{animation:rmGerbe 1.6s ease-out 0.4s 3}
+  .run-monte .rm-gerbe{opacity:0}
+  @keyframes rmSaut{0%{transform:translate(-3px,3px) rotate(30deg)} 35%{transform:translate(0,-7px) rotate(-25deg)} 60%{transform:translate(3px,-4px) rotate(15deg)} 80%{transform:translate(5px,3px) rotate(55deg); opacity:1} 90%{opacity:0} 100%{transform:translate(-3px,3px) rotate(30deg); opacity:0}}
+  @keyframes rmGerbe{0%,10%{opacity:.9; transform:scale(.6)} 30%{opacity:0; transform:scale(1.2)} 78%{opacity:0} 85%{opacity:.9; transform:scale(.7)} 100%{opacity:0; transform:scale(1.3)}}
+  html.clair .run-monte{color:#1f8a4c} html.clair .run-monte svg{stroke:#1f8a4c}
+  @media (prefers-reduced-motion: reduce){ .run-monte.saute .rm-saumon, .run-monte.saute .rm-gerbe{animation:none} }
   .card-color-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 8px 0 0 8px; }
 
   .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1398,7 +1410,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.79<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.80<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -3890,7 +3902,7 @@ async function loadStation(stationId) {
 
   if (stationId === '021601' || stationId === 'MITIS') {
     fetchMontaisons(stationId).then(montaisons => {
-      if (montaisons) { state[stationId].montaisons = montaisons; scheduleRender(stationId); }
+      if (montaisons) { runMemoriser(stationId, montaisons); state[stationId].montaisons = montaisons; scheduleRender(stationId); }   // run : cumul du jour noté
     }).catch(() => {});
   }
 
@@ -4498,10 +4510,68 @@ function scheduleRender(stationId) {
 }
 
 // ─── Rendu carte ──────────────────────────────────────────────────────────────
+// ─── v2.80 : « La run monte » (Mitis, Matane) ───────────────────────────────────────
+// Décisions de JP (21 déc. 2026) : le téléphone note chaque jour le cumul de la saison
+// lu sur le site de la ZEC ; la montaison d'une journée = cumul du jour − cumul de la
+// veille. Bond = au moins 10 saumons ET au moins le double de la moyenne des 3 jours
+// précédents (il faut donc 5 cumuls de suite). Sous le nom de la rivière : un saumon
+// qui saute 3 fois quand la carte arrive à l'écran, puis immobile, avec « +38 HIER » ou « +38 AUJ. »
+// (seulement pour un compte d'aujourd'hui ou d'hier : un texte plus long pousse le débit hors de la carte).
+const RUN_MOIS = { janvier: 1, février: 2, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, août: 8, aout: 8, septembre: 9, octobre: 10, novembre: 11, décembre: 12, decembre: 12 };
+function runDateIso(txt) {
+  const t = String(txt || '');
+  let m = /(\d{4})-(\d{2})-(\d{2})/.exec(t); if (m) return m[0];
+  m = /(\d{1,2})\s+([\p{L}]+)\s+(\d{4})/u.exec(t);
+  const mo = m && RUN_MOIS[m[2].toLowerCase()];
+  return mo ? `${m[3]}-${String(mo).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}` : null;
+}
+function runLire(id) {
+  try { const h = JSON.parse(localStorage.getItem('run_' + id) || '{}'); return h && typeof h === 'object' && !Array.isArray(h) ? h : {}; } catch (e) { return {}; }
+}
+function runMemoriser(id, data) {
+  const t = parseInt(data && data.total, 10); if (!Number.isFinite(t) || t < 0) return;
+  const d = runDateIso(data.date) || todayStr; const h = runLire(id);
+  h[d] = Math.max(t, Number(h[d]) || 0);
+  const garder = Object.keys(h).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-10);
+  const o = {}; garder.forEach(k => { o[k] = h[k]; });
+  safeSetItem('run_' + id, JSON.stringify(o));
+}
+function runBond(id) {
+  const h = runLire(id), dates = Object.keys(h).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+  if (!dates.length) return null;
+  const der = dates[dates.length - 1];
+  if (der < decalerJourQc(todayStr, -1)) return null;                 // seulement aujourd'hui ou hier (décision de JP : B)
+  const cumul = k => Number(h[decalerJourQc(der, -k)]);
+  const jours = [0, 1, 2, 3].map(k => cumul(k) - cumul(k + 1));        // montaison de chaque journée
+  if (!jours.every(n => Number.isFinite(n) && n >= 0)) return null;    // il manque un jour
+  const moy = (jours[1] + jours[2] + jours[3]) / 3;
+  return jours[0] >= 10 && jours[0] >= 2 * moy ? { n: jours[0], date: der } : null;
+}
+const runAnimees = new Set();   // le saut ne joue qu'une fois par ouverture de l'app
+function runAfficher(card, id) {
+  const el = card.querySelector('.run-monte'); if (!el) return;
+  const b = runBond(id);
+  if (!b) { el.hidden = true; return; }
+  const auj = b.date === todayStr, quand = auj ? "aujourd'hui" : 'hier';
+  const txt = '+' + b.n + (auj ? ' AUJ.' : ' HIER');            // court : tient sur une ligne même à 320 px
+  const n = el.querySelector('.rm-n'); if (n.textContent !== txt) n.textContent = txt;
+  el.setAttribute('aria-label', 'La run monte : ' + b.n + ' saumons ' + quand);
+  el.hidden = false;
+  if (!runAnimees.has(id)) { runAnimees.add(id); runSauterQuandVisible(el); }
+}
+// Les 3 sauts partent quand la carte arrive à l'écran (Mitis et Matane sont souvent plus bas).
+function runSauterQuandVisible(el) {
+  if (!('IntersectionObserver' in window)) { el.classList.add('saute'); return; }
+  const io = new IntersectionObserver(es => {
+    if (es.some(e => e.isIntersecting)) { el.classList.add('saute'); io.disconnect(); }
+  });
+  io.observe(el);
+}
 function renderCard(stationId) {
   const st = state[stationId];
   const card = document.getElementById(`card-${stationId}`);
   if (!card) return;
+  if (stationId === 'MITIS' || stationId === '021601') runAfficher(card, stationId);   // la run monte
 
 
   // v1.62 : station hors service = la mesure AFFICHEE (_shownIso) date de plus de
@@ -5654,7 +5724,7 @@ function buildCards() {
       <div class="card-header">
         <div>
           <div class="river-name">${nameHtml}</div>
-          <div class="station-id">${sousTitre}</div>
+          <div class="station-id">${sousTitre}</div>${s.id === 'MITIS' || s.id === '021601' ? '<div class="run-monte" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0" opacity=".6"/><g class="rm-gerbe"><path d="M10 17l-1-2.5M12.5 16.5V14M15 17l1-2.5"/></g><g class="rm-saumon"><path d="M4 12c3-4 7-5 11-5 3 0 5 2 6 5-1 3-3 5-6 5-4 0-8-1-11-5z"/><path d="M4 12l-1.5-3M4 12l-1.5 3"/><circle cx="17" cy="11" r="0.6" fill="currentColor"/></g></svg><span class="rm-n"></span></div>' : ''}
         </div>
         <div class="prevision-mini"></div>
         <div class="debit-main">
@@ -7343,9 +7413,10 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.79 : notes 2.78 et 2.79 réunies (décision de JP, 21 déc. 2026) pour que la note 2.47 reste
-  // dans les 3 dernières versions des amis encore en 2.40.
-  '2.79': [
+  // v2.80 : notes 2.78, 2.79 et 2.80 réunies (décisions de JP, 21 déc. 2026) pour que la note 2.47
+  // reste dans les 3 dernières versions des amis encore en 2.40.
+  '2.80': [
+    '<b>La run monte</b> : sur la Mitis et la Matane, un petit saumon saute sous le nom de la rivière quand la montaison d\'une journée a au moins doublé (10 saumons ou plus). « +45 HIER » donne le nombre de saumons passés. Le calcul se fait sur le téléphone : il faut avoir ouvert l\'app 5 jours de suite.',
     '<b>Journal plus court</b> : les réservations sont classées par mois et les prises de la saison par rivière. Touche un mois ou une rivière pour l\'ouvrir ou le fermer.',
     '<b>Animations</b> : les cartes se déplient en douceur, les régions glissent sur le côté et le journal monte du bas comme une feuille. Si « Réduire les animations » est activé dans les réglages d\'accessibilité, rien ne bouge.'
   ],
