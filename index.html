@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.80">
+<meta name="currentrun-version" content="2.81">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1410,7 +1410,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.80<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.81<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -2433,7 +2433,7 @@ async function fetchDebit(stationId) {
       const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'America/Toronto',
         year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', hour12: false,
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
         timeZoneName: 'short'
       }).formatToParts(utcDate);
       const get = type => parts.find(p => p.type === type)?.value || '';
@@ -2597,7 +2597,7 @@ function debitFallbackCEHQ(stationId) {
       const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'America/Toronto',
         year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', hour12: false, timeZoneName: 'short'
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZoneName: 'short'
       }).formatToParts(utcDate);
       const get = type => parts.find(p => p.type === type)?.value || '';
       const tz = get('timeZoneName') === 'EDT' ? 'HAE' : 'HNE';
@@ -2761,6 +2761,7 @@ function computeHistStats(stationId, currentDebit) {
 // les "N/D fantômes" qui restaient coincés jusqu'à expiration du cache de 30 min.
 async function fetchWeatherDirect(s) {
   const key = `weather_${s.id}_${todayStr}`;
+  let avant = null;   // v2.81 : dernière météo complète du jour, moins de 3 h : comble un service qui ne répond pas
   try {
     const cached = lireStockage(key);
     if (cached) {
@@ -2788,8 +2789,9 @@ async function fetchWeatherDirect(s) {
       if (isComplete && parsed._t && (Date.now() - parsed._t) < 30 * 60 * 1000) {
         return parsed;
       }
-      // Cache partiel ou expiré → supprimé, on refetch
-      retirerStockage(key);
+      if (isComplete && parsed._t && Date.now() - parsed._t >= 0 && Date.now() - parsed._t < 3 * 3600 * 1000) avant = parsed;
+      // Cache partiel ou trop vieux → supprimé, on refetch
+      else retirerStockage(key);
     }
 
     const base = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}` +
@@ -2883,6 +2885,7 @@ async function fetchWeatherDirect(s) {
     // servir le cache partiel pendant 30 min).
     const isComplete = sunrise && sunset && rain !== null && rainProb !== null && prevue;
     if (isComplete) safeSetItem(key, JSON.stringify(result));
+    else if (avant) ['sunrise', 'sunset', 'rain', 'rainProb', 'prevue'].forEach(k => { if (result[k] == null) result[k] = avant[k]; });   // v2.81
     return result;
   } catch(e) {}
   return null;
@@ -3014,7 +3017,7 @@ async function fetchTides(s) {
     // automatiquement, sans hard-coder le décalage en heures.
     const torontoTimeFmt = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Toronto',
-      hour: '2-digit', minute: '2-digit', hour12: false
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
     });
 
     const today = [], tomorrow = [];
@@ -3134,6 +3137,24 @@ async function fetchTempLicor(s) {
 }
 
 // ─── Montaisons — cache localStorage par jour ─────────────────────────────────
+// v2.81 : dernier compte reçu, gardé d'un jour à l'autre. Il sert SEULEMENT quand la source ne répond pas
+// (rivière sans réseau, site en panne), jamais quand elle répond « rien ». L'âge est borné.
+function derGarder(cle, data) { safeSetItem('der_' + cle, JSON.stringify({ data, _t: Date.now(), j: todayStr })); }
+function derLire(cle, joursMax) {
+  try { const o = JSON.parse(lireStockage('der_' + cle) || 'null'), age = o ? Date.now() - o._t : NaN;
+    return o && o.data && typeof o.data === 'object' && age >= 0 && age < joursMax * 86400000 ? o : null; } catch (e) { return null; }
+}
+const derMontaisons = id => { const o = derLire('mont_' + id, 30); return o ? { ...o.data, _vieux: true } : null; };
+function derPatapedia() {
+  const o = derLire('pata', 7); if (!o) return null;
+  if (o.j === todayStr) return o.data;
+  // Un autre jour : la jauge et les totaux portent leur date ; les chiffres « Auj. » ne valent plus rien.
+  const d = { ...o.data, _vieux: true };
+  if (d.pecheurs) d.pecheurs = { ...d.pecheurs, auj: '—' };
+  if (Array.isArray(d.secteurs)) d.secteurs = d.secteurs.map(x => ({ ...x, auj: '—' }));
+  return d;
+}
+const derPrevision = id => { const o = derLire('prev_' + id, 2); return o && Array.isArray(o.data) ? o.data : null; };
 async function fetchMontaisons(stationId) {
   const key = `montaisons_${stationId}_${todayStr}`;
   try {
@@ -3170,7 +3191,7 @@ async function fetchMontaisons(stationId) {
       { cache: 'no-store', signal: controller.signal }
     );
     // v1.68 : délai actif jusqu'à la fin de la lecture du corps (voir hydratation).
-    if (!res.ok) { clearTimeout(tmout); return null; }
+    if (!res.ok) { clearTimeout(tmout); return derMontaisons(stationId); }   // v2.81
     const html = await res.text();
     clearTimeout(tmout);
 
@@ -3282,10 +3303,11 @@ async function fetchMontaisons(stationId) {
       }
     }
 
-    if (data) safeSetItem(key, JSON.stringify({ data, _t: Date.now() }));
+    marquerVide('montaisons', stationId, !data);   // v2.81 : la source a répondu, sans compte (hors saison)
+    if (data) { safeSetItem(key, JSON.stringify({ data, _t: Date.now() })); derGarder('mont_' + stationId, data); }
     return data;
   } catch(e) {}
-  return null;
+  return derMontaisons(stationId);
 }
 
 // ─── Prévision CEHQ — 4 prochains jours ───────────────────────────────────────
@@ -3353,7 +3375,7 @@ async function fetchPrevision(stationId) {
     // v1.67 : 404 = le CEHQ n'a PAS de fichier de prévision pour cette station.
     // C'est une réponse, pas une panne : vide. Les autres codes restent des erreurs.
     if (res.status === 404) { clearTimeout(tmout); marquerVide('prevision', stationId, true); return null; }
-    if (!res.ok) { clearTimeout(tmout); return null; }
+    if (!res.ok) { clearTimeout(tmout); return derPrevision(stationId); }   // v2.81
     const json = await res.json();
     clearTimeout(tmout);
 
@@ -3419,9 +3441,10 @@ async function fetchPrevision(stationId) {
     // dès que CEHQ a publié le jour manquant. On ne reste jamais coincé sur une
     // prévision partielle ni sur une vieille prévision.
     safeSetItem(key, JSON.stringify({ points: result, _t: Date.now() }));
+    derGarder('prev_' + stationId, result);   // v2.81
     return result;
   } catch(e) {
-    return null;
+    return derPrevision(stationId);
   }
 }
 
@@ -3528,7 +3551,7 @@ async function fetchPatapedia() {
     const cible = 'https://rivierematapedia.com/peche-information/statistiques.html';
     // v1.68 : page partagée avec les pêcheurs de la Matapédia (voir pageWorker).
     const page = await pageWorker(cible);
-    if (!page.ok) return null;
+    if (!page.ok) return derPatapedia();   // v2.81
     const html = page.html;
 
     // v2.24 : les entités (&lt; &gt; &amp; &quot; &#39;) sont décodées, puis les
@@ -3666,9 +3689,10 @@ async function fetchPatapedia() {
     } catch(e) {}
 
     safeSetItem(key, JSON.stringify({ data, _t: Date.now() }));
+    derGarder('pata', data);   // v2.81
     return data;
   } catch(e) {}
-  return null;
+  return derPatapedia();
 }
 
 // ─── Pêcheurs — Manisoft standard + scraping CGRMP (Matapédia) ───────────────
@@ -3902,7 +3926,9 @@ async function loadStation(stationId) {
 
   if (stationId === '021601' || stationId === 'MITIS') {
     fetchMontaisons(stationId).then(montaisons => {
-      if (montaisons) { runMemoriser(stationId, montaisons); state[stationId].montaisons = montaisons; scheduleRender(stationId); }   // run : cumul du jour noté
+      state[stationId].montFini = true;
+      if (montaisons) { if (!montaisons._vieux) runMemoriser(stationId, montaisons); state[stationId].montaisons = montaisons; }
+      scheduleRender(stationId);   // run : cumul du jour noté
     }).catch(() => {});
   }
 
@@ -3940,6 +3966,7 @@ async function loadStation(stationId) {
 
 // ─── Actualiser tout ──────────────────────────────────────────────────────────
 function refreshAll() {
+  updateMoon();   // v2.81 : le compte de jours suit la date, même si l'app est restée ouverte plusieurs jours
   purgerCachesAnciens();   // v1.75 : sans effet sauf au changement de jour
   const btn = document.getElementById('refreshAll');
   // Forcer le blur pour retirer focus collé sur iOS PWA
@@ -4531,7 +4558,7 @@ function runLire(id) {
 function runMemoriser(id, data) {
   const t = parseInt(data && data.total, 10); if (!Number.isFinite(t) || t < 0) return;
   const d = runDateIso(data.date) || todayStr; const h = runLire(id);
-  h[d] = Math.max(t, Number(h[d]) || 0);
+  h[d] = t;   // v2.81 : le dernier compte lu (la ZEC peut corriger une erreur le même jour)
   const garder = Object.keys(h).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-10);
   const o = {}; garder.forEach(k => { o[k] = h[k]; });
   safeSetItem('run_' + id, JSON.stringify(o));
@@ -4945,7 +4972,7 @@ function renderCard(stationId) {
           // Les deux dates sont calculées à l'heure de Toronto.
           const fmt = new Intl.DateTimeFormat('en-CA', {
             timeZone: 'America/Toronto', year: 'numeric', month: '2-digit',
-            day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+            day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
           });
           const parts = fmt.formatToParts(d);
           const g = t => (parts.find(p => p.type === t) || {}).value || '';
@@ -4970,9 +4997,11 @@ function renderCard(stationId) {
     const m = st.montaisons;
     const total = m ? (parseInt(m.total) || 0) : 0;
     const hasData = m && total > 0;
-    card.querySelector('.dv-mont-grands').textContent  = m ? m.grands  : '0';
-    card.querySelector('.dv-mont-grilses').textContent = m ? m.grilses : '0';
-    card.querySelector('.dv-mont-total').textContent   = m ? m.total   : '0';
+    // v2.81 : « 0 » seulement si la ZEC a répondu sans compte (hors saison) ; sinon « — », jamais un faux zéro.
+    const zero = SOURCE_VIDE.has('montaisons_' + stationId) ? '0' : '—', panne = !m && zero === '—' && st.montFini;
+    card.querySelector('.dv-mont-grands').textContent  = m ? m.grands  : zero;
+    card.querySelector('.dv-mont-grilses').textContent = m ? m.grilses : zero;
+    card.querySelector('.dv-mont-total').textContent   = m ? m.total   : zero;
     // v1.65 : année de la saison. Avec des chiffres : celle de la date publiée
     // par la ZEC, sinon l'attente anneeSaison(). Sans chiffres (« en attente ») :
     // l'année civile, c'est-à-dire la saison qui s'en vient ou qui a commencé.
@@ -4982,7 +5011,7 @@ function renderCard(stationId) {
     if (montTitre) montTitre.textContent = `Montaisons saison ${annee}`;
     card.querySelector('.dv-mont-date').textContent    = hasData
       ? (m.date ? `En date du ${m.date}` : 'Cumulatif saison')
-      : `Saison ${annee} — en attente`;
+      : panne ? 'Compte non disponible pour le moment' : `Saison ${annee} — en attente`;
   }
 
   // Pêcheurs
@@ -5506,6 +5535,7 @@ function ouvrirMontaison(id) {
 function fermerMontaison() {
   vtFermerEcran(document.getElementById('mont-ecran'));   // v2.78
   document.body.style.overflow = '';
+  if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); }   // v2.81
 }
 function choisirMaree(dec) { montMareeSel = dec; rendreMontaison(); }
 
@@ -6329,12 +6359,16 @@ async function jrCompleterUne(id) {
     if (typeof c.essai !== 'number') nv.essai = Date.now();
     else if (Date.now() - c.essai >= JR_ABANDON) manque.forEach(x => { nv[x] = null; });
   }
+  if (p.condAv) {   // v2.81
+    if (nv.debit === null && typeof p.condAv.debit === 'number') { nv.debit = p.condAv.debit; if (p.condAv.tend) nv.tend = p.condAv.tend; if (p.condAv.debitMoy) nv.debitMoy = true; }
+    ['eau', 'air'].forEach(k => { if (nv[k] === null && typeof p.condAv[k] === 'number') nv[k] = p.condAv[k]; });
+  }
   if (!Object.keys(nv).length) return;
   // Relire : la prise a pu être modifiée ou supprimée pendant les requêtes.
   const liste = jrLire(), q = liste.find(x => x.id === id);
   if (!q || q.date !== p.date || q.heure !== p.heure) return;
   q.cond = Object.assign({}, q.cond, nv);
-  if (!jrACompleter(q)) delete q.cond.essai;
+  if (!jrACompleter(q)) { delete q.cond.essai; delete q.condAv; }
   if (jrEcrire(liste)) jrRafraichirVue(id);
 }
 
@@ -6415,7 +6449,7 @@ function jrNouvelle(stId) {
   const s = STATION_MAP[stId]; if (!s) return;
   let jauge = '';
   // Patapédia : la jauge du jour, si l'app l'a déjà ; modifiable.
-  if (stId === 'PATAPEDIA' && state[stId] && state[stId].pata && state[stId].pata.hauteur) jauge = String(state[stId].pata.hauteur);
+  if (stId === 'PATAPEDIA' && state[stId] && state[stId].pata && !state[stId].pata._vieux && state[stId].pata.hauteur) jauge = String(state[stId].pata.hauteur);
   const dernier = jrNomPropre(lireStockage(JR_DERNIER));
   jrForm = { id: null, st: stId, quand: 'auj', date: todayStr, heure: jrHeureMaintenant(), type: 'grand',
              po: null, remis: true, fosse: '', mouche: '', rem: '', jauge, suppr: false,
@@ -6808,6 +6842,12 @@ function jrEnregistrer() {
     p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st: f.st, cree: Date.now(), cond: {} };
     liste.push(p);
   } else if (p.date !== f.date || p.heure !== f.heure) {
+    // v2.81 : heure changée de 3 h ou moins : les valeurs déjà notées restent en réserve. Elles ne
+    // reviennent que si la source ne les a plus (débit d'une saison passée) ; sinon le nouveau calcul gagne.
+    const dt = Math.abs(jrInstant(p) - msQc(f.date, +f.heure.slice(0, 2), +f.heure.slice(3, 5))), c0 = { ...(p.condAv || {}), ...(p.cond || {}) }, av = {};
+    if (dt <= 3 * 3600000 && typeof c0.debit === 'number') { av.debit = c0.debit; if (c0.tend) av.tend = c0.tend; if (c0.debitMoy) av.debitMoy = true; }
+    if (dt <= 90 * 60000) ['eau', 'air'].forEach(k => { if (typeof c0[k] === 'number') av[k] = c0[k]; });
+    if (Object.keys(av).length) p.condAv = av; else delete p.condAv;
     p.cond = {};   // autre moment = autres conditions, cherchées de nouveau
   }
   Object.assign(p, { date: f.date, heure: f.heure, type: f.type, po: Math.round(f.po * 2) / 2,
@@ -7030,11 +7070,11 @@ function jrOuvrirJournal(msg) {
           <div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
         ${jrParRiviere(z, entree)}`).join('');
   html += `<div style="margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <button type="button" class="jr-btn" onclick="jrExporter()" ${tout.length || runObsLire().length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
+      <button type="button" class="jr-btn" onclick="jrExporter()" ${tout.length || runObsLire().length || rsLire().length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
       <button type="button" class="jr-btn" onclick="document.getElementById('jr-fichier').click()">Importer</button></div>
     <input type="file" id="jr-fichier" accept=".csv,text/csv,text/plain" style="display:none" onchange="jrImporter(this)">
     <div class="jr-msg" id="jr-msg2"></div>
-    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
+    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier (prises et réservations) à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
   jrMontrer(`Mon <b>journal</b><span>${jrFiltre ? 'Prises de ' + jrEsc(jrFiltre) : 'Prises notées sur cet iPhone'}</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
@@ -7154,9 +7194,9 @@ function jrMsg(txt, err) {
 // ─── CSV ─────────────────────────────────────────────────────────────────────
 const JR_COLS = ['id', 'date', 'heure', 'riviere_id', 'riviere', 'type', 'longueur_po', 'poids_lb', 'remis',
   'fosse', 'mouche', 'remarque', 'jauge_po', 'debit_m3s', 'debit_moyenne_jour', 'tendance',
-  'maree_min_apres_PM', 'pluie24_mm', 'eau_c', 'air_c', 'lune', 'a_completer', 'pecheur'];
+  'maree_min_apres_PM', 'pluie24_mm', 'eau_c', 'air_c', 'lune', 'a_completer', 'pecheur', 'date_fin'];   // v2.81 : date_fin (réservations)
 const JR_TEND = { up: 'montante', down: 'descendante', stable: 'stable' };
-function jrCsv(liste, obs = []) {
+function jrCsv(liste, obs = [], resa = []) {
   const q = v => {
     let s = v == null ? '' : String(v);
     // v2.52 : un texte qui commence par = + - @ serait lu comme une formule par
@@ -7172,7 +7212,7 @@ function jrCsv(liste, obs = []) {
     lignes.push([p.id, p.date, p.heure, p.st, STATION_MAP[p.st].name, p.type === 'mad' ? 'Madeleineau' : 'Grand saumon',
       p.po, lb != null ? jrNb(lb, 1) : '', p.remis === false ? 'non' : 'oui', p.fosse, p.mouche, p.rem, p.jauge || '',
       n(c.debit), c.debitMoy ? 'oui' : '', JR_TEND[c.tend] || '', n(c.maree), n(c.pluie), n(c.eau), n(c.air),
-      jrLuneNom(jrInstant(p)), jrACompleter(p) ? 'oui' : 'non', jrPecheur(p)].map(q).join(','));
+      jrLuneNom(jrInstant(p)), jrACompleter(p) ? 'oui' : 'non', jrPecheur(p), ''].map(q).join(','));
   });
   // v2.54 : observations de passage (type « Observation run »), relues par l'import.
   obs.slice().sort((a, b) => a.t - b.t).forEach(o => {
@@ -7181,13 +7221,17 @@ function jrCsv(liste, obs = []) {
       type: 'Observation run', fosse: (o.n ? o.n + ' ' : '') + o.nom, maree_min_apres_PM: e === null ? '' : Math.round(e * 60), a_completer: 'non' };
     lignes.push(JR_COLS.map(k => cols[k] !== undefined ? cols[k] : '').map(q).join(','));
   });
+  resa.slice().sort(rsTri).forEach(x => {   // v2.81
+    const cols = { id: x.id, date: x.du, date_fin: x.au, riviere_id: x.st, riviere: STATION_MAP[x.st].name, type: 'Réservation', fosse: x.sec || '', remarque: x.note || '', a_completer: 'non' };
+    lignes.push(JR_COLS.map(k => cols[k] !== undefined ? cols[k] : '').map(q).join(','));
+  });
   return '\uFEFF' + lignes.join('\r\n') + '\r\n';
 }
 async function jrExporter() {
-  const liste = jrLire().filter(jrValide).sort(jrTri), obs = runObsLire();   // v2.54 : avec les observations
-  if (!liste.length && !obs.length) return;
+  const liste = jrLire().filter(jrValide).sort(jrTri), obs = runObsLire(), resa = rsLire().filter(x => x.au >= todayStr);
+  if (!liste.length && !obs.length && !resa.length) return;
   const nom = `journal-currentrun-${todayStr}.csv`;
-  const blob = new Blob([jrCsv(liste, obs)], { type: 'text/csv' });
+  const blob = new Blob([jrCsv(liste, obs, resa)], { type: 'text/csv' });
   try {
     const fichier = new File([blob], nom, { type: 'text/csv' });
     if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
@@ -7195,7 +7239,8 @@ async function jrExporter() {
       safeSetItem(JR_EXPORT, JSON.stringify({ t: Date.now() }));   // v2.36
       if (document.querySelector('#jr-ecran .jr-rappel')) jrOuvrirJournal();
       return jrMsg(`${liste.length} prise${liste.length > 1 ? 's' : ''} exportée${liste.length > 1 ? 's' : ''}`
-        + (obs.length ? ` · ${obs.length} observation${obs.length > 1 ? 's' : ''} de passage` : '') + '.');
+        + (obs.length ? ` · ${obs.length} observation${obs.length > 1 ? 's' : ''} de passage` : '')
+          + (resa.length ? ` · ${resa.length} réservation${resa.length > 1 ? 's' : ''}` : '') + '.');
     }
   } catch (e) {
     if (e && e.name === 'AbortError') return;   // feuille de partage fermée
@@ -7248,11 +7293,20 @@ async function jrImporter(input) {
     return jrMsg('Ce fichier ne vient pas du journal CurrentRun.', true);
   const liste = jrLire(), ids = new Set(liste.map(p => p.id));
   const obsL = runObsLire(), obsIds = new Set(obsL.map(o => o.id));   // v2.54
-  let ajout = 0, deja = 0, rejet = 0, obsAjout = 0;
+  const rsL = rsLire(), rsIds = new Set(rsL.map(x => x.id));   // v2.81
+  let ajout = 0, deja = 0, rejet = 0, obsAjout = 0, rsAjout = 0, rsPasse = 0;
   const num = x => { const v = parseFloat(String(x ?? '').replace(',', '.')); return Number.isFinite(v) ? v : undefined; };
   L.slice(1).forEach(r => {
     const g = k => col(k) >= 0 ? String(r[col(k)] ?? '').trim() : '';
     const st = g('riviere_id'), date = g('date'), heure = g('heure').slice(0, 5), po = num(g('longueur_po'));
+    if (/^r[ée]servation/i.test(g('type'))) {   // v2.81
+      const x = { id: g('id').replace(/[^a-z0-9]/gi, '').slice(0, 20) || 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st, du: date, au: g('date_fin') || date };
+      if (!rsValide(x)) { rejet++; return; }
+      if (x.au < todayStr) { rsPasse++; return; }
+      if (rsIds.has(x.id)) { deja++; return; }
+      if (g('fosse')) x.sec = g('fosse').slice(0, 40); if (g('remarque')) x.note = g('remarque').slice(0, 200);
+      rsL.push(x); rsIds.add(x.id); rsAjout++; return;
+    }
     if (/^observation/i.test(g('type'))) {   // v2.54 : observation de passage
       const m = g('fosse').match(/^(\d+(?:[.,]\d+)?)?\s*(.*)$/), oid = g('id').replace(/[^a-z0-9]/gi, '').slice(0, 20);
       if (!MONT_RIVIERES[st] || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(heure) || !m || !m[2]) { rejet++; return; }
@@ -7289,11 +7343,13 @@ async function jrImporter(input) {
   });
   if (ajout && !jrEcrire(liste)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   if (obsAjout && !runObsEcrire(obsL)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
+  if (rsAjout && !rsEcrire(rsL)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   jrOuvrirJournal();
   jrMsg(`${ajout} prise${ajout > 1 ? 's' : ''} ajoutée${ajout > 1 ? 's' : ''}`
     + (obsAjout ? ` · ${obsAjout} observation${obsAjout > 1 ? 's' : ''} de passage` : '')
+    + (rsAjout ? ` · ${rsAjout} réservation${rsAjout > 1 ? 's' : ''}` : '') + (rsPasse ? ` · ${rsPasse} réservation${rsPasse > 1 ? 's passées ignorées' : ' passée ignorée'}` : '')
     + (deja ? ` · ${deja} déjà présente${deja > 1 ? 's' : ''}` : '')
-    + (rejet ? ` · ${rejet} ligne${rejet > 1 ? 's' : ''} ignorée${rejet > 1 ? 's' : ''}` : '') + '.', !ajout && !deja && !obsAjout);
+    + (rejet ? ` · ${rejet} ligne${rejet > 1 ? 's' : ''} ignorée${rejet > 1 ? 's' : ''}` : '') + '.', !ajout && !deja && !obsAjout && !rsAjout && !rsPasse);
   if (obsAjout) runObsCompleter();
   if (ajout) jrPlanifier(1000);
 }
@@ -7353,6 +7409,7 @@ async function purgerCacheReseau() {
       const c = await caches.open(n);
       for (const req of await c.keys()) {
         const u = new URL(req.url);
+        if (u.hostname.endsWith('open-meteo.com') && u.searchParams.has('start_date')) { await c.delete(req); continue; }   // v2.81 : pluie d'une prise, déjà notée au journal
         if (u.hostname !== 'api-iwls.dfo-mpo.gc.ca' || !u.pathname.endsWith('/data')) continue;
         const fin = Date.parse(u.searchParams.get('to') || '');
         if (!(fin > limite)) await c.delete(req);
@@ -7413,9 +7470,11 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.80 : notes 2.78, 2.79 et 2.80 réunies (décisions de JP, 21 déc. 2026) pour que la note 2.47
+  // v2.81 : notes 2.78 à 2.81 réunies (décisions de JP, 21 déc. 2026) pour que la note 2.47
   // reste dans les 3 dernières versions des amis encore en 2.40.
-  '2.80': [
+  '2.81': [
+    '<b>Sans réseau</b> : les montaisons, la jauge de la Patapédia et le débit prévu gardent le dernier compte reçu au lieu d\'afficher 0 ou de disparaître.',
+    '<b>Réservations</b> : dans le journal, « Exporter » les garde maintenant avec tes prises.',
     '<b>La run monte</b> : sur la Mitis et la Matane, un petit saumon saute sous le nom de la rivière quand la montaison d\'une journée a au moins doublé (10 saumons ou plus). « +45 HIER » donne le nombre de saumons passés. Le calcul se fait sur le téléphone : il faut avoir ouvert l\'app 5 jours de suite.',
     '<b>Journal plus court</b> : les réservations sont classées par mois et les prises de la saison par rivière. Touche un mois ou une rivière pour l\'ouvrir ou le fermer.',
     '<b>Animations</b> : les cartes se déplient en douceur, les régions glissent sur le côté et le journal monte du bas comme une feuille. Si « Réduire les animations » est activé dans les réglages d\'accessibilité, rien ne bouge.'
@@ -7533,7 +7592,7 @@ async function verifierVersion() {
       }
     } catch (e) {}
     const jr = document.getElementById('jr-ecran');
-    if (jr && jr.classList.contains('on')) { majEnAttente = true; return; }   // rechargé à la fermeture du journal
+    if ((jr && jr.classList.contains('on')) || document.getElementById('mont-ecran').classList.contains('on')) { majEnAttente = true; return; }   // v2.81 : aussi Passage de la run ;   // rechargé à la fermeture du journal
     majBandeau(`<span class="roue"></span><span>Mise à jour vers la <b>v${v}</b>…</span>`);
     setTimeout(() => majRecharger(v), 2000);
   } catch (e) { majEnCours = false; fin(); }
@@ -7598,6 +7657,9 @@ async function apOuvrir() {
   }
   apDonnees = r.j; apRendu();
 }
+let apErr = null;   // v2.81 : { id, txt } : un échec se voit, à l'endroit touché
+const apErrHtml = id => apErr && apErr.id === id ? `<div class="jr-msg err" role="alert" style="margin:8px 0 0">${jrEsc(apErr.txt)}</div>` : '';
+const apErrTxt = r => !r ? 'Pas de réponse : le changement n\'est PAS confirmé. Vérifie le réseau et réessaie.' : 'Le serveur a refusé : rien n\'a changé. Réessaie dans un moment.';
 function apRendu(edition, confirme) {
   const d = apDonnees, M = d.maintenant || Date.now(), moi = crAppareil(), E = jrEsc;
   const tous = d.appareils.slice().sort((x, y) => (!!x.retire - !!y.retire) || (x.pre || 0) - (y.pre || 0));   // v2.40 : retirés à la fin
@@ -7614,7 +7676,7 @@ function apRendu(edition, confirme) {
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="min-width:0;flex:1">${nom}</div>${edition === id ? '' : `<div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">vu ${apQuand(a.der || 0, M)}</div>`}</div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}${apModeTxt(a)}${apLargTxt(a)}${!a.k3 && !retire ? ' <span class="ap-vieille">· ancienne clé</span>' : ''}</div>
       <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · depuis ${(q => /^\d/.test(q) ? 'le ' + q : q)(apQuand(a.pre || 0, M))} · n° ${E(id.slice(0, 6))}</div>
-      ${retire ? `<div style="font-size:0.55rem;letter-spacing:0.15em;color:var(--down);font-weight:700;margin-top:4px">ACCÈS RETIRÉ ${apQuand(a.retire, M).toUpperCase()}</div>` : ''}
+      ${retire ? `<div style="font-size:0.55rem;letter-spacing:0.15em;color:var(--down);font-weight:700;margin-top:4px">ACCÈS RETIRÉ ${apQuand(a.retire, M).toUpperCase()}</div>` : ''}${apErrHtml(id)}
       ${confirme === id ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Retirer l'accès à ${E(a.nom || 'cet appareil')} ?</div><div class="ap-acts">
         <button type="button" class="jr-btn danger" onclick="apRetirer('${E(id)}', true)">Retirer l'accès</button>
         <button type="button" class="jr-btn" onclick="apRendu()">Annuler</button></div>`
@@ -7628,7 +7690,7 @@ function apRendu(edition, confirme) {
     return `<div class="jr-entree" style="border-left:3px solid var(--diag-orange);padding-left:10px"><div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;font-weight:700;color:var(--diag-orange-texte)">Demande d'accès</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${apQuand(a.attente || a.pre || 0, M)}</div></div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${E(a.mod || '')}${a.v ? ' · v' + E(a.v) : ''}</div>
-      <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · n° ${E(id.slice(0, 6))}</div>
+      <div style="font-size:0.62rem;color:var(--muted);margin-top:2px">${E(a.lieu || 'lieu inconnu')} · n° ${E(id.slice(0, 6))}</div>${apErrHtml(id)}
       ${confirme === id ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Refuser cette demande ?</div><div class="ap-acts">
         <button type="button" class="jr-btn danger" onclick="apRetirer('${E(id)}', true)">Refuser</button>
         <button type="button" class="jr-btn" onclick="apRendu()">Annuler</button></div>`
@@ -7645,6 +7707,7 @@ function apRendu(edition, confirme) {
   const nav = actifsL.filter(a => a.mode === 'nav').map(a => a.nom || ('n° ' + a.id.slice(0, 6)));   // v2.59
   html += `<div class="jr-note">Seul ton téléphone voit cette liste. Un appareil = une installation : Safari et l'icône comptent pour deux.${vieilles ? `<br>Anciennes clés restantes : ${vieilles}. Chacune s'échange toute seule à la prochaine ouverture de l'app.` : '<br>Tous les appareils ont la nouvelle clé.'}${nav.length ? `<br><span class="ap-nav">Dans un navigateur : ${nav.map(E).join(', ')}.</span> Safari peut effacer l'accès après 7 jours sans ouvrir l'app ; l'icône est à l'abri. Propose-${nav.length > 1 ? 'leur' : 'lui'} d'installer l'icône.` : ''}</div>`;
   document.getElementById('jr-corps').innerHTML = html;
+  apErr = null;
   if (edition) { const i = document.getElementById('ap-nom'); if (i) i.focus(); }
 }
 // v2.40 : retirer (ou rétablir) l'accès d'un appareil. Le worker refuse ensuite
@@ -7655,7 +7718,7 @@ async function apRetirer(id, oui) {
   if (r && r.status === 200 && r.j && r.j.ok) {
     const a = apDonnees.appareils.find(x => x.id === id); if (a) { a.retire = r.j.retire || 0; a.attente = 0; }   // v2.48 : approuver = rétablir
     apRendu();
-  } else apRendu();
+  } else { apErr = { id, txt: apErrTxt(r) }; apRendu(null, oui ? id : undefined); }   // v2.81
 }
 async function apNommer(id) {
   const i = document.getElementById('ap-nom'), nom = i ? i.value : '';
@@ -7717,7 +7780,7 @@ function apInvBloc() {
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;font-weight:700;min-width:0;overflow-wrap:anywhere">${E(i.nom)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">jusqu'au ${apDate(i.exp)}</div></div>
       <div style="font-size:0.7rem;color:var(--accent);margin-top:2px;-webkit-user-select:text;user-select:text">${E(i.code)}</div>
       ${apInvCopie === i.cle ? '<div class="ap-inv-s" style="color:var(--up)">Message copié : colle-le dans Messages.</div>' : ''}
-      ${apInvConf === i.cle ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Annuler l'invitation de ${E(i.nom)} ?</div><div class="ap-acts">
+      ${apErrHtml(i.cle)}${apInvConf === i.cle ? `<div style="margin-top:10px;font-size:0.65rem;color:var(--text)">Annuler l'invitation de ${E(i.nom)} ?</div><div class="ap-acts">
         ${bt('Annuler l\'invitation', `apInvAnnuler(${n})`, 'danger')}${bt('Garder', 'apInvConf=null;apRendu()')}</div>`
       : `<div class="ap-acts">${bt('Renvoyer', `apInvEnvoyer(${n})`)}${bt('Annuler', `apInvConf=apInv[${n}].cle;apRendu()`, 'danger')}</div>`}</div></div>`; });
   return h + '</div>';
@@ -7749,8 +7812,9 @@ async function apInvAnnuler(n) {
   const inv = apInv && apInv[n]; if (!inv) return;
   let r = null;
   try { r = await crPoster('/annuler', { a: crAppareil(), k: CR_CLE, cle: inv.cle }); } catch (e) {}
-  if (r && r.status === 200 && r.j && r.j.ok) apInv = apInv.filter(x => x.cle !== inv.cle);
-  apInvConf = null; apRendu();
+  if (r && r.status === 200 && r.j && r.j.ok) { apInv = apInv.filter(x => x.cle !== inv.cle); apInvConf = null; }
+  else apErr = { id: inv.cle, txt: apErrTxt(r) };   // v2.81 : la question reste ouverte
+  apRendu();
 }
 // ─── v2.69 : VITESSE (page Diagnostic, téléphone administrateur) ─────────────
 // À chaque ouverture et chaque actualisation : le temps entre le début et la
@@ -7914,7 +7978,7 @@ function diagSources(s) {
   add('Marées', !td ? 'orange' : td.error ? 'rouge' : nT ? 'vert' : 'gris', !td ? 'pas encore reçues' : td.error ? 'en échec' : nT ? `${(td.today || []).length} aujourd'hui · ${(td.tomorrow || []).length} demain` : 'aucune (rivière sans marée)');
   add('Météo', st.sunrise ? 'vert' : 'orange', st.sunrise ? `lever ${st.sunrise} · pluie ${st.rain ?? '—'} mm` : 'pas encore reçue');
   if (s.anglers || s.anglersUrl) add('Pêcheurs', st.anglers ? 'vert' : 'orange', st.anglers ? 'reçus' : 'rien (hors saison ?)');
-  if (s.id === '021601' || s.id === 'MITIS') add('Montaisons', st.montaisons ? 'vert' : 'orange', st.montaisons ? 'reçues' : 'rien (hors saison ?)');
+  if (s.id === '021601' || s.id === 'MITIS') add('Montaisons', st.montaisons && !st.montaisons._vieux ? 'vert' : 'orange', st.montaisons ? (st.montaisons._vieux ? 'dernier compte gardé (source muette)' : 'reçues') : 'rien (hors saison ?)');
   if (s.cgrmp) add('CGRMP', st.pata ? 'vert' : st.pataFini ? 'orange' : 'orange', st.pata ? 'reçue' : st.pataFini ? 'rien (hors saison ?)' : 'pas encore reçue');
   if (s.licor) { const tT = st.tempTs ? t(st.tempTs) : 0;
     add('Température eau', st.tempEau == null ? 'orange' : Date.now() - tT < 3 * H ? 'vert' : 'orange', st.tempEau == null ? 'rien (sonde hors service ?)' : `${st.tempEau} °C · ${diagAge(tT)}`); }
