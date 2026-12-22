@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.81">
+<meta name="currentrun-version" content="2.82">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -530,6 +530,19 @@
   .status-msg.ok  { color: var(--accent); }
   .status-msg.err { color: var(--muted); }   /* v1.81 : gris doux, plus d'alarme rouge */
 
+  /* v2.82 : rivières épinglées, en premier dans leur onglet */
+  .pin-marque { display: none; width: 12px; height: 12px; margin: -2px -17px -2px 5px; vertical-align: -2px; stroke: var(--accent); fill: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .card.epinglee .pin-marque { display: inline-block; }
+  /* Bouton : jumeau du chevron, juste à sa gauche, seulement carte ouverte ; la carte ne grandit pas. */
+  .pin-btn { display: none; position: absolute; bottom: -32px; right: 40px; padding: 4px 8px; background: var(--surface); border: 1px solid rgba(var(--muted-rgb),0.35); border-radius: 4px; color: var(--muted); line-height: 1; cursor: pointer; align-items: center; justify-content: center; }
+  .card.expanded .pin-btn { display: inline-flex; }
+  .pin-btn::after { content: ''; position: absolute; inset: -11px -5px -11px -11px; }   /* zone à toucher plus grande que le dessin */
+  .pin-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pin-btn[aria-pressed="true"] { border-color: rgba(var(--acc-rgb),0.4); color: var(--accent); }
+  .pin-btn[aria-pressed="true"] svg { fill: currentColor; }
+  .card.compacte .pin-btn { bottom: 0; }
+  .card.compacte:not(.sans-debit) .pin-btn { right: 0; bottom: -28px; }   /* Patapédia : la jauge est à gauche du chevron */
+  .card.compacte:not(.sans-debit) .pin-btn::after { inset: -3px -11px -11px -11px; }
   .detail { display: none; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }   /* v1.86 : 10 → 6 */
   .card.expanded .detail { display: block; }
 
@@ -1410,7 +1423,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.81<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.82<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -5330,6 +5343,30 @@ function basculerCarte(id) {
 }
 
 // ─── Filtre région ────────────────────────────────────────────────────────────
+// ─── v2.82 : rivières épinglées (décisions de JP, 22 déc. 2026) ──────────────
+// En premier dans LEUR onglet, en ordre alphabétique entre elles. Choix gardé sur ce téléphone seulement.
+const PIN_SVG = '<path d="M9 3h6l-1 6 4 4v2H6v-2l4-4z"/><path d="M12 15v6"/>';
+function pinLire() {
+  try { const l = JSON.parse(lireStockage('epingles') || '[]'); return new Set(Array.isArray(l) ? l.filter(i => STATION_MAP[i]) : []); } catch (e) { return new Set(); }
+}
+let pinSet = pinLire();
+const pinOrdre = () => STATIONS.filter(s => pinSet.has(s.id)).concat(STATIONS.filter(s => !pinSet.has(s.id)));
+function pinMarquer(id) {
+  const c = document.getElementById('card-' + id), on = pinSet.has(id), b = c.querySelector('.pin-btn');
+  c.classList.toggle('epinglee', on);
+  b.setAttribute('aria-pressed', on);
+}
+function pinBasculer(id) {
+  if (pinSet.has(id)) pinSet.delete(id); else pinSet.add(id);
+  safeSetItem('epingles', JSON.stringify([...pinSet]));
+  vtFaire(() => {
+    const c = document.getElementById('card-' + id), y = c.getBoundingClientRect().top;
+    pinMarquer(id);
+    const o = pinOrdre(), suiv = o[o.findIndex(s => s.id === id) + 1];
+    c.parentNode.insertBefore(c, suiv ? document.getElementById('card-' + suiv.id) : null);   // seule cette carte bouge
+    window.scrollBy(0, c.getBoundingClientRect().top - y);   // la carte touchée reste sous les yeux
+  });
+}
 function filterStations(filter, btn, anime) {
   if (anime) {   // v2.78 : les cartes glissent dans le sens de l'onglet touché
     const b = [...document.querySelectorAll('.filter-btn')], av = b.findIndex(x => x.classList.contains('active')), ap = b.indexOf(btn);
@@ -5719,7 +5756,7 @@ async function runObsCompleter() {
 function buildCards() {
   const grid = document.getElementById('stationGrid');
   grid.innerHTML = '';
-  STATIONS.forEach(s => {
+  pinOrdre().forEach(s => {   // v2.82
     const div = document.createElement('div');
     div.className = 'card' + (s.id === 'MITIS' ? ' compacte sans-debit' : s.id === 'PATAPEDIA' ? ' compacte' : '');   // v2.74
     div.style.viewTransitionName = 'c-' + String(s.id).replace(/[^A-Za-z0-9]/g, '');   // v2.78 : chaque carte s'anime seule
@@ -5754,7 +5791,7 @@ function buildCards() {
       <div class="card-header">
         <div>
           <div class="river-name">${nameHtml}</div>
-          <div class="station-id">${sousTitre}</div>${s.id === 'MITIS' || s.id === '021601' ? '<div class="run-monte" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0" opacity=".6"/><g class="rm-gerbe"><path d="M10 17l-1-2.5M12.5 16.5V14M15 17l1-2.5"/></g><g class="rm-saumon"><path d="M4 12c3-4 7-5 11-5 3 0 5 2 6 5-1 3-3 5-6 5-4 0-8-1-11-5z"/><path d="M4 12l-1.5-3M4 12l-1.5 3"/><circle cx="17" cy="11" r="0.6" fill="currentColor"/></g></svg><span class="rm-n"></span></div>' : ''}
+          <div class="station-id">${sousTitre}<svg class="pin-marque" viewBox="0 0 24 24" role="img" aria-label="Épinglée">${PIN_SVG}</svg></div>${s.id === 'MITIS' || s.id === '021601' ? '<div class="run-monte" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0" opacity=".6"/><g class="rm-gerbe"><path d="M10 17l-1-2.5M12.5 16.5V14M15 17l1-2.5"/></g><g class="rm-saumon"><path d="M4 12c3-4 7-5 11-5 3 0 5 2 6 5-1 3-3 5-6 5-4 0-8-1-11-5z"/><path d="M4 12l-1.5-3M4 12l-1.5 3"/><circle cx="17" cy="11" r="0.6" fill="currentColor"/></g></svg><span class="rm-n"></span></div>' : ''}
         </div>
         <div class="prevision-mini"></div>
         <div class="debit-main">
@@ -5768,6 +5805,7 @@ function buildCards() {
       </div>
       <div class="sparkline-row">
         <div class="spark-bars"></div>
+        <button class="pin-btn" aria-pressed="false" aria-label="Épingler ${s.name} en premier" onclick="event.stopPropagation(); pinBasculer('${s.id}')"><svg viewBox="0 0 24 24" aria-hidden="true">${PIN_SVG}</svg></button>
         <div class="toggle-label"><svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 8 11 13 6"/></svg></div>
       </div>
       <div class="status-msg"></div>
@@ -5952,6 +5990,7 @@ function buildCards() {
       if (tb) tb.style.display = 'none';
     }
     grid.appendChild(div);
+    if (pinSet.has(s.id)) pinMarquer(s.id);
   });
 }
 
@@ -7470,9 +7509,10 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.81 : notes 2.78 à 2.81 réunies (décisions de JP, 21 déc. 2026) pour que la note 2.47
+  // v2.82 : notes 2.78 à 2.82 réunies (décisions de JP, déc. 2026) pour que la note 2.47
   // reste dans les 3 dernières versions des amis encore en 2.40.
-  '2.81': [
+  '2.82': [
+    '<b>Rivières épinglées</b> : ouvre une rivière et touche la petite épingle, à côté de la flèche. Elle passe en premier dans son onglet. Tu peux en épingler plusieurs ; touche encore pour l\'enlever.',
     '<b>Sans réseau</b> : les montaisons, la jauge de la Patapédia et le débit prévu gardent le dernier compte reçu au lieu d\'afficher 0 ou de disparaître.',
     '<b>Réservations</b> : dans le journal, « Exporter » les garde maintenant avec tes prises.',
     '<b>La run monte</b> : sur la Mitis et la Matane, un petit saumon saute sous le nom de la rivière quand la montaison d\'une journée a au moins doublé (10 saumons ou plus). « +45 HIER » donne le nombre de saumons passés. Le calcul se fait sur le téléphone : il faut avoir ouvert l\'app 5 jours de suite.',
