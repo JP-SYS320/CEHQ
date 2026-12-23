@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.82">
+<meta name="currentrun-version" content="2.83">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -444,6 +444,15 @@
   .pm-jours > span.pm-auj { color: var(--accent); font-weight: 700; }
   .pm-jours > span.pm-vide { opacity: 0.35; }
   @media (max-width: 340px) { .pm-j2 { display: none; } }   /* écran 320 px : une lettre */
+  /* v2.83 : écran de 320 px (iPhone en « Affichage agrandi ») : le nom « CurrentRun » était coupé.
+     La pastille CR laisse sa place au nom et au saumon. Rien ne change au-dessus de 340 px. */
+  @media (max-width: 340px) {
+    .cr-logo { display: none; }
+    .site-title.brand { font-size: 1.18rem; }
+    .debit-value.long { font-size: 1.12rem; }                 /* débit de crue, 1000 m³/s et plus */
+    .ro-form > :not(.plein):is(input[type=date], input[type=time]) { grid-column: 1 / -1; }
+    #jr-part .jr-part-bts .jr-btn { text-align: center; }
+  }
 
   /* Mini-graphique prévision 4 jours - entre le nom et la valeur de débit */
   .prevision-mini {
@@ -1423,7 +1432,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.82<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.83<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -4645,6 +4654,7 @@ function renderCard(stationId) {
   const sqBarres = sq && (stationId === 'PATAPEDIA' || !(st._histCache || []).length);
   card.classList.toggle('sq', sq);
   const debitEl = card.querySelector('.debit-value');
+  debitEl.classList.toggle('long', typeof st.debit === 'number' && st.debit >= 1000);   // v2.83
   if (sq) {
     debitEl.innerHTML = '<span class="sq-bloc sq-val"></span>';
   } else if (stationId === 'PATAPEDIA') {
@@ -7509,9 +7519,10 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.82 : notes 2.78 à 2.82 réunies (décisions de JP, déc. 2026) pour que la note 2.47
+  // v2.83 : notes 2.78 à 2.83 réunies (décisions de JP, déc. 2026) pour que la note 2.47
   // reste dans les 3 dernières versions des amis encore en 2.40.
-  '2.82': [
+  '2.83': [
+    '<b>Petits écrans</b> : le nom de l\'app n\'est plus coupé en haut quand l\'affichage est agrandi.',
     '<b>Rivières épinglées</b> : ouvre une rivière et touche la petite épingle, à côté de la flèche. Elle passe en premier dans son onglet. Tu peux en épingler plusieurs ; touche encore pour l\'enlever.',
     '<b>Sans réseau</b> : les montaisons, la jauge de la Patapédia et le débit prévu gardent le dernier compte reçu au lieu d\'afficher 0 ou de disparaître.',
     '<b>Réservations</b> : dans le journal, « Exporter » les garde maintenant avec tes prises.',
