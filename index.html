@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.83">
+<meta name="currentrun-version" content="2.84">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -448,7 +448,8 @@
      La pastille CR laisse sa place au nom et au saumon. Rien ne change au-dessus de 340 px. */
   @media (max-width: 340px) {
     .cr-logo { display: none; }
-    .site-title.brand { font-size: 1.18rem; }
+    .site-title.brand { font-size: 1.08rem; }
+    .card .prevision-mini { width: 46px; margin-right: 2px; }   /* v2.84 : 70 px poussait « Descendante » hors de la carte (Bonaventure) ; la règle de 40 px plus haut ne s'appliquait pas */
     .debit-value.long { font-size: 1.12rem; }                 /* débit de crue, 1000 m³/s et plus */
     .ro-form > :not(.plein):is(input[type=date], input[type=time]) { grid-column: 1 / -1; }
     #jr-part .jr-part-bts .jr-btn { text-align: center; }
@@ -847,6 +848,12 @@
   .jr-groupe[open] .jr-g-chev{transform:rotate(90deg)}
   .jr-g-corps{margin-top:12px; padding-top:12px; border-top:1px solid rgba(var(--acc-rgb),0.25)}
   @media (prefers-reduced-motion: reduce){ .jr-g-chev{transition:none} }
+  /* v2.84 : guide de l'app */
+  .gu-btn{position:relative; width:auto; display:inline-flex; margin-top:0; padding:8px 16px; font-size:0.7rem}   /* jumeau de « Appareils » et « Diagnostic » */
+  .gu-btn::after{content:''; position:absolute; inset:-8px -9px}   /* zone à toucher : 44 px de haut */
+  .gu-l{font-size:0.75rem; line-height:1.55; color:var(--muted); padding:7px 0}
+  .gu-l + .gu-l{border-top:1px solid rgba(var(--acc-rgb),0.12)}
+  .gu-l b{color:var(--text)}
   .jr-saison select{-webkit-appearance:none; appearance:none; font-family:inherit; font-size:16px; font-weight:700; color:var(--accent);
     background:rgba(var(--acc-rgb),0.12) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ffcf4a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px;
     border:1px solid var(--accent); border-radius:8px; padding:6px 36px 6px 12px; min-height:36px}
@@ -1432,7 +1439,8 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.83<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.84<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1630,6 +1638,49 @@ function nextMoon(type) {
 // v2.63 : dates des nouvelles et pleines lunes de la saison de pêche (juin à septembre),
 // tirées du tableau MOON (dates locales). La saison en cours jusqu'à la fin de septembre,
 // ensuite la suivante. Rien d'autre, à la demande de JP.
+// ─── v2.84 : guide de l'app (décision de JP, 23 déc. 2026 : bouton en bas de page) ───
+// Une ligne par fonction. À TENIR À JOUR avec « Quoi de neuf » quand une fonction change.
+const GUIDE = [
+  ['Les rivières', [
+    '<b>Trois régions</b> : touche Gaspésie, Bas-St-Laurent ou Autres.',
+    '<b>Débit</b> : en m³/s, avec « Montante » ou « Descendante ». Les barres montrent les 24 dernières heures.',
+    '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
+    '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
+    '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
+    '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
+  ]],
+  ['Marées et lunes', [
+    '<b>Marées</b> : dans la carte ouverte. HM = pleine mer, BM = basse mer. La prochaine est surlignée.',
+    '<b>Passage de la run</b> : sur la Sainte-Anne et la Petite Cascapédia, l\'heure estimée où les saumons arrivent aux fosses après la pleine mer. Tu peux y noter tes observations.',
+    '<b>Lunes</b> : touche la barre NL et PL en haut pour les dates de juin à septembre.'
+  ]],
+  ['Fosses et droits', [
+    '<b>Fosses</b> : la liste par secteur. Elle s\'ouvre même sans réseau.',
+    '<b>Carte</b> : dans Fosses, touche la carte pour zoomer, ou ouvre-la dans Avenza.',
+    '<b>Acheter droits</b> et le site de la rivière : en bas de la carte ouverte.'
+  ]],
+  ['Journal de pêche', [
+    '<b>Noter une prise</b> : dans la carte ouverte. Débit, marée, pluie et température s\'ajoutent tout seuls.',
+    '<b>Voir le journal</b> : touche le petit livre, à côté des régions. Tu peux filtrer par pêcheur et par saison.',
+    '<b>Bilan</b> : touche le résumé de la saison.',
+    '<b>Partager une prise</b> : ouvre la prise, puis envoie l\'image par texto, avec ta photo si tu veux.',
+    '<b>Réservations</b> : note tes voyages à venir. Ils s\'effacent une fois passés.',
+    '<b>Exporter</b> : le journal est seulement sur ton téléphone. Garde ce fichier pour tout retrouver si tu en changes.'
+  ]],
+  ['L\'app', [
+    '<b>Actualiser</b> : l\'app se met à jour quand tu y reviens ; le bouton sert à forcer. « MAJ » donne l\'heure des dernières données.',
+    '<b>Sans réseau</b> : l\'app s\'ouvre avec les dernières données reçues.',
+    '<b>Plein soleil</b> : touche le soleil en haut pour un fond clair.',
+    '<b>Un problème ?</b> Envoie à JP la version et le numéro, tout en bas de la page.'
+  ]]
+];
+function guideOuvrir() {
+  jrVue = 'guide'; jrForm = null;
+  jrMontrer('Guide <b>de l\'app</b><span>Touche un sujet pour l\'ouvrir</span>', GUIDE.map(([nom, L], i) =>
+    `<details class="mont-bloc jr-groupe"${i ? '' : ' open'}><summary><span class="jr-g-nom">${nom}</span><span class="jr-g-n">${L.length}</span><svg class="jr-g-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="jr-g-corps">${L.map(t => `<div class="gu-l">${t}</div>`).join('')}</div></details>`).join('') + '<div style="height:16px"></div>');
+  document.getElementById('jr-ecran').scrollTop = 0;
+}
+
 function luOuvrir() {
   const [a, m] = todayStr.split('-').map(Number), an = m <= 9 ? a : a + 1;
   const NOMS = ['juin', 'juillet', 'août', 'septembre'];
@@ -7519,10 +7570,11 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.83 : notes 2.78 à 2.83 réunies (décisions de JP, déc. 2026) pour que la note 2.47
+  // v2.84 : notes 2.78 à 2.84 réunies (décisions de JP, déc. 2026) pour que la note 2.47
   // reste dans les 3 dernières versions des amis encore en 2.40.
-  '2.83': [
-    '<b>Petits écrans</b> : le nom de l\'app n\'est plus coupé en haut quand l\'affichage est agrandi.',
+  '2.84': [
+    '<b>Guide de l\'app</b> : toutes les fonctions en bref, en tout temps. Touche « Guide de l\'app » tout en bas de la page.',
+    '<b>Petits écrans</b> : quand l\'affichage est agrandi, le nom de l\'app, le débit et « Descendante » entrent maintenant au complet.',
     '<b>Rivières épinglées</b> : ouvre une rivière et touche la petite épingle, à côté de la flèche. Elle passe en premier dans son onglet. Tu peux en épingler plusieurs ; touche encore pour l\'enlever.',
     '<b>Sans réseau</b> : les montaisons, la jauge de la Patapédia et le débit prévu gardent le dernier compte reçu au lieu d\'afficher 0 ou de disparaître.',
     '<b>Réservations</b> : dans le journal, « Exporter » les garde maintenant avec tes prises.',
