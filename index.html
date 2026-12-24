@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.84">
+<meta name="currentrun-version" content="2.85">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1440,7 +1440,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.84<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.85<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -2036,7 +2036,8 @@ async function fetchAllStations() {
   return wfsPending;
 }
 
-// ─── Hydrater l'historique depuis CEHQ tableau.asp ──────────────────────────
+// ─── Hydrater l'historique depuis le CEHQ ───────────────────────────────────
+// v2.85 : fichier JSON de la station d'abord (fichierCehq) ; tableau.asp en secours.
 // Appelé si historique localStorage incomplet ou trop vieux.
 // Récupère ~96 mesures (1 toutes les 15 min × 24h) en HTML via le proxy Cloudflare Worker.
 // IMPORTANT: les heures CEHQ sont en HNE (heure normale de l'Est, UTC-5)
@@ -2210,6 +2211,51 @@ function pageWorker(url) {
   return p;
 }
 
+// v2.85 : FICHIER DE LA STATION (CEHQ), lu une fois pour deux usages : la prévision
+// et les débits aux 15 minutes (« diffusion »), les mêmes que ceux de la page
+// « tableau.asp ». Mesuré du 21 au 23 déc. 2026 dans les journaux du worker : le
+// tableau est abandonné 76 fois sur 281 (médiane 2,2 s), le fichier 0 fois sur 107
+// (0,35 s). Les 14 stations comparées le 23 déc. : 9 000 mesures, aucune différence.
+// Requête en cours partagée ; une réponse sert encore 30 s (à l'ouverture, prévision
+// et historique la demandent à quelques instants d'écart), même « 404, pas de fichier ». Un échec n'est pas gardé.
+// Trois échecs de suite (sans réponse, erreur) : pendant 1 min, l'historique passe
+// droit au tableau au lieu d'attendre 10 s de plus à chaque station.
+const FICHIERS = {}, FICHIER_REUSE_MS = 30000, fichierRates = { n: 0, t: 0 };
+const fichierEnPanne = () => fichierRates.n >= 3 && Math.abs(Date.now() - fichierRates.t) < 60000;
+function fichierCehq(id) {
+  const g = FICHIERS[id];
+  if (g && (!g.recu || Math.abs(Date.now() - g.recu) < FICHIER_REUSE_MS)) return g.p;
+  const n = { recu: 0 };
+  n.p = (async () => {
+    const ctrl = new AbortController(), tmout = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const res = await fetchProxy(`https://www.cehq.gouv.qc.ca/depot/suivihydro/bd/JSON/${id}.json`, { cache: 'no-store', signal: ctrl.signal });
+      if (!res.ok) return { ok: false, status: res.status };
+      const j = await res.json();
+      return { ok: true, status: res.status, prevision: j.prevision, serie: serieFichier(j.diffusion) };
+    } finally { clearTimeout(tmout); }
+  })();
+  FICHIERS[id] = n;
+  const rate = () => { if (FICHIERS[id] === n) delete FICHIERS[id]; fichierRates.n++; fichierRates.t = Date.now(); };
+  n.p.then(f => { if (f.ok || f.status === 404) { n.recu = Date.now(); fichierRates.n = 0; } else rate(); }, rate);
+  return n.p;
+}
+// Débits seulement (« D » ; « N » = niveau d'eau, Dartmouth et Rimouski), dans le
+// désordre dans le fichier, heure HNE toute l'année. Mêmes bornes que le tableau.
+function serieFichier(diffusion) {
+  const serie = [];
+  (Array.isArray(diffusion) ? diffusion : []).forEach(x => {
+    if (!x || x.typeDonnee !== 'D' || x.donnee == null || x.donnee === '') return;
+    const debit = typeof x.donnee === 'number' ? x.donnee : parseFloat(String(x.donnee).replace(',', '.'));
+    const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(x.dateDonnee || ''), h = /^(\d{2}):(\d{2})/.exec(x.heureDonnee || '');
+    if (!d || !h || !(debit >= 0 && debit <= 10000)) return;
+    const t = Date.UTC(+d[1], +d[2] - 1, +d[3], +h[1] + 5, +h[2]), age = (Date.now() - t) / 3600000;
+    if (age < -2 || age > 30) return;
+    serie.push({ debit, ts: new Date(t).toISOString() });
+  });
+  return serie;
+}
+
 // v2.70 : UN essai par appel. Un 1er essai raté (délai de 10 s, erreur, tableau
 // trop court) rend « reessayer » : la file remet la station à la fin pour son
 // 2e essai (20 s) et sert les autres stations en attendant. Avant, la station
@@ -2279,6 +2325,18 @@ async function hydraterUnEssai(stationId, essai, etat) {
     if (!CR_CLE) return;
 
     HYDRATING.add(stationId);
+    // v2.85 : le fichier de la station d'abord. Sa dernière mesure a moins de 3 h :
+    // c'est fini. Sinon (fichier absent, illisible, sans débit ou en retard), le
+    // tableau est demandé comme avant ; ce que le fichier a donné est déjà gardé.
+    if (essai === 0 && !fichierEnPanne()) {
+      let serie = [];
+      try { serie = (await fichierCehq(stationId)).serie || []; } catch (e) {}
+      if (serie.length) {
+        const fin = fusionnerHistorique(stationId, existing, serie);
+        if (Date.now() - fin < 3 * 3600000) { tableauRecu = true; return; }
+        scheduleRender(stationId);
+      }
+    }
     const cehqUrl = `https://www.cehq.gouv.qc.ca/suivihydro/tableau.asp?NoStation=${stationId}%20%20%20%20`;
     // Worker Cloudflare personnel — proxy CORS fiable pour CEHQ. v2.37 : adresse
     // (avec la clé) refaite à chaque essai : la clé a pu arriver entre les deux.
@@ -2398,7 +2456,17 @@ async function hydraterUnEssai(stationId, essai, etat) {
     }
 
     if (!parsed.length) return;
-
+    fusionnerHistorique(stationId, existing, parsed);
+  } catch(e) {
+    // Échec silencieux — on garde l'historique progressif normal
+  } finally {
+    HYDRATING.delete(stationId);
+    if (tableauRecu && !etat.reessayer) hydraNoter(stationId);   // v2.70 : pas noté si le 2e essai est à venir
+  }
+}
+// v2.85 : sortie telle quelle d'hydraterUnEssai (le fichier et le tableau s'en servent).
+// Rend l'heure de la dernière mesure reçue de la source.
+function fusionnerHistorique(stationId, existing, parsed) {
     // Dédupliquer par timestamp (le regex peut matcher plusieurs fois)
     const uniqueByTs = new Map();
     parsed.forEach(e => { if (!uniqueByTs.has(e.ts)) uniqueByTs.set(e.ts, e); });
@@ -2460,12 +2528,7 @@ async function hydraterUnEssai(stationId, essai, etat) {
 
     safeSetItem(`hist_${stationId}`, JSON.stringify(final));
     if (state[stationId]) state[stationId]._histCache = final;
-  } catch(e) {
-    // Échec silencieux — on garde l'historique progressif normal
-  } finally {
-    HYDRATING.delete(stationId);
-    if (tableauRecu && !etat.reessayer) hydraNoter(stationId);   // v2.70 : pas noté si le 2e essai est à venir
-  }
+    return new Date(unique[unique.length - 1].ts).getTime();
 }
 
 // ─── Débit + historique localStorage ─────────────────────────────────────────
@@ -3440,22 +3503,16 @@ async function fetchPrevision(stationId) {
   }
 
   try {
-    const url = `https://www.cehq.gouv.qc.ca/depot/suivihydro/bd/JSON/${stationId}.json`;
-    const ctrl = new AbortController();
-    const tmout = setTimeout(() => ctrl.abort(), 8000);
-    const res = await fetchProxy(url, { cache: 'no-store', signal: ctrl.signal });
-    // v1.68 : délai actif jusqu'à la fin de la lecture du corps (voir hydratation).
+    const res = await fichierCehq(stationId);   // v2.85 : partagé avec l'historique
     // v1.67 : 404 = le CEHQ n'a PAS de fichier de prévision pour cette station.
     // C'est une réponse, pas une panne : vide. Les autres codes restent des erreurs.
-    if (res.status === 404) { clearTimeout(tmout); marquerVide('prevision', stationId, true); return null; }
-    if (!res.ok) { clearTimeout(tmout); return derPrevision(stationId); }   // v2.81
-    const json = await res.json();
-    clearTimeout(tmout);
+    if (res.status === 404) { marquerVide('prevision', stationId, true); return null; }
+    if (!res.ok) return derPrevision(stationId);   // v2.81
 
     // Ne pas se fier à json.indStationPrevision qui peut être "N" même pour
     // des stations avec des prévisions valides. On se base uniquement sur
     // la présence de points valides dans le tableau prevision.
-    if (!Array.isArray(json.prevision) || !json.prevision.length) { marquerVide('prevision', stationId, true); return null; }
+    if (!Array.isArray(res.prevision) || !res.prevision.length) { marquerVide('prevision', stationId, true); return null; }
 
     // Cibler 4 points : J+1, J+2, J+3, J+4 à midi local
     // Format datePrevision : "YYYY-MM-DD HH:MM:SS" en heure locale Toronto
@@ -3474,7 +3531,7 @@ async function fetchPrevision(stationId) {
     // v1.75 : date au format « AAAA-MM-JJ HH:MM » et débit plausible exigés ;
     // les points abîmés sont écartés un par un au lieu de faire échouer la
     // lecture (ou de dessiner « NaN » dans la courbe).
-    const points = json.prevision
+    const points = res.prevision
       .filter(p => p && p.qMCS != null && typeof p.datePrevision === 'string'
                    && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(p.datePrevision))
       .map(p => {
@@ -7932,8 +7989,8 @@ const VITESSE_SOURCES = [
   ['meteo', 'Météo', u => u.includes('open-meteo.com')],
   ['marees', 'Marées', u => u.includes('api-iwls.dfo-mpo.gc.ca')],
   ['ginu', 'Température GINU', u => u.includes('licor.cloud')],
-  ['histo', 'Historique CEHQ', u => u.includes('workers.dev') && u.includes('tableau.asp')],
-  ['prev', 'Prévision CEHQ', u => u.includes('workers.dev') && /%2FJSON%2F/i.test(u)],
+  ['histo', 'Historique et prévision', u => u.includes('workers.dev') && /%2FJSON%2F/i.test(u)],   // v2.85 : le même fichier
+  ['tabl', 'Tableau CEHQ (secours)', u => u.includes('workers.dev') && u.includes('tableau.asp')],
   ['pech', 'Pêcheurs', u => u.includes('workers.dev') && u.includes('manisoft')],
   ['mont', 'Montaisons, CGRMP', u => u.includes('workers.dev') && /rivierematapedia|rivierematane|rivieremitis/.test(u)]
 ];
