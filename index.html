@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.88">
+<meta name="currentrun-version" content="2.89">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -740,6 +740,42 @@
   .mont-fosse.hors{opacity:0.45}
   .mont-fosse.hors .mont-h b::before{content:'☾ '; opacity:0.7}
   .mont-fosse.partiel .mont-h b::before{content:'◐ '; color:var(--accent)}
+  /* v2.89 : Mon été et fiche de voyage */
+  .ete-bloc{margin:6px 16px 0; padding:10px 8px 12px}
+  .ete-grille{display:grid; grid-template-columns:repeat(7,1fr); row-gap:5px; text-align:center}
+  .ete-grille > span{font-size:0.6875rem; color:var(--muted); padding-bottom:2px}
+  .ete-j{position:relative; height:40px; padding:4px 0 0; margin:0; border:0 solid transparent; border-radius:0; background:none; font:inherit; font-size:0.78rem; line-height:1.2; color:var(--text); display:flex; justify-content:center; align-items:flex-start; width:100%; -webkit-tap-highlight-color:transparent}
+  .ete-j.passe{opacity:0.4}
+  .ete-j.auj{box-shadow:inset 0 0 0 1.5px var(--text); border-radius:9px}
+  button.ete-j{font-weight:700; cursor:pointer; touch-action:manipulation; border-width:1.5px 0; border-color:var(--c); background:color-mix(in srgb, var(--c) 18%, transparent)}
+  button.ete-j.deb{border-left-width:1.5px; border-top-left-radius:9px; border-bottom-left-radius:9px}
+  button.ete-j.fin{border-right-width:1.5px; border-top-right-radius:9px; border-bottom-right-radius:9px}
+  .ete-lune{position:absolute; bottom:5px; left:50%; width:10px; height:10px; margin-left:-5px; border-radius:50%; border:1.5px solid var(--text); box-sizing:border-box}
+  .ete-lune.pl{background:var(--accent); border-color:var(--accent)}
+  .ete-voy{display:flex; align-items:center; gap:9px; width:100%; padding:9px 4px; border:none; border-top:1px solid rgba(var(--acc-rgb),0.18); background:none; font:inherit; font-size:0.72rem; color:var(--text); text-align:left; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent}
+  .ete-voy i{width:10px; height:10px; border-radius:3px; background:var(--c); flex-shrink:0}
+  .ete-voy b{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .ete-voy span{margin-left:auto; color:var(--muted); white-space:nowrap}
+  .ete-voy em{color:var(--accent); font-style:normal}
+  .ete-leg{display:flex; gap:18px; justify-content:center; margin:12px 16px 0; font-size:0.6875rem; color:var(--muted)}
+  .ete-leg i{position:static; display:inline-block; margin:0 6px 0 0; vertical-align:-1px}
+  .fv-tete{display:flex; align-items:center; gap:14px}
+  .fv-tete .t{font-family:Georgia,serif; font-weight:700; font-size:1.05rem; color:var(--text)}
+  .fv-note{font-size:0.6875rem; color:var(--muted); margin-top:3px; line-height:1.5; overflow-wrap:anywhere}
+  .fv-jour{display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+  .fv-jour b{white-space:nowrap; font-family:Georgia,serif; font-size:0.98rem; color:var(--text)}
+  .fv-jour span{font-size:0.6875rem; color:var(--muted); text-align:right}
+  .fv-pm{display:grid; grid-template-columns:84px minmax(0,1fr); gap:10px; border-top:1px solid rgba(var(--acc-rgb),0.18); padding:8px 0 6px}
+  .fv-pm small{display:block; font-size:0.6875rem; color:var(--muted)}
+  .fv-pm b{font-size:1.05rem; color:var(--debit-color)}
+  .fv-pm .r{font-size:0.7rem; line-height:1.8; color:var(--text)}
+  .fv-pm .r div{display:flex; justify-content:space-between; gap:6px}
+  .fv-pm .r span:last-child{color:var(--up); white-space:nowrap}
+  .fv-pm .r .nuit{opacity:0.6}
+  .fv-pm .r .nuit span:last-child{color:var(--muted)}
+  @media (max-width: 360px){ .fv-pm{grid-template-columns:70px minmax(0,1fr); gap:6px} .fv-pm .r{font-size:0.62rem; line-height:2} }
+  .fv-pms{display:flex; flex-wrap:wrap; gap:4px 18px; border-top:1px solid rgba(var(--acc-rgb),0.18); padding-top:8px; font-size:0.72rem; color:var(--muted)}
+  .fv-pms b{color:var(--debit-color); font-size:0.95rem}
   /* v2.87 : la run en direct */
   .rv-choix{margin:8px 0 10px; gap:6px}
   .rv-choix button{flex:1 1 54px; padding-left:2px; padding-right:2px; max-width:96px}
@@ -1460,7 +1496,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.88<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.89<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1685,7 +1721,8 @@ const GUIDE = [
     '<b>Voir le journal</b> : touche le petit livre, à côté des régions. Tu peux filtrer par pêcheur et par saison.',
     '<b>Bilan</b> : touche le résumé de la saison.',
     '<b>Partager une prise</b> : ouvre la prise, puis envoie l\'image par texto, avec ta photo si tu veux.',
-    '<b>Réservations</b> : note tes voyages à venir. Ils s\'effacent une fois passés.',
+    '<b>Réservations</b> : note tes voyages à venir. Touches-en une pour sa fiche : marées, lever, coucher et lune de chaque jour, même sans réseau. Elles s\'effacent une fois passées.',
+    '<b>Mon été</b> : dans le journal, un calendrier de la saison avec tes réservations et les lunes. Touche un voyage pour ouvrir sa fiche.',
     '<b>Exporter</b> : le journal est seulement sur ton téléphone. Garde ce fichier pour tout retrouver si tu en changes.'
   ]],
   ['L\'app', [
@@ -7185,7 +7222,7 @@ function rsSection() {
   if (L.length !== tout.length) rsEcrire(L);   // voyages passés : effacés
   const entree = r => {
     const j = rsJours(r.du), cours = r.du <= todayStr;
-    return `<div class="jr-entree" onclick="rsModifier('${jrEsc(r.id)}')"><div class="jr-taille">${cours ? '<b style="font-size:0.75rem">EN</b><span>COURS</span>' : `<b>${j}</b><span>${j > 1 ? 'JOURS' : 'JOUR'}</span>`}</div><div style="flex:1;min-width:0">
+    return `<div class="jr-entree" onclick="rsFiche('${jrEsc(r.id)}')"><div class="jr-taille">${cours ? '<b style="font-size:0.75rem">EN</b><span>COURS</span>' : `<b>${j}</b><span>${j > 1 ? 'JOURS' : 'JOUR'}</span>`}</div><div style="flex:1;min-width:0">
       <div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(STATION_MAP[r.st].name)}</div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${r.sec ? jrEsc(r.sec) + ' · ' : ''}${rsDates(r)}</div>
       ${r.note ? `<div style="font-size:0.6rem;color:var(--muted);margin-top:2px;font-style:italic;overflow-wrap:anywhere">${jrEsc(r.note)}</div>` : ''}</div></div>`;
@@ -7196,7 +7233,129 @@ function rsSection() {
     + (mois.length ? `<div style="margin-top:6px">` + mois.map((g, i) => jrGroupeHtml('r:' + g.m, jrGroupeOuvert('r:' + g.m, i === 0),
         JR_MOIS_LONG[+g.m.slice(5) - 1].replace(/^./, c => c.toUpperCase()) + ' ' + g.m.slice(0, 4),
         g.L.length + (g.L.length > 1 ? ' voyages' : ' voyage'), g.L.map(entree).join(''))).join('') + '</div>' : '')
-    + `<div style="margin:${L.length ? '0' : '6px'} 16px 14px"><button type="button" class="jr-btn" onclick="rsNouvelle()">+ Ajouter une réservation</button></div>`;
+    + `<div style="margin:${L.length ? '0' : '6px'} 16px 14px"><button type="button" class="jr-btn" onclick="rsNouvelle()">+ Ajouter une réservation</button>
+      <button type="button" class="jr-btn" onclick="eteOuvrir()">Mon été ${eteAn()}</button></div>`;
+}
+// ─── v2.89 : MON ÉTÉ et FICHE DE VOYAGE (décision de JP, 24 déc. 2026) ────────
+// Lunes et soleil : calculés, aucun réseau. Marées : une requête par voyage (Pêches et
+// Océans les publie plus d'un an d'avance), gardées sur le téléphone tant que le voyage existe.
+const eteAn = () => { const [a, m] = todayStr.split('-').map(Number); return m <= 9 ? a : a + 1; };
+// Lever et coucher (ms) au Québec pour une date : formule de la NOAA (équation du temps et
+// déclinaison à l'instant même). À une minute près d'Open-Meteo (vérifié juin à sept. 2026).
+function soleilQc(lat, lng, ymd) {
+  const r = Math.PI / 180, S = x => Math.sin(x * r), Co = x => Math.cos(x * r), j0 = Date.parse(ymd + 'T00:00:00Z');
+  const instant = sens => {   // 1 = lever, -1 = coucher ; 4 passes : le soleil bouge pendant la journée
+    let t = j0 + 17 * 3600000;
+    for (let k = 0; k < 4; k++) {
+      const T = (t / 86400000 + 2440587.5 - 2451545) / 36525, L = (280.46646 + T * 36000.76983) % 360, M = 357.52911 + T * 35999.05029;
+      const e = 0.016708634 - T * 0.000042037, om = 125.04 - 1934.136 * T, C = S(M) * (1.914602 - T * 0.004817) + S(2 * M) * 0.019993 + S(3 * M) * 0.000289;
+      const ob = 23.439291 - 0.0130042 * T + 0.00256 * Co(om), dec = Math.asin(S(ob) * S(L + C - 0.00569 - 0.00478 * S(om))) / r, y = Math.tan(ob / 2 * r) ** 2;
+      const eq = 4 / r * (y * S(2 * L) - 2 * e * S(M) + 4 * e * y * S(M) * Co(2 * L) - 0.5 * y * y * S(4 * L) - 1.25 * e * e * S(2 * M));
+      const ha = Math.acos(Math.max(-1, Math.min(1, Co(90.833) / (Co(lat) * Co(dec)) - Math.tan(lat * r) * Math.tan(dec * r)))) / r;
+      t = j0 + (720 - 4 * (lng + sens * ha) - eq) * 60000;
+    }
+    return Math.floor(t / 60000) * 60000;
+  };
+  return { lever: instant(1), coucher: instant(-1) };
+}
+// Pleines mers des voyages : { id: { cle, hm: [[ms, hauteur]…], le } }
+const RV_MAREES = 'voyage_marees';
+const rsCleMaree = r => r.st + '|' + r.du + '|' + r.au, rsAMarees = r => { const s = STATION_MAP[r.st]; return !!(s && (s.iwls || s.iwlsCode)); };
+function rsMareesLire() { try { const o = JSON.parse(lireStockage(RV_MAREES) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function rsHautes(r) {   // null = pas encore reçues
+  const o = rsMareesLire()[r.id]; if (!o || o.cle !== rsCleMaree(r) || !Array.isArray(o.hm)) return null;
+  const L = o.hm.filter(x => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]));
+  return L.length || o.le === todayStr ? L : null;
+}
+let rsMareesEnCours = false, rsMareesEchec = 0;
+async function rsMareesCompleter(force) {
+  if (rsMareesEnCours || navigator.onLine === false || (!force && Date.now() - rsMareesEchec < 60000)) return;
+  rsMareesEnCours = true;
+  try {
+    for (const r of rsLire().filter(x => x.au >= todayStr && rsAMarees(x)).sort((a, b) => (jrVue === 'fiche:' + b.id) - (jrVue === 'fiche:' + a.id) || rsTri(a, b))) {   // la fiche ouverte d'abord
+      if (rsHautes(r)) continue;
+      const hm = await rsMareesChercher(r).catch(() => null);
+      if (!hm) { rsMareesEchec = Date.now(); rsMareesEnCours = false; if (String(jrVue).startsWith('fiche:')) rsFiche(jrVue.slice(6), true); return; }
+      const tous = rsLire(), O = rsMareesLire(), N = {};
+      tous.forEach(x => { if (O[x.id] && O[x.id].cle === rsCleMaree(x)) N[x.id] = O[x.id]; });   // voyages effacés ou changés : leurs marées aussi
+      if (tous.some(x => x.id === r.id && rsCleMaree(x) === rsCleMaree(r))) N[r.id] = { cle: rsCleMaree(r), hm, le: todayStr };
+      if (!safeSetItem(RV_MAREES, JSON.stringify(N))) break;
+      if (jrVue === 'fiche:' + r.id) rsFiche(r.id, true);
+      await new Promise(z => setTimeout(z, 800));   // une à la fois, sans presser la source
+    }
+  } finally { rsMareesEnCours = false; }
+}
+async function rsMareesChercher(r) {
+  const s = STATION_MAP[r.st], uuid = s.iwls || await resolveIwlsUuid(s.iwlsCode); if (!uuid) return [];
+  const iso = ms => new Date(ms).toISOString().slice(0, 19) + 'Z';   // de la veille (run de la marée du soir) au lendemain midi
+  const q = await jrFetch(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${uuid}/data?time-series-code=wlp-hilo&from=${iso(msQc(decalerJourQc(r.du, -1)))}&to=${iso(msQc(decalerJourQc(r.au, 1), 12))}`);
+  if (!q.ok) return null;
+  const d = JSON.parse(q.txt); if (!Array.isArray(d)) return null;
+  const L = d.filter(x => x && typeof x.value === 'number' && Number.isFinite(x.value) && Math.abs(x.value) < 100 && x.eventDate != null && !isNaN(new Date(x.eventDate).getTime()))
+    .map(x => [new Date(x.eventDate).getTime(), x.value]).sort((a, b) => a[0] - b[0]), T = mareeTypes(L.map(x => x[1]));
+  return L.filter((x, i) => T[i] === 'HM');
+}
+const ETE_COUL = ['--debit-color', '--up', '--accent', '--chaud', '--down-texte'];
+function eteOuvrir() {
+  const V = rsLire().filter(r => r.au >= todayStr).sort(rsTri), an = eteAn(), rivs = [...new Set(V.map(r => r.st))];
+  const coul = r => `--c:var(${ETE_COUL[rivs.indexOf(r.st) % ETE_COUL.length]})`, duree = r => Date.parse(r.au) - Date.parse(r.du);
+  const M = new Set([6, 7, 8, 9].map(m => `${an}-0${m}`));   // la saison, plus tout mois qui a un voyage
+  V.forEach(r => { for (let m = r.du.slice(0, 7), n = 0; m <= r.au.slice(0, 7) && n < 13; n++) { M.add(m); const [a, k] = m.split('-').map(Number); m = k === 12 ? `${a + 1}-01` : `${a}-${pad2(k + 1)}`; } });
+  const mois = [...M].filter(m => m >= todayStr.slice(0, 7)).sort().map(m => {
+    const [a, k] = m.split('-').map(Number), nb = new Date(Date.UTC(a, k, 0)).getUTCDate(), d0 = new Date(Date.UTC(a, k - 1, 1)).getUTCDay();
+    let h = `<div class="jr-annee">${JR_MOIS_LONG[k - 1].toUpperCase()} ${a}</div><div class="mont-bloc ete-bloc"><div class="ete-grille">${'DLMMJVS'.split('').map(x => `<span>${x}</span>`).join('')}${'<i></i>'.repeat(d0)}`;
+    for (let j = 1; j <= nb; j++) {
+      const d = `${m}-${pad2(j)}`, col = (d0 + j - 1) % 7, r = V.filter(x => d >= x.du && d <= x.au).sort((x, y) => duree(x) - duree(y))[0];   // deux voyages le même jour : le plus court
+      const l = MOON.full.includes(d) ? 'pl' : MOON.new.includes(d) ? 'nl' : '', auj = d === todayStr ? ' auj' : d < todayStr ? ' passe' : '';
+      const dans = `${j}${l ? `<i class="ete-lune ${l}"></i>` : ''}`, dit = l ? (l === 'pl' ? ', pleine lune' : ', nouvelle lune') : '';
+      h += r ? `<button type="button" class="ete-j${d === r.du || col === 0 || j === 1 ? ' deb' : ''}${d === r.au || col === 6 || j === nb ? ' fin' : ''}${auj}" style="${coul(r)}" onclick="rsFiche('${jrEsc(r.id)}')" aria-label="${j} ${JR_MOIS_LONG[k - 1]}, ${jrEsc(STATION_MAP[r.st].name)}${dit}">${dans}</button>`
+        : `<div class="ete-j${auj}"${l ? ` role="img" aria-label="${j} ${JR_MOIS_LONG[k - 1]}${dit}"` : ''}>${dans}</div>`;
+    }
+    const L = V.filter(r => r.du.slice(0, 7) <= m && r.au.slice(0, 7) >= m);
+    return h + '</div>' + (L.length ? '<div style="margin-top:8px">' + L.map(r => `<button type="button" class="ete-voy" style="${coul(r)}" onclick="rsFiche('${jrEsc(r.id)}')"><i></i><b>${jrEsc(STATION_MAP[r.st].name)}</b><span>${rsDates(r).replace(/ \d{4}$/, '')} <em>›</em></span></button>`).join('') + '</div>' : '') + '</div>';
+  }).join('');
+  jrVue = 'ete'; jrForm = null;
+  jrMontrer(`Mon <b>été ${an}</b><span>Voyages et lunes</span>`, `<div class="ete-leg"><span><i class="ete-lune pl"></i>Pleine lune</span><span><i class="ete-lune"></i>Nouvelle lune</span></div>` + mois
+    + `<div style="margin:14px 16px">${V.length ? '' : '<div class="jr-aide" style="margin-bottom:10px;text-align:center">Ajoute une réservation : elle apparaîtra ici, avec sa fiche de voyage.</div>'}<button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button></div>`);
+  document.getElementById('jr-ecran').scrollTop = 0;
+  rsMareesCompleter();
+}
+// Fiche d'un voyage. garder = redessinée quand les marées arrivent (le défilement ne bouge pas).
+function rsFiche(id, garder) {
+  const r = rsLire().find(x => x.id === id); if (!r) return jrOuvrirJournal();
+  const s = STATION_MAP[r.st], riv = MONT_RIVIERES[r.st], H = 3600000, reste = rsJours(r.du), cours = r.du <= todayStr, aM = rsAMarees(r), hm = aM ? rsHautes(r) : null;
+  const JS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], nb2 = v => v.toFixed(2).replace('.', ',') + ' m';
+  const sol = {}, soleil = d => sol[d] || (sol[d] = soleilQc(s.lat, s.lng, d)), nuit = t => { const x = soleil(dateQc(t)); return t < x.lever - H || t > x.coucher + H; };
+  const lune = d => { const v = decalerJourQc(d, -1), w = decalerJourQc(d, 1), q = (L, n) => L.includes(d) ? n : L.includes(v) ? n + ' la veille' : L.includes(w) ? n + ' le lendemain' : '';
+    // Même date que les lunes de l'app ; deux ou trois jours autour : « Pleine lune le 18 juin »
+    const pres = (L, n) => { const x = L.find(y => Math.abs(Date.parse(y) - Date.parse(d)) <= 3 * 86400000); return x ? `${n} le ${+x.slice(8)} ${JR_MOIS[+x.slice(5, 7) - 1]}` : ''; };
+    const n = jrLuneNom(msQc(d, 12)); return q(MOON.full, 'Pleine lune') || q(MOON.new, 'Nouvelle lune') || pres(MOON.full, 'Pleine lune') || pres(MOON.new, 'Nouvelle lune') || n[0].toUpperCase() + n.slice(1); };
+  const F = riv ? riv.fosses.filter(f => !f.trace) : [], bouts = riv ? [F[0], F[F.length - 1]].map(f => ({ nom: f.nom, e: montEcarts(riv, f) })) : [];
+  const lignePm = ([t, v], d) => {   // une pleine mer : la première et la dernière fosse du secteur
+    const h = x => montMs(x), dj = x => dateQc(x) > d ? ' +1j' : '', veille = dateQc(t) < d;
+    return `<div class="fv-pm"><div><small>${veille ? 'La veille' : 'Pleine mer'}</small><b>${h(t)}</b><small>${nb2(v)}</small></div><div class="r">${bouts.map(({ nom, e: [a, z] }) => {
+      const A = t + a * H, Z = t + z * H, na = nuit(A), nz = nuit(Z);
+      return `<div${na && nz ? ' class="nuit"' : ''}><span>${nom}</span><span>${na && nz ? '☾ ' : na || nz ? '◐ ' : ''}${Z - A < 72000 ? h(A) : h(A) + ' – ' + h(Z)}${dj(A)}</span></div>`; }).join('')}</div></div>`;
+  };
+  let jours = '';
+  for (let d = r.du > todayStr ? r.du : todayStr, n = 0; d <= r.au && n < 62; d = decalerJourQc(d, 1), n++) {
+    const x = soleil(d), [, m, j] = d.split('-').map(Number), P = (hm || []).filter(([t]) => dateQc(t) === d);
+    // Premier jour affiché : la marée de la veille compte si sa run est encore là au début de la pêche
+    if (riv && !n && hm) { const v = hm.filter(([t]) => dateQc(t) === decalerJourQc(d, -1)).pop(); if (v && v[0] + bouts[1].e[1] * H > x.lever - H) P.unshift(v); }
+    jours += `<div class="mont-bloc"><div class="fv-jour"><b>${JS[new Date(d + 'T12:00:00Z').getUTCDay()]} ${j === 1 ? '1er' : j} ${JR_MOIS_LONG[m - 1]}</b><span>${d === todayStr ? 'Aujourd\'hui · ' : ''}${lune(d)}</span></div>
+      <div class="fv-note" style="margin:4px 0 ${P.length ? 8 : 0}px">Lever ${montMs(x.lever)} · coucher ${montMs(x.coucher)}</div>${riv ? P.map(q => lignePm(q, d)).join('')
+        : P.length ? `<div class="fv-pms"><span>Pleine mer</span>${P.map(([t, v]) => `<span><b>${montMs(t)}</b> ${nb2(v)}</span>`).join('')}</div>` : ''}</div>`;
+  }
+  const etat = !aM ? '' : hm === null ? (rsMareesEnCours || (navigator.onLine !== false && !garder) ? 'Marées : chargement…' : 'Marées : ouvre cette fiche une fois avec du réseau.')
+    : !hm.length ? 'Marées pas encore publiées pour ces dates.' : 'Marées gardées : cette fiche marche sans réseau.';
+  const e = document.getElementById('jr-ecran'), y = garder ? e.scrollTop : 0;
+  jrVue = 'fiche:' + id; jrForm = null;
+  jrMontrer(`Fiche <b>de voyage</b><span>${jrEsc(s.name)}${r.sec ? ' · ' + jrEsc(r.sec) : ''}</span>`,
+    `<div class="mont-bloc fv-tete"><div class="jr-taille" style="width:62px">${cours ? '<b style="font-size:0.8rem">EN</b><span>COURS</span>' : `<b>${reste}</b><span>${reste > 1 ? 'JOURS' : 'JOUR'}</span>`}</div><div style="min-width:0"><div class="t">${rsDates(r)}</div>${r.note ? `<div class="fv-note">${jrEsc(r.note)}</div>` : ''}${etat ? `<div class="fv-note">${etat}</div>` : ''}</div></div>`
+    + jours + (riv && hm && hm.length ? '<div class="jr-aide" style="margin:10px 18px 0">Passage de la run estimé d\'après la marée, à la première et à la dernière fosse du secteur. ☾ hors des heures de pêche, ◐ à cheval.</div>' : '')
+    + `<div style="margin:14px 16px"><button type="button" class="jr-btn" onclick="rsModifier('${jrEsc(id)}')">Modifier la réservation</button><button type="button" class="jr-btn" onclick="eteOuvrir()">Mon été ${eteAn()}</button><button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button></div>`);
+  e.scrollTop = y;
+  if (!garder && aM && hm === null) rsMareesCompleter(true);
 }
 function rsNouvelle() { jrForm = { resa: true, id: null, st: '', sec: '', du: '', au: '', note: '' }; rsRendreForm(); }
 function rsModifier(id) {
@@ -7301,6 +7460,7 @@ function jrRappelHtml(tout) {
 }
 function jrRappelTard() { safeSetItem(JR_RAPPEL, String(Date.now())); jrOuvrirJournal(); }
 function jrOuvrirJournal(msg) {
+  setTimeout(rsMareesCompleter, 400);   // v2.89 : marées des voyages, une seule fois par voyage
   const tout = jrLire().filter(jrValide).sort(jrTri), noms = jrPecheurs(tout);
   // Filtre : seulement s'il y a au moins deux pêcheurs ; un nom disparu revient à « Tous ».
   if (noms.length < 2 || (jrFiltre && !noms.some(n => jrMemeNom(n, jrFiltre)))) jrFiltre = null;
@@ -7741,9 +7901,10 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.88 : notes 2.78 à 2.88 réunies (décisions de JP, déc. 2026) pour que la note 2.47
+  // v2.89 : notes 2.78 à 2.89 réunies (décisions de JP, déc. 2026) pour que la note 2.47
   // reste dans les 3 dernières versions des amis encore en 2.40.
-  '2.88': [
+  '2.89': [
+    '<b>Mon été</b> : dans le journal, un calendrier avec tes réservations et les lunes. Touche un voyage pour voir sa fiche : marées, lever, coucher et lune de chaque jour, prête des mois d\'avance et sans réseau.',
     '<b>La run en direct</b> : dans Passage de la run (Sainte-Anne et Petite Cascapédia), un saumon montre où elle serait en ce moment. Touche une autre pleine mer en haut, même celle de demain, pour voir à quelle heure la run arriverait à chaque fosse.',
     '<b>Sans réseau</b> : ouvre l\'app la veille : les marées, le lever, le coucher et Passage de la run restent maintenant disponibles 4 jours sans signal. Les montaisons, la jauge de la Patapédia et le débit prévu gardent le dernier compte reçu.',
     '<b>Guide de l\'app</b> : toutes les fonctions en bref, en tout temps. Touche « Guide de l\'app » tout en bas de la page.',
