@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.85">
+<meta name="currentrun-version" content="2.86">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -571,7 +571,7 @@
   @keyframes vtEntreD{from{transform:translateX(35%); opacity:0}}
   @keyframes vtEntreG{from{transform:translateX(-35%); opacity:0}}
   #jr-ecran.on, #mont-ecran.on{animation:vtMonte .3s cubic-bezier(.2,.8,.2,1)}
-  #jr-ecran.ferme, #mont-ecran.ferme{display:block; animation:vtDescend .24s cubic-bezier(.4,0,1,1) both}
+  #jr-ecran.ferme, #mont-ecran.ferme{display:block; pointer-events:none; animation:vtDescend .24s cubic-bezier(.4,0,1,1) both}
   @keyframes vtMonte{from{transform:translateY(100%)}}
   @keyframes vtDescend{to{transform:translateY(100%)}}
   @media (prefers-reduced-motion: reduce){
@@ -1192,7 +1192,7 @@ function viaProxy(u) { return CR_WORKER + '/?url=' + encodeURIComponent(u) + '&a
 // checkPassword relance tout (refreshAll).
 function fetchProxy(u, opts) {
   if (!CR_CLE || crEnAttente) return Promise.resolve(new Response('Pas de cle', { status: 401 }));
-  return fetch(viaProxy(u), opts);
+  return fetch(viaProxy(u), opts).then(x => { reseauT = Date.now(); return x; });   // v2.86 : le réseau passe
 }
 // Numéro d'appareil tiré au hasard à la première ouverture (anonyme : il ne dit
 // rien de la personne). Sert au compte des appareils (crVu, plus bas).
@@ -1440,7 +1440,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.85<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.86<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1669,7 +1669,7 @@ const GUIDE = [
   ]],
   ['L\'app', [
     '<b>Actualiser</b> : l\'app se met à jour quand tu y reviens ; le bouton sert à forcer. « MAJ » donne l\'heure des dernières données.',
-    '<b>Sans réseau</b> : l\'app s\'ouvre avec les dernières données reçues.',
+    '<b>Sans réseau</b> : l\'app s\'ouvre avec les dernières données reçues. Marées, lever, coucher et Passage de la run restent justes pendant 4 jours.',
     '<b>Plein soleil</b> : touche le soleil en haut pour un fond clair.',
     '<b>Un problème ?</b> Envoie à JP la version et le numéro, tout en bas de la page.'
   ]]
@@ -1907,6 +1907,20 @@ let wfsCache = null, wfsCacheTime = 0, wfsIndex = null, wfsPending = null;
 // v1.73 : heure de la dernière vraie réponse du serveur MSP (voir fetchPorteMSP
 // et la ligne MAJ dans refreshAll).
 let mspJointT = 0;
+// v2.86 : dernière réponse du worker (jamais resservie par le service worker) : preuve que le réseau passe.
+var reseauT = 0;
+// Sans réseau, le service worker ressert la dernière liste Vigilance sans le dire. Les 339 stations
+// donnent toujours une mesure plus récente d'une heure à l'autre : la même liste plus d'une heure
+// après l'avoir reçue = une copie gardée, pas une réponse.
+function mspEstCopie(data) {
+  const max = Math.round(Date.now() / 60000 - ageMSP(data) * 60);
+  if (!Number.isFinite(max)) return false;
+  let o = null; try { o = JSON.parse(lireStockage('msp_vu') || 'null'); } catch (e) {}
+  if (o && max <= o.m + 1 && Date.now() >= o.t) return Date.now() - o.t > 3600000;
+  safeSetItem('msp_vu', JSON.stringify({ m: max, t: Date.now() }));
+  return false;
+}
+const dernierContact = () => Math.max(mspJointT, reseauT, parseInt(lireStockage('maj_t') || '0', 10) || 0);
 
 // v1.65 : lecture UNIQUE des dates MSP, partagée par fetchDebit et par le test
 // de fraîcheur des portes. Ramène « 2026/11/28 17:00:00 » (porte B) en ISO, et
@@ -1947,8 +1961,8 @@ async function fetchPorteMSP(url) {
     if (!res.ok && res.status === 503) {
       try { swHorsLigne = (await res.clone().text()).includes('"error":"offline"'); } catch (e) {}
     }
-    if (!swHorsLigne && navigator.onLine !== false) mspJointT = Date.now();
-    if (!res.ok) throw new Error('API MSP indisponible');
+    const joint = !swHorsLigne && navigator.onLine !== false;
+    if (!res.ok) { if (joint) mspJointT = Date.now(); throw new Error('API MSP indisponible'); }
     let data;
     try {
       data = await res.json();
@@ -1957,6 +1971,8 @@ async function fetchPorteMSP(url) {
     }
     if (!data || !Array.isArray(data.features) || !data.features.length)
       throw new Error('Réponse MSP vide');
+    let copie = false; try { copie = mspEstCopie(data); } catch (e) {}
+    if (joint && !copie) mspJointT = Date.now();   // v2.86
     return data;
   } finally {
     clearTimeout(tmout);
@@ -2214,7 +2230,7 @@ function pageWorker(url) {
 // v2.85 : FICHIER DE LA STATION (CEHQ), lu une fois pour deux usages : la prévision
 // et les débits aux 15 minutes (« diffusion »), les mêmes que ceux de la page
 // « tableau.asp ». Mesuré du 21 au 23 déc. 2026 dans les journaux du worker : le
-// tableau est abandonné 76 fois sur 281 (médiane 2,2 s), le fichier 0 fois sur 107
+// tableau est abandonné 170 fois sur 872, le fichier 13 fois sur 446, surtout des fermetures de l'app
 // (0,35 s). Les 14 stations comparées le 23 déc. : 9 000 mesures, aucune différence.
 // Requête en cours partagée ; une réponse sert encore 30 s (à l'ouverture, prévision
 // et historique la demandent à quelques instants d'écart), même « 404, pas de fichier ». Un échec n'est pas gardé.
@@ -2935,7 +2951,7 @@ async function fetchWeatherDirect(s) {
     const urlGem  = `${base}&hourly=precipitation&models=gem_seamless`;
     // v1.86 : 4 jours de « daily » (aujourd'hui + 3) pour la pluie prévue.
     const urlProb = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lng}` +
-                    `&past_days=1&forecast_days=4&timezone=America%2FToronto` +
+                    `&past_days=1&forecast_days=5&timezone=America%2FToronto` +
                     `&daily=sunrise,sunset,precipitation_probability_max,precipitation_sum`;
 
     // Un AbortController par requête (un controller partagé tue la deuxième
@@ -2979,7 +2995,7 @@ async function fetchWeatherDirect(s) {
             count++;
           }
         }
-        if (count > 0) rain = Math.round(rainSum * 10) / 10;
+        if (count >= 20) rain = Math.round(rainSum * 10) / 10;   // v2.86 : une vieille réponse ressortie sans réseau ne couvre pas les 24 h : « — » plutôt qu'une somme partielle
       } catch(e) {}
     }
     clearTimeout(tmGem);
@@ -3003,6 +3019,10 @@ async function fetchWeatherDirect(s) {
           const pn = pb == null ? NaN : Number(pb);
           rainProb = (Number.isFinite(pn) && pn >= 0 && pn <= 100) ? Math.round(pn) : null;
         }
+        // v2.86 : lever et coucher des jours reçus, gardés en réserve (sans réseau le lendemain)
+        const soleil = {};
+        dailyTimes.forEach((j, i) => { const l = fmtTime(prob.daily.sunrise?.[i]), c = fmtTime(prob.daily.sunset?.[i]); if (/^\d{4}-\d{2}-\d{2}$/.test(j) && j >= todayStr && l && c) soleil[j] = [l, c]; });
+        if (soleil[todayStr]) safeSetItem(`reserve_soleil_${s.id}`, JSON.stringify(soleil));
         // v1.86 : pluie prévue (mm) pour demain et les deux jours suivants, au
         // point du haut bassin. Les trois jours doivent être là, sinon null.
         const p3 = [1, 2, 3].map(k => {
@@ -3015,6 +3035,10 @@ async function fetchWeatherDirect(s) {
     }
     clearTimeout(tmProb);
 
+    if (!sunrise || !sunset) {   // v2.86
+      try { const j = (JSON.parse(lireStockage(`reserve_soleil_${s.id}`) || '{}') || {})[todayStr];
+        if (Array.isArray(j) && j.every(x => /^\d{2}:\d{2}$/.test(x))) [sunrise, sunset] = j; } catch (e) {}
+    }
     const result = { sunrise, sunset, rain, rainProb, prevue, _t: Date.now() };
     // On ne cache QUE si TOUTES les valeurs sont là. Sinon, on retournera
     // ce qu'on a mais le prochain refresh refetchera tout (au lieu de
@@ -3091,7 +3115,7 @@ async function fetchTides(s) {
   // - { error: true }       → erreur réseau / timeout (on pourra retenter au prochain refresh)
   let uuid = s.iwls || null;
   if (!uuid && s.iwlsCode) {
-    try { uuid = await resolveIwlsUuid(s.iwlsCode); }
+    try { uuid = await resolveIwlsUuid(s.iwlsCode); }   // gardé pour de bon après la première fois
     catch (e) { return { error: true }; }   // v1.71 : réseau coupé ≠ pas de station
   }
   if (!uuid) return { unavailable: true };
@@ -3099,26 +3123,26 @@ async function fetchTides(s) {
   // Cache valide pour la journée courante seulement (pas effacé au démarrage)
   // v1.96 : « tides_v2_ » : les marées mises en cache aujourd'hui par la v1.95
   // (classées par la moyenne) ne sont pas reprises. Purgé chaque jour avec tides_.
-  const key = `tides_v2_${s.id}_${todayStr}`;
+  // v2.86 : 5 jours de marées (aujourd'hui + 4) reçus dans la même requête et gardés
+  // en réserve : au bord de l'eau sans réseau, les marées restent justes 4 jours de plus
+  // (ce sont des prédictions, elles ne changent pas). Avant, « demain », pourtant déjà
+  // reçu la veille, était effacé à minuit : « Erreur réseau » et pas de Passage de la run.
+  const cleRes = `reserve_marees_${s.id}`;
+  let reserve = null;
+  try { const o = JSON.parse(lireStockage(cleRes) || 'null'); if (o && o.jours && typeof o.jours === 'object') reserve = o; } catch (e) {}
+  const deReserve = () => { const j = d => Array.isArray(reserve.jours[d]) ? reserve.jours[d] : [], a = j(todayStr);
+    return a.length ? { today: a, tomorrow: j(decalerJourQc(todayStr, 1)), jour: todayStr } : null; };
+  if (reserve && reserve.de === todayStr) { const t = deReserve(); if (t) return t; }
+  const key = `tides_v2_${s.id}_${todayStr}`;   // marées du jour gardées par la v2.85 : servent encore si le réseau manque juste après la mise à jour
+  const duJour = () => { try { const t = JSON.parse(lireStockage(key) || 'null'); return t && Array.isArray(t.today) && t.today.length ? t : null; } catch (e) { return null; } };
+  const secours = () => (reserve && deReserve()) || duJour() || { error: true };
   try {
-    const cached = lireStockage(key);
-    if (cached) {
-      // v1.69 : cache ABÎMÉ = absent. Avant, JSON.parse levait, la fonction
-      // rendait { error: true } et la clé restait : « Erreur réseau » sur les
-      // marées toute la journée, même avec le réseau. Effacé, puis redemandé.
-      try {
-        const t = JSON.parse(cached);
-        if (t && (Array.isArray(t.today) || Array.isArray(t.tomorrow))) return t;
-      } catch (e) {}
-      retirerStockage(key);
-    }
-
-    // Fenêtre : minuit aujourd'hui → minuit après-demain, AU QUÉBEC.
+    // Fenêtre : minuit aujourd'hui → minuit dans 5 jours, AU QUÉBEC (v2.86).
     // v1.72 : msQc donne l'instant exact de minuit à Toronto (HAE ou HNE), peu
     // importe l'heure du téléphone. Avant, les dates étaient construites à
     // l'heure du téléphone, en supposant qu'il soit à l'heure de Toronto.
     const fromDate = new Date(msQc(todayStr));
-    const toDate   = new Date(msQc(decalerJourQc(todayStr, 2)));
+    const toDate   = new Date(msQc(decalerJourQc(todayStr, 5)));
     const from = fromDate.toISOString().substring(0, 19) + 'Z';
     const to   = toDate.toISOString().substring(0, 19) + 'Z';
 
@@ -3131,7 +3155,7 @@ async function fetchTides(s) {
         `https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${uuid}/data?time-series-code=wlp-hilo&from=${from}&to=${to}`,
         { cache: 'no-store', signal: ctrlT.signal }
       );
-      if (!res.ok) return { error: true };
+      if (!res.ok) return secours();
       data = await res.json();
     } finally {
       clearTimeout(tmoutT);
@@ -3141,13 +3165,10 @@ async function fetchTides(s) {
     // réseau » sur les marées, alors que le réseau allait bien.
     if (Array.isArray(data)) data = data.filter(t => t && typeof t.value === 'number' && Number.isFinite(t.value)
       && Math.abs(t.value) < 100 && t.eventDate != null && !isNaN(new Date(t.eventDate).getTime()));
-    if (!Array.isArray(data) || !data.length) return { unavailable: true };
+    if (!Array.isArray(data) || !data.length) return (reserve && deReserve()) || { unavailable: true };
 
     data.sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate));
     const types = mareeTypes(data.map(t => t.value));   // v1.96
-
-    // Seuil = minuit de demain AU QUÉBEC (v1.72 : msQc, voir plus haut).
-    const tomorrowThreshold = new Date(msQc(decalerJourQc(todayStr, 1)));
 
     // Formatter qui convertit UTC → heure locale Toronto (HAE en été, HNE en hiver)
     // automatiquement, sans hard-coder le décalage en heures.
@@ -3156,7 +3177,7 @@ async function fetchTides(s) {
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
     });
 
-    const today = [], tomorrow = [];
+    const jours = {};   // v2.86 : une liste par jour (Québec)
     data.forEach((t, k) => {
       const d = new Date(t.eventDate);
       // formatToParts pour extraire heures et minutes proprement
@@ -3164,22 +3185,21 @@ async function fetchTides(s) {
       const hh = parts.find(p => p.type === 'hour')?.value || '00';
       const mm = parts.find(p => p.type === 'minute')?.value || '00';
       const entry = { time: `${hh}:${mm}`, value: t.value.toFixed(2), type: types[k] };
-      (d < tomorrowThreshold ? today : tomorrow).push(entry);
+      const j = dateQc(d); (jours[j] || (jours[j] = [])).push(entry);
     });
 
     // v1.77 : « jour » = le jour (Québec) auquel « today » se rapporte, pour
     // ne jamais surligner la prochaine marée avec des données de la veille.
+    const today = jours[todayStr] || [], tomorrow = jours[decalerJourQc(todayStr, 1)] || [];
     const tides = { today, tomorrow, jour: todayStr };
     // Ne cache QUE si on a au moins une marée. Sinon (ex. journée bizarre où
     // IWLS retourne vide à cause d'une lacune), on retourne le résultat
     // pour cet affichage mais on refetchera au prochain refresh au lieu de
     // servir un cache vide pour 24h.
-    if (today.length || tomorrow.length) {
-      safeSetItem(key, JSON.stringify(tides));
-    }
+    if (today.length) safeSetItem(cleRes, JSON.stringify({ de: todayStr, jours }));   // v2.86
     return tides;
   } catch(e) {
-    return { error: true };
+    return secours();   // v2.86
   }
 }
 
@@ -3826,7 +3846,9 @@ async function fetchPatapedia() {
 }
 
 // ─── Pêcheurs — Manisoft standard + scraping CGRMP (Matapédia) ───────────────
-async function fetchAnglers(s) {
+// v2.86 : le jour du compte est gardé avec lui (app restée ouverte la nuit, réseau absent le matin).
+const fetchAnglers = s => { const j = todayStr; return lirePecheurs(s).then(a => a && { ...a, jour: j }); };
+async function lirePecheurs(s) {
   marquerVide('anglers', s.id, false);   // v1.67
   // Matapédia — scraping CGRMP via Worker Cloudflare
   // Stratégie spéciale : CGRMP ne fournit que la valeur du jour courant.
@@ -4124,7 +4146,7 @@ function refreshAll() {
     // vraie mise à jour (retenue d'une ouverture à l'autre). Avant, elle
     // affichait l'heure du moment même sans réseau : au bord de l'eau, on
     // croyait les données fraîches. Les cartes gardent leur heure de mesure.
-    const enLigne = navigator.onLine !== false && mspJointT >= refreshStartedAt - 6 * 60 * 1000;
+    const enLigne = navigator.onLine !== false && Math.max(mspJointT, reseauT) >= refreshStartedAt - 6 * 60 * 1000;   // v2.86
     if (!enLigne) {
       const der = parseInt(lireStockage('maj_t') || '', 10);
       let quand = '';
@@ -4250,7 +4272,7 @@ function validateStationData(stationId) {
 
   // Pêcheurs : seulement si la station en a
   if (s.anglers || s.anglersUrl) {
-    if (!st.anglers || st.anglers.today === undefined || st.anglers.today === null) {
+    if (!st.anglers || st.anglers.today === undefined || st.anglers.today === null || (st.anglers.jour || todayStr) !== todayStr) {   // v2.86
       missing.push('anglers');
     }
   }
@@ -4735,8 +4757,11 @@ function renderCard(stationId) {
   // HORS_SERVICE_H heures. Aucun effet tant que la carte charge, ni sur les
   // stations sans débit (Mitis, Patapédia) qui n'ont pas de _shownIso.
   // Une date illisible donne NaN, et NaN > 24 est faux : on n'invente rien.
+  // v2.86 : le chiffre est trop vieux, mais la station n'est « hors service » que si
+  // elle l'était déjà la dernière fois que le réseau a répondu. Sinon, c'est le téléphone.
   const horsService = st.status === 'ok' && !!st._shownIso
     && (Date.now() - new Date(st._shownIso).getTime()) / 3600000 > HORS_SERVICE_H;
+  const telSansReseau = horsService && (dernierContact() - new Date(st._shownIso).getTime()) / 3600000 <= HORS_SERVICE_H;
 
   // v1.77 : la bande de gauche prend la couleur de la tendance affichée —
   // verte si ça monte, rouge si ça descend, gris discret sinon (stable, hors
@@ -4805,7 +4830,7 @@ function renderCard(stationId) {
     else if (t === 'down')   { tb.className = 'trend-badge trend-down'; tb.textContent = 'Descendante'; }
     else if (t === 'stable') { tb.className = 'trend-badge trend-nd';   tb.textContent = 'Stable'; }
   }
-  else if (horsService)         { tb.className = 'trend-badge trend-nd';   tb.textContent = 'Hors service'; }
+  else if (horsService)         { tb.className = 'trend-badge trend-nd';   tb.textContent = telSansReseau ? 'N/D' : 'Hors service'; }
   else if (st.trend === 'up')   { tb.className = 'trend-badge trend-up';   tb.textContent = 'Montante'; }
   else if (st.trend === 'down') { tb.className = 'trend-badge trend-down'; tb.textContent = 'Descendante'; }
   else                          { tb.className = 'trend-badge trend-nd';   tb.textContent = 'N/D'; }
@@ -4867,7 +4892,7 @@ function renderCard(stationId) {
     }
     msg.className = 'status-msg' + (st.pata ? ' ok' : '');
   } else if (horsService) {
-    msg.textContent = `Aucune mesure depuis le ${jourCourtFr(st._shownIso)}`;
+    msg.textContent = telSansReseau ? `Sans réseau · mesure du ${jourCourtFr(st._shownIso)}` : `Aucune mesure depuis le ${jourCourtFr(st._shownIso)}`;
     msg.className = 'status-msg';
   } else {
     // v1.76 : « Mesure · 08:30 HAE » ; la date seulement si ce n'est pas
@@ -4985,7 +5010,7 @@ function renderCard(stationId) {
           </div>
           <div>
             <div style="font-size:0.5rem;color:var(--accent);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:3px">Demain</div>
-            ${renderCol(td?.tomorrow, 'tomorrow')}
+            ${renderCol(td?.tomorrow, 'tomorrow') || '<div style="color:var(--muted);font-size:0.82rem;padding:3px 0">—</div>'}
           </div>
         </div>`;
     } else {
@@ -5148,9 +5173,10 @@ function renderCard(stationId) {
   // Pêcheurs
   const anglersToday    = card.querySelector('.dv-anglers-today');
   const anglersTomorrow = card.querySelector('.dv-anglers-tomorrow');
-  if (anglersToday)    anglersToday.textContent    = st.anglers?.today    ?? '—';
+  const pech = st.anglers && (st.anglers.jour || todayStr) === todayStr ? st.anglers : null;   // v2.86
+  if (anglersToday)    anglersToday.textContent    = pech?.today    ?? '—';
   // 2e valeur : "Hier" pour Matapédia, "Demain" pour Manisoft (selon ce qui est dispo)
-  if (anglersTomorrow) anglersTomorrow.textContent = st.anglers?.yesterday ?? st.anglers?.tomorrow ?? '—';
+  if (anglersTomorrow) anglersTomorrow.textContent = pech?.yesterday ?? pech?.tomorrow ?? '—';
 }
 
 
@@ -7627,13 +7653,13 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.84 : notes 2.78 à 2.84 réunies (décisions de JP, déc. 2026) pour que la note 2.47
+  // v2.86 : notes 2.78 à 2.86 réunies (décisions de JP, déc. 2026) pour que la note 2.47
   // reste dans les 3 dernières versions des amis encore en 2.40.
-  '2.84': [
+  '2.86': [
+    '<b>Sans réseau</b> : ouvre l\'app la veille : les marées, le lever, le coucher et Passage de la run restent maintenant disponibles 4 jours sans signal. Les montaisons, la jauge de la Patapédia et le débit prévu gardent le dernier compte reçu.',
     '<b>Guide de l\'app</b> : toutes les fonctions en bref, en tout temps. Touche « Guide de l\'app » tout en bas de la page.',
     '<b>Petits écrans</b> : quand l\'affichage est agrandi, le nom de l\'app, le débit et « Descendante » entrent maintenant au complet.',
     '<b>Rivières épinglées</b> : ouvre une rivière et touche la petite épingle, à côté de la flèche. Elle passe en premier dans son onglet. Tu peux en épingler plusieurs ; touche encore pour l\'enlever.',
-    '<b>Sans réseau</b> : les montaisons, la jauge de la Patapédia et le débit prévu gardent le dernier compte reçu au lieu d\'afficher 0 ou de disparaître.',
     '<b>Réservations</b> : dans le journal, « Exporter » les garde maintenant avec tes prises.',
     '<b>La run monte</b> : sur la Mitis et la Matane, un petit saumon saute sous le nom de la rivière quand la montaison d\'une journée a au moins doublé (10 saumons ou plus). « +45 HIER » donne le nombre de saumons passés. Le calcul se fait sur le téléphone : il faut avoir ouvert l\'app 5 jours de suite.',
     '<b>Journal plus court</b> : les réservations sont classées par mois et les prises de la saison par rivière. Touche un mois ou une rivière pour l\'ouvrir ou le fermer.',
@@ -7887,7 +7913,7 @@ async function apNommer(id) {
   if (r && r.status === 200 && r.j && r.j.ok) {
     const a = apDonnees.appareils.find(x => x.id === id); if (a) a.nom = r.j.nom;
     apRendu();
-  } else if (i) { i.style.borderColor = 'var(--down)'; }
+  } else if (i) { apErr = { id, txt: apErrTxt(r) }; apRendu(id); const n = document.getElementById('ap-nom'); if (n) { n.value = nom; n.style.borderColor = 'var(--down)'; } }   // v2.86 : l'échec est écrit
 }
 // ─── v2.57 : INVITATIONS ─────────────────────────────────────────────────────
 // JP crée une invitation (un nom) ; le worker tire un code de 3 noms de fosses et
