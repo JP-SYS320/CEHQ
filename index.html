@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.87">
+<meta name="currentrun-version" content="2.88">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -741,6 +741,9 @@
   .mont-fosse.hors .mont-h b::before{content:'☾ '; opacity:0.7}
   .mont-fosse.partiel .mont-h b::before{content:'◐ '; color:var(--accent)}
   /* v2.87 : la run en direct */
+  .rv-choix{margin:8px 0 10px; gap:6px}
+  .rv-choix button{flex:1 1 54px; padding-left:2px; padding-right:2px; max-width:96px}
+  .rv-choix button.finie{opacity:.55}
   .rv-phr{font-size:0.75rem; line-height:1.55; color:var(--text); margin:5px 0 10px}
   .rv-phr span, .rv-pied{color:var(--muted)}
   .rv-pied{font-size:0.6875rem; line-height:1.5; margin-top:8px}
@@ -1457,7 +1460,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.87<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.88<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1669,7 +1672,7 @@ const GUIDE = [
   ]],
   ['Marées et lunes', [
     '<b>Marées</b> : dans la carte ouverte. HM = pleine mer, BM = basse mer. La prochaine est surlignée.',
-    '<b>Passage de la run</b> : sur la Sainte-Anne et la Petite Cascapédia, un saumon montre où serait la run en ce moment et à quelle heure elle arriverait à chaque fosse. C\'est une estimation d\'après la marée. « Détails par fosse » donne les distances et les autres pleines mers. Tu peux aussi y noter tes observations.',
+    '<b>Passage de la run</b> : sur la Sainte-Anne et la Petite Cascapédia, un saumon montre où serait la run en ce moment et à quelle heure elle arriverait à chaque fosse. C\'est une estimation d\'après la marée. Touche une autre pleine mer, même celle de demain, pour voir ses heures. « Détails par fosse » donne les distances. Tu peux aussi y noter tes observations.',
     '<b>Lunes</b> : touche la barre NL et PL en haut pour les dates de juin à septembre.'
   ]],
   ['Fosses et droits', [
@@ -5667,40 +5670,39 @@ Object.values(MONT_RIVIERES).forEach(riv => {
 });
 
 let montStation = null;    // id de la rivière ouverte
-let montMareeSel = null;   // heure décimale de la pleine mer choisie
-
-// Pleines mers du JOUR pour la station ouverte
-function montMarees() {
-  const t = state[montStation]?.tides;
-  if (!t || !t.today) return [];
-  return t.today.filter(m => m.type === 'HM').map(m => {
-    const [h, mi] = m.time.split(':').map(Number);
-    return { dec: h + mi / 60, txt: m.time, m: m.value };
-  });
-}
 
 // v2.87 : pleines mers d'HIER à DEMAIN, en instants (ms). Celle d'hier soir pousse une
 // run qui est encore dans le secteur au petit matin ; avant, la page l'ignorait.
+const montHaut = {}, haut = p => montHaut[p] ? ' · ' + String(montHaut[p]).replace('.', ',') + ' m' : '';   // v2.88 : hauteur de chaque pleine mer
 function montPleines() {
   const t = state[montStation]?.tides;
   if (!t || !Array.isArray(t.today)) return [];
   const base = t.jour || todayStr;
   return [['hier', -1], ['today', 0], ['tomorrow', 1]].flatMap(([k, n]) => (Array.isArray(t[k]) ? t[k] : [])
-    .filter(m => m && m.type === 'HM').map(m => { const [h, mi] = m.time.split(':').map(Number); return msQc(decalerJourQc(base, n), h, mi); }))
+    .filter(m => m && m.type === 'HM').map(m => { const [h, mi] = m.time.split(':').map(Number); const ms = msQc(decalerJourQc(base, n), h, mi); montHaut[ms] = m.value; return ms; }))
     .sort((a, b) => a - b);
 }
 const RV_SAUMON = '<svg viewBox="0 0 120 34" aria-hidden="true"><g fill="var(--accent)"><path d="M2 17C10 8 28 3 50 3c22 0 40 6 52 11l14-8c-3 7-3 15 0 22l-14-8C90 25 72 31 50 31 28 31 10 26 2 17z"/><path d="M48 4l9-4 9 6zM80 9l5-3 2 5zM46 30l6 4 5-5zM78 26l6 4 2-6z" opacity=".8"/></g><path d="M21 8c4 5 4 13 0 18" fill="none" stroke="var(--surface)" stroke-width="1.6" opacity=".7"/><circle cx="12" cy="14.5" r="1.9" fill="var(--surface)"/></svg>';
 // v2.87 : où est la run en ce moment. SCHÉMA : la mer en haut, courbes d'après la vraie
 // position des fosses, hauteur étirée pour que chaque nom se lise. Même calcul que la liste
 // (montEcarts) : entre la vitesse lente et la vitesse rapide = la zone possible (jaune).
-function montVue(maint = Date.now()) {
-  const riv = MONT_RIVIERES[montStation], F = riv.fosses, H1 = 3600000, titre = `<div class="detail-label" style="margin-top:0">Où est la run — ${montMs(maint)}</div>`;
-  const pms = montPleines();
-  if (!pms.length) return titre + '<div class="mont-fenetre">Marées non disponibles. Reviens à la carte et actualise.</div>';
+// v2.88 : la marée affichée, pour la carte ET la liste : celle touchée (montSel), sinon celle
+// dont la run est dans le secteur, sinon la prochaine, sinon la dernière connue.
+function montChoix(maint = Date.now()) {
+  const riv = MONT_RIVIERES[montStation], F = riv.fosses, H1 = 3600000, pms = montPleines(), ajd = dateQc(maint);
   // Première fosse : à la Petite Cascapédia, Mélançon est un peu en aval de l'ancrage (Home, PM+1h).
   const deb = montEcarts(riv, F[0])[0], fin = montEcarts(riv, F[F.length - 1])[1];
-  const enc = pms.filter(p => maint >= p + deb * H1 && maint <= p + fin * H1).pop();
-  const proch = pms.find(p => p + deb * H1 > maint), pm = enc !== undefined ? enc : proch, dedans = enc !== undefined;
+  const enc = pms.filter(p => maint >= p + deb * H1 && maint <= p + fin * H1).pop(), proch = pms.find(p => p + deb * H1 > maint);
+  const choix = pms.filter(p => dateQc(p) >= ajd || p === enc);   // aujourd'hui, demain, et hier si sa run est encore là
+  const auto = enc !== undefined ? enc : proch !== undefined ? proch : choix[choix.length - 1];
+  return { deb, fin, enc, proch, auto, choix, pm: montSel !== null && choix.includes(montSel) ? montSel : auto,
+    qd: p => dateQc(p) < ajd ? 'hier' : dateQc(p) > ajd ? 'demain' : 'auj.' };
+}
+function montVue(maint = Date.now()) {
+  const riv = MONT_RIVIERES[montStation], F = riv.fosses, H1 = 3600000, titre = `<div class="detail-label" style="margin-top:0">Où est la run — ${montMs(maint)}</div>`;
+  if (!montPleines().length) return titre + '<div class="mont-fenetre">Marées non disponibles. Reviens à la carte et actualise.</div>';
+  const { deb, fin, enc, proch, auto, choix, pm, qd } = montChoix(maint), ajd = dateQc(maint), dedans = pm !== undefined && pm === enc;
+  const puces = '<div class="mont-marees rv-choix">' + choix.map(p => `<button type="button" class="${p === pm ? 'sel' : ''}${p + fin * H1 < maint ? ' finie' : ''}" onclick="montChoisir(${p === auto ? null : p})">${montMs(p)}<small>${qd(p)}</small></button>`).join('') + '</div>';
   const W = Math.max(240, Math.min(420, Math.min(innerWidth, 484) - 64)), xNom = Math.min(138, W - 188), ampl = Math.min(78, xNom - 32);
   const ln = F.map(f => f.lng), mn = Math.min(...ln), et = (Math.max(...ln) - mn) || 1;
   let y = 30;
@@ -5719,32 +5721,44 @@ function montVue(maint = Date.now()) {
   const auKm = km => { let k = C.findIndex(c => c.km >= km); if (k < 0) k = C.length - 1; k = Math.max(1, k); return k; };
   const trait = L => 'M' + L.map(q => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('L'), L = P.filter(q => !q.trace);
   let phrase, riviere = '', poisson = '';
-  const ici = dedans ? L.find(q => maint < enc + q.a * H1) : L[0];   // prochaine fosse
+  const ici = dedans ? L.find(q => maint < enc + q.a * H1) : pm !== undefined && pm + fin * H1 < maint ? null : L[0];   // prochaine fosse
   if (dedans) {
     const dt = (maint - enc) / H1 - riv.ancrageH, km = v => riv.ancrageKm + dt * v, moy = km((riv.vLente + riv.vRapide) / 2);
     const kA = km(riv.vLente), kB = km(riv.vRapide), lo = auKm(Math.min(kA, kB)), hi = auKm(Math.max(kA, kB)), mi = auKm(moy), c = C[mi], A = C[Math.max(0, mi - 3)], B = C[Math.min(C.length - 1, mi + 3)];
     const av = L.filter(q => q.km <= moy).pop() || L[0], ap = L.find(q => q.km > moy);   // avant la première : « près de »
-    phrase = `La run serait ${ap && ap !== av ? `entre <b>${av.nom}</b> et <b>${ap.nom}</b>` : `près de <b>${av.nom}</b>`}.<br><span>Pleine mer${dateQc(enc) < dateQc(maint) ? ' d\'hier' : ''} : ${montMs(enc)}</span>`;
+    phrase = `La run serait ${ap && ap !== av ? `entre <b>${av.nom}</b> et <b>${ap.nom}</b>` : `près de <b>${av.nom}</b>`}.<br><span>Pleine mer${dateQc(enc) < dateQc(maint) ? ' d\'hier' : ''} : ${montMs(enc)}${haut(enc)}</span>`;
     riviere = `<path d="${trait(C.slice(0, lo + 1))}" stroke="var(--debit-color)" stroke-width="5"/><path d="${trait(C.slice(lo - 1, hi + 1))}" stroke="var(--accent)" stroke-width="12" opacity=".4"/>`;
     poisson = `<div class="rv-poisson" style="left:${(c.x / W * 100).toFixed(2)}%;top:${(c.y / HT * 100).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${(Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI).toFixed(1)}deg) scaleX(-1)">${RV_SAUMON}</div>`;
+  } else if (pm !== undefined && pm !== auto) {   // autre marée choisie
+    const D = L[L.length - 1], dj = t => dateQc(t) !== ajd && qd(t) !== qd(pm) ? ' le lendemain' : '';
+    phrase = pm + fin * H1 < maint ? `Cette run est passée.<br><span>${D.nom} : ${D.h}</span>`
+      : `${qd(pm) === 'demain' ? 'Demain, la run' : 'La run'} arriverait à <b>${L[0].nom} vers ${montMs(pm + deb * H1)}</b><br>et à <b>${D.nom} vers ${montMs(pm + D.a * H1)}</b>${dj(pm + D.a * H1)}.`;
+    phrase += `<br><span>Pleine mer : ${montMs(pm)}${haut(pm)}</span>`;
   } else {
     const t1 = proch === undefined ? 0 : proch + deb * H1;
-    phrase = 'Pas de run dans le secteur en ce moment.' + (t1 ? `<br>Prochaine : <b>${L[0].nom} vers ${montMs(t1)}${dateQc(t1) > dateQc(maint) ? ' demain' : ''}</b><br><span>Pleine mer : ${montMs(proch)}</span>` : '');
+    phrase = 'Pas de run dans le secteur en ce moment.' + (t1 ? `<br>Prochaine : <b>${L[0].nom} vers ${montMs(t1)}${dateQc(t1) > dateQc(maint) ? ' demain' : ''}</b><br><span>Pleine mer : ${montMs(proch)}${haut(proch)}</span>` : '');
   }
   const fen = montFenetre();
   if (fen) phrase += `<br><span>Pêche permise de ${montHhmm(fen.debut)} à ${montHhmm(fen.fin)}</span>`;
   const fosses = L.map(q => {
-    const e = !dedans ? 0 : maint > enc + q.z * H1 ? 1 : maint >= enc + q.a * H1 ? 2 : 0, vert = e === 2 || (!e && q === ici);
+    const e = pm === undefined ? 0 : maint > pm + q.z * H1 ? 1 : maint >= pm + q.a * H1 ? 2 : 0, vert = e === 2 || (!e && q === ici);
     return `<path d="M${(q.x + 8).toFixed(1)} ${q.y}H${xNom - 6}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="1 4" opacity=".45"/><circle cx="${q.x.toFixed(1)}" cy="${q.y}" r="4" fill="${e ? 'var(--debit-color)' : 'var(--surface)'}" stroke="${e === 1 ? 'var(--debit-color)' : 'var(--accent)'}" stroke-width="1.5"/>`
       + `<text x="${xNom}" y="${q.y + 4}" class="rv-nom${e === 1 ? ' rv-passe' : ''}">${q.nom}</text><text x="${W}" y="${q.y + 4}" text-anchor="end" class="rv-h${e === 1 ? ' rv-passe' : vert ? ' rv-ici' : ''}">${q.h}</text>`;
   }).join('');
-  return titre + `<div class="rv-phr">${phrase}</div><div class="rv-dessin"><svg viewBox="0 0 ${W} ${HT}"><text x="${Math.max(0, P[0].x - 12).toFixed(1)}" y="${P[0].y - 14}" class="rv-mer">↑ MER</text>`
+  return titre + puces + `<div class="rv-phr">${phrase}</div><div class="rv-dessin"><svg viewBox="0 0 ${W} ${HT}"><text x="${Math.max(0, P[0].x - 12).toFixed(1)}" y="${P[0].y - 14}" class="rv-mer">↑ MER</text>`
     + `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${trait(C)}" stroke="rgba(var(--muted-rgb),0.2)" stroke-width="12"/>${riviere}</g>${fosses}</svg>${poisson}</div>`
     + `<div class="rv-pied">Estimé d'après la marée, pas détecté.${dedans ? ' En jaune : la zone possible.' : ''}</div>`;
 }
 const montMs = t => { const q = partiesQc(Math.round(t / 60000) * 60000); return pad2(q.h) + ':' + pad2(q.mi); };
+let montSel = null;   // v2.88 : marée choisie (ms) ; null = celle en cours ou la prochaine
+function montChoisir(p) { montSel = p; montVueRendre(); }
 let montTic = null, montDet = false;   // mise à jour aux 30 s ; « Détails » ouvert ou non
-function montVueRendre() { const e = document.getElementById('mont-vue'); if (e && montStation) e.innerHTML = montVue(); }
+// Carte et liste seulement : une observation en cours de saisie n'est pas touchée.
+function montVueRendre() {
+  const e = document.getElementById('mont-vue'), l = document.getElementById('mont-liste'); if (!e || !montStation) return;
+  e.innerHTML = montVue();
+  if (l) { l.innerHTML = montListe(); document.getElementById('mont-det').hidden = !l.innerHTML; }
+}
 
 const montHhmm = h => {
   h = ((h % 24) + 24) % 24;
@@ -5783,20 +5797,13 @@ function montFenetre() {
 function ouvrirMontaison(id) {
   montStation = id;
   const riv = MONT_RIVIERES[id];
-  const dispo = montMarees();
-  // Par défaut : la prochaine pleine mer à venir ; sinon la dernière du jour.
-  if (dispo.length) {
-    const qn = partiesQc(Date.now());           // v1.72 : heure du Québec, comme les marées
-    const now = qn.h + qn.mi / 60;
-    montMareeSel = (dispo.find(m => m.dec >= now) || dispo[dispo.length - 1]).dec;
-  } else montMareeSel = null;
   document.querySelector('#mont-ecran h2').innerHTML =
     'Passage de la <b>run</b><span>' + riv.nom + ' · ' + riv.secteur + '</span>';
   document.getElementById('mont-ecran').classList.remove('ferme');   // v2.78
   document.getElementById('mont-ecran').classList.add('on');
   document.body.style.overflow = 'hidden';
   runObsForm = false; runObsConf = null;   // v2.54
-  montDet = false; clearInterval(montTic); montTic = setInterval(montVueRendre, 30000);   // v2.87
+  montSel = null; montDet = false; clearInterval(montTic); montTic = setInterval(montVueRendre, 30000);   // v2.87
   rendreMontaison();
   runObsCompleter();
 }
@@ -5806,55 +5813,46 @@ function fermerMontaison() {
   document.body.style.overflow = '';
   if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); }   // v2.81
 }
-function choisirMaree(dec) { montMareeSel = dec; rendreMontaison(); }
+
+// Liste complète (distances, élévations) de la marée choisie en haut de la carte.
+function montListe() {
+  const riv = MONT_RIVIERES[montStation], fen = montFenetre(), { pm: t, qd } = montChoix();
+  if (t === undefined) return '';
+  const q = partiesQc(t), pm = q.h + q.mi / 60;   // heure de montre ; « +1j » = le lendemain de cette marée
+  let html = `<div class="mont-partie"><div class="detail-label" style="margin-top:0">Pleine mer de ${montMs(t)}${qd(t) === 'auj.' ? '' : ' ' + qd(t)} — ${riv.mareeNom}</div>`;
+  if (fen) html += `<div class="mont-fenetre">Lever ${montHhmm(fen.lever)} · coucher ${montHhmm(fen.coucher)}<br>`
+    + `Pêche permise de <b>${montHhmm(fen.debut)} à ${montHhmm(fen.fin)}</b> — ☾ hors fenêtre, ◐ à cheval</div>`;
+  html += '</div>';
+  const dedans = h => { if (!fen) return true;
+    const t = ((h % 24) + 24) % 24; return t >= fen.debut && t <= fen.fin; };
+  html += '<div class="mont-partie"><div class="detail-label" style="margin-top:0">Passage estimé de la run</div>';
+  html += riv.fosses.filter(f => !f.trace).map(f => {
+    const [a, b] = montEcarts(riv, f);
+    const meme = Math.abs(a - b) < 0.02;
+    const heure = meme ? montHhmm(pm + a) : montHhmm(pm + a) + ' – ' + montHhmm(pm + b);
+    // Marqueur de jour : au-delà de minuit, l'heure seule serait trompeuse
+    const jour  = (pm + a) >= 24 ? ' <span style="font-size:0.7em;color:var(--muted)">+1j</span>'
+                : (pm + b) >= 24 ? ' <span style="font-size:0.7em;color:var(--muted)">→1j</span>' : '';
+    const rel   = meme ? 'PM+' + montDuree(a) : 'PM+' + montDuree(a) + ' à ' + montDuree(b);
+    const dA = dedans(pm + a), dB = dedans(pm + b);
+    const cls = (!fen) ? '' : (dA && dB) ? '' : (dA || dB) ? ' partiel' : ' hors';
+    // Une fenêtre de plus de 3 h est trop large pour être actionnable
+    const large = (b - a) > 3 ? ' <span style="color:var(--muted);font-size:0.75em">±</span>' : '';
+    return `<div class="mont-fosse${f.ancre ? ' ancre' : ''}${cls}">
+      <div class="mont-num">${f.num}</div>
+      <div class="mont-nom"><b>${f.nom}${large}</b><span>${f.km.toFixed(1)} km · ${f.el} m</span></div>
+      <div class="mont-h"><b>${heure}${jour}</b><span>${rel}</span></div>
+    </div>`;
+  }).join('');
+  html += '</div>';
+  return html;
+}
 
 function rendreMontaison() {
-  const riv = MONT_RIVIERES[montStation];
-  const dispo = montMarees();
-  const fen = montFenetre();
-  let html = '';
-
-  // v2.87 : la rivière d'abord ; la liste complète (distances, élévations, autres pleines mers) dans « Détails »
-  html += `<div class="mont-bloc" id="mont-vue">${montVue()}</div>`;
-  if (dispo.length) {
-    html += `<details class="mont-bloc jr-groupe" id="mont-det"${montDet ? ' open' : ''} ontoggle="montDet=this.open"><summary><span class="jr-g-nom">Détails par fosse</span><svg class="jr-g-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="jr-g-corps">`;
-    html += '<div class="mont-partie"><div class="detail-label" style="margin-top:0">Pleine mer du jour — '
-        + riv.mareeNom + '</div>';
-    html += '<div class="mont-marees">' + dispo.map(m =>
-      `<button class="${Math.abs(m.dec - montMareeSel) < 0.01 ? 'sel' : ''}"
-               onclick="choisirMaree(${m.dec})">${m.txt}<small>${m.m} m</small></button>`
-    ).join('') + '</div>';
-    if (fen) html += `<div class="mont-fenetre">Lever ${montHhmm(fen.lever)} · coucher ${montHhmm(fen.coucher)}<br>`
-      + `Pêche permise de <b>${montHhmm(fen.debut)} à ${montHhmm(fen.fin)}</b> — ☾ hors fenêtre, ◐ à cheval</div>`;
-    html += '</div>';
-  }
-
-  if (dispo.length && montMareeSel !== null) {
-    const pm = montMareeSel;
-    const dedans = h => { if (!fen) return true;
-      const t = ((h % 24) + 24) % 24; return t >= fen.debut && t <= fen.fin; };
-    html += '<div class="mont-partie"><div class="detail-label" style="margin-top:0">Passage estimé de la run</div>';
-    html += riv.fosses.filter(f => !f.trace).map(f => {
-      const [a, b] = montEcarts(riv, f);
-      const meme = Math.abs(a - b) < 0.02;
-      const heure = meme ? montHhmm(pm + a) : montHhmm(pm + a) + ' – ' + montHhmm(pm + b);
-      // Marqueur de jour : au-delà de minuit, l'heure seule serait trompeuse
-      const jour  = (pm + a) >= 24 ? ' <span style="font-size:0.7em;color:var(--muted)">+1j</span>'
-                  : (pm + b) >= 24 ? ' <span style="font-size:0.7em;color:var(--muted)">→1j</span>' : '';
-      const rel   = meme ? 'PM+' + montDuree(a) : 'PM+' + montDuree(a) + ' à ' + montDuree(b);
-      const dA = dedans(pm + a), dB = dedans(pm + b);
-      const cls = (!fen) ? '' : (dA && dB) ? '' : (dA || dB) ? ' partiel' : ' hors';
-      // Une fenêtre de plus de 3 h est trop large pour être actionnable
-      const large = (b - a) > 3 ? ' <span style="color:var(--muted);font-size:0.75em">±</span>' : '';
-      return `<div class="mont-fosse${f.ancre ? ' ancre' : ''}${cls}">
-        <div class="mont-num">${f.num}</div>
-        <div class="mont-nom"><b>${f.nom}${large}</b><span>${f.km.toFixed(1)} km · ${f.el} m</span></div>
-        <div class="mont-h"><b>${heure}${jour}</b><span>${rel}</span></div>
-      </div>`;
-    }).join('');
-    html += '</div>';
-  }
-  if (dispo.length) html += '</div></details>';
+  const riv = MONT_RIVIERES[montStation], liste = montListe();
+  // v2.87 : la rivière d'abord ; la liste (distances, élévations) dans « Détails »
+  let html = `<div class="mont-bloc" id="mont-vue">${montVue()}</div>`
+    + `<details class="mont-bloc jr-groupe" id="mont-det"${montDet ? ' open' : ''}${liste ? '' : ' hidden'} ontoggle="montDet=this.open"><summary><span class="jr-g-nom">Détails par fosse</span><svg class="jr-g-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="jr-g-corps" id="mont-liste">${liste}</div></details>`;
 
   html += runObsBloc(riv);   // v2.54
   html += `<div class="mont-bloc"><div class="detail-label" style="margin-top:0">Comment c'est calculé</div>
@@ -7743,10 +7741,10 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.87 : notes 2.78 à 2.87 réunies (décisions de JP, déc. 2026) pour que la note 2.47
+  // v2.88 : notes 2.78 à 2.88 réunies (décisions de JP, déc. 2026) pour que la note 2.47
   // reste dans les 3 dernières versions des amis encore en 2.40.
-  '2.87': [
-    '<b>La run en direct</b> : dans Passage de la run (Sainte-Anne et Petite Cascapédia), un saumon montre où elle serait en ce moment, même celle de la marée d\'hier soir.',
+  '2.88': [
+    '<b>La run en direct</b> : dans Passage de la run (Sainte-Anne et Petite Cascapédia), un saumon montre où elle serait en ce moment. Touche une autre pleine mer en haut, même celle de demain, pour voir à quelle heure la run arriverait à chaque fosse.',
     '<b>Sans réseau</b> : ouvre l\'app la veille : les marées, le lever, le coucher et Passage de la run restent maintenant disponibles 4 jours sans signal. Les montaisons, la jauge de la Patapédia et le débit prévu gardent le dernier compte reçu.',
     '<b>Guide de l\'app</b> : toutes les fonctions en bref, en tout temps. Touche « Guide de l\'app » tout en bas de la page.',
     '<b>Petits écrans</b> : quand l\'affichage est agrandi, le nom de l\'app, le débit et « Descendante » entrent maintenant au complet.',
