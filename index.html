@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.91">
+<meta name="currentrun-version" content="2.92">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -111,7 +111,7 @@
      et tout se redimensionnait visuellement.
      Le compromis : 740ms de blocage initial vs 0 CLS. Lighthouse pénalise
      plus le CLS, donc on garde le rendering-blocking. -->
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400;1,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400;1,700&display=swap" rel="stylesheet" crossorigin>   <!-- v2.92 : crossorigin = le service worker peut la garder ; sinon, avec un signal faible, écran vide tant que Google ne répond pas -->
 <style>
   /* v1.95 : deux thèmes. Sombre contrasté par défaut (remplace le bleu
      marine), clair « plein soleil » par le bouton soleil (classe .clair sur
@@ -377,7 +377,7 @@
   .filter-btn.active { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 
   .grid { padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; }
-  @media (min-width: 600px) { .grid { display: grid; grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 700px) { .grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }   /* v2.92 : 700 au lieu de 600 ; iPhone SE couché (667 px) : la 2e colonne sortait de l'écran */
 
   .card {
     background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
@@ -457,6 +457,9 @@
     .ro-form > :not(.plein):is(input[type=date], input[type=time]) { grid-column: 1 / -1; }
     #jr-part .jr-part-bts .jr-btn { text-align: center; }
   }
+
+  /* v2.92 : de 341 à 389 px, le saumon était rogné de 15 à 30 px ; la pastille CR lui laisse sa place. */
+  @media (max-width: 389px) { .logo-area .cr-logo { display: none; } .logo-area { min-height: 42px; } }   /* hauteur gardée : le trait doré sous « Run » serait coupé */
 
   /* Mini-graphique prévision 4 jours - entre le nom et la valeur de débit */
   .prevision-mini {
@@ -907,6 +910,18 @@
   .jr-groupe[open] .jr-g-chev{transform:rotate(90deg)}
   .jr-g-corps{margin-top:12px; padding-top:12px; border-top:1px solid rgba(var(--acc-rgb),0.25)}
   @media (prefers-reduced-motion: reduce){ .jr-g-chev{transition:none} }
+  /* v2.92 : Diagnostic : verdict en haut, le reste replié */
+  .dg-v{display:flex; align-items:center; gap:14px}
+  .dg-r{flex-shrink:0; width:44px; height:44px; border-radius:50%; border:2.5px solid; display:flex; align-items:center; justify-content:center; font-size:1.1rem; font-weight:700}
+  .dg-t{font-family:Georgia,serif; font-weight:700; font-size:1.1rem; color:var(--text); line-height:1.25}
+  .dg-s{font-size:0.6875rem; color:var(--muted); margin-top:3px; line-height:1.45}
+  .dg-pb{display:flex; gap:10px; padding:10px 0 0; margin-top:10px; border-top:1px solid rgba(var(--acc-rgb),0.18)}
+  .dg-pb b{font-size:0.8rem; color:var(--text)}
+  .dg-pli .jr-g-n{color:var(--muted); letter-spacing:0; font-size:0.6875rem}
+  .dg-pli .mont-bloc{margin:0; border:0; background:none; border-radius:0; padding:0 !important}
+  .dg-pli .mont-bloc + .mont-bloc{border-top:1px solid rgba(var(--acc-rgb),0.18); margin-top:10px; padding-top:10px !important}
+  .dg-pli .jr-annee{margin:0 0 6px; padding:0}
+  .dg-pli .jr-note{margin:8px 0 0 !important; padding:0}
   /* v2.90 : zones à toucher agrandies (environ 44 px de haut) ; rien ne change à l'œil. */
   .filter-btn, .theme-btn, .refresh-btn, .mont-fermer, .jr-groupe > summary, #ap-ret > summary{position:relative}
   .filter-btn::after, .theme-btn::after, .refresh-btn::after, .mont-fermer::after, .jr-groupe > summary::after, #ap-ret > summary::after{content:''; position:absolute}
@@ -1513,7 +1528,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.91<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.92<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -4229,7 +4244,7 @@ function refreshAll() {
   btn.blur();
   btn.classList.add('loading');
   btn.classList.remove('pressed');
-  btn.textContent = '↻ Chargement...';
+  btn.textContent = '↻ Chargement';   // v2.92 : même largeur que « Actualiser » ; les trois points élargissaient le bouton et rognaient le saumon
 
   // v1.24 : durée minimale d'affichage du « Chargement... ». Quand les données
   // sont déjà en cache (wfsCache valide, _histCache en mémoire), le refresh se
@@ -8094,6 +8109,9 @@ let crVuT = 0, crVuEtat = null;
 function crPied(admin, n) {
   const c = document.getElementById('appareilCourt'); if (c) c.textContent = ' · ' + crAppareil().slice(0, 6);
   const z = document.getElementById('crAdminZone'); if (!z) return;
+  // v2.92 : retenu sur ce téléphone, pour que les deux boutons soient là même sans réseau (avant, ils attendaient la
+  // réponse du worker). Ça n'ouvre aucun droit : le worker vérifie toujours avant de donner la liste.
+  if (admin) safeSetItem('cr_admin', String(n || 0)); else { try { localStorage.removeItem('cr_admin'); } catch (e) {} }
   const bt = (txt, f) => `<button type="button" class="jr-btn" style="width:auto;display:inline-flex;margin-top:0;padding:8px 16px;font-size:0.7rem" onclick="${f}()">${txt}</button>`;
   // v2.46 : Appareils et Diagnostic côte à côte
   z.innerHTML = admin ? `<div style="display:flex;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap">${bt('Appareils' + (n ? ' (' + n + ')' : ''), 'apOuvrir')}${bt('Diagnostic', 'diagOuvrir')}</div>` : '';
@@ -8443,7 +8461,9 @@ function diagAge(t) {
 }
 function diagSources(s) {
   const st = state[s.id] || {}, L = [], t = x => { const v = new Date(x).getTime(); return Number.isFinite(v) ? v : 0; };
-  const H = 3600000, add = (nom, niv, txt) => L.push({ nom, niv, txt });
+  // v2.92 : d'octobre à mai, pêcheurs, montaisons, jauge et sonde se taisent : normal, donc gris au lieu d'orange.
+  const mois = +todayStr.slice(5, 7), repos = (mois < 6 || mois > 9) && ['Pêcheurs', 'Montaisons', 'CGRMP', 'Température eau'];
+  const H = 3600000, add = (nom, niv, txt) => repos && niv === 'orange' && repos.includes(nom) ? L.push({ nom, niv: 'gris', txt: txt.replace(/ \((hors saison|sonde hors service) \?\)$/, '') + ' (hors saison, normal)' }) : L.push({ nom, niv, txt });
   // Débit : MSP (porte retenue) ou secours CEHQ, selon l'heure affichée.
   const feat = wfsIndex && wfsIndex[s.id], tMsp = feat ? t(normDateMSP(feat.properties.dern_date_prise_valeur_utc)) : 0, tAff = t(st._shownIso);
   if (st.debit == null && /Aucune station/.test(st.msg || '')) add('Débit', 'gris', 'pas de station hydrométrique');
@@ -8471,6 +8491,34 @@ function diagSources(s) {
     add('Température eau', st.tempEau == null ? 'orange' : Date.now() - tT < 3 * H ? 'vert' : 'orange', st.tempEau == null ? 'rien (sonde hors service ?)' : `${st.tempEau} °C · ${diagAge(tT)}`); }
   return L;
 }
+// v2.92 : les points à surveiller, une phrase chacun. Une source muette pour 4 rivières ou plus, ou pour toutes celles qui l'ont = un seul point ;
+// une station qui n'envoie plus rien = un seul point aussi (son historique et sa prévision suivent).
+let diagTexte = '';
+function diagProblemes(fiches, charge) {
+  const P = [], mal = x => (x.niv === 'rouge' || x.niv === 'orange') && !(charge && /^pas encore/.test(x.txt)), R = fiches.map(f => ({ s: f.s, L: f.L.filter(mal) }));
+  const parSource = {}; R.forEach(f => f.L.forEach(x => (parSource[x.nom] = parSource[x.nom] || []).push(x)));
+  const ayant = nom => fiches.filter(f => f.L.some(x => x.nom === nom)).length;
+  Object.entries(parSource).forEach(([nom, L]) => { if (L.length >= 4 || (L.length > 1 && L.length === ayant(nom))) { P.push({ niv: L.some(x => x.niv === 'rouge') ? 'rouge' : 'orange', nom: `${nom} · ${L.length} rivières`, txt: L[0].txt.charAt(0).toUpperCase() + L[0].txt.slice(1) + '.' }); R.forEach(f => { f.L = f.L.filter(x => x.nom !== nom); }); } });
+  R.forEach(({ s, L }) => { if (!L.length) return;
+    const d = L.find(x => x.nom === 'Débit'), age = d && (d.txt.match(/mesure il y a (\d+) (h|j)/) || []);
+    const reste = d ? L.filter(x => x !== d && x.nom !== 'Historique CEHQ' && x.nom !== 'Prévision') : L, T = [];
+    if (d) T.push(age[2] === 'j' && d.niv === 'rouge' ? `Aucune mesure depuis ${age[1]} jours. La station n'envoie plus rien.` : age[1] ? `Le débit date de ${age[1]} h.` : 'Débit ' + d.txt + '.');
+    reste.forEach(x => T.push(`${x.nom} : ${x.txt}.`));
+    P.push({ niv: L.some(x => x.niv === 'rouge') ? 'rouge' : 'orange', nom: s.name, txt: T.join(' ') }); });
+  return P.sort((a, b) => (a.niv === 'rouge' ? 0 : 1) - (b.niv === 'rouge' ? 0 : 1));
+}
+// Dernier jour où TOUTES les rivières à marée ont leurs marées sur le téléphone.
+function diagMareesGardees() {
+  let fin = null, n = 0;
+  STATIONS.forEach(s => { try { const o = JSON.parse(lireStockage('reserve_marees_' + s.id) || 'null'); if (!o || !o.jours) return;
+    const j = Object.keys(o.jours).filter(d => d >= todayStr && Array.isArray(o.jours[d]) && o.jours[d].length).sort().pop(); if (!j) return; n++; if (!fin || j < fin) fin = j; } catch (e) {} });
+  return fin ? { n, txt: `${+fin.slice(8)} ${MOIS[+fin.slice(5, 7) - 1]}` } : null;
+}
+async function diagCopier() {
+  const b = document.getElementById('dg-copie');
+  try { await navigator.clipboard.writeText(diagTexte); if (b) { b.textContent = 'Copié : colle-le à Claude'; setTimeout(() => { if (b.isConnected) b.textContent = 'Copier le rapport'; }, 4000); } return; } catch (e) {}
+  jrMontrer('<b>Rapport</b><span>Copie-le et colle-le à Claude</span>', `<div class="mont-bloc" style="margin-top:12px"><textarea class="jr-input" aria-label="Rapport" style="min-height:320px;font-size:0.7rem" readonly>${jrEsc(diagTexte)}</textarea></div>`);
+}
 async function diagOuvrir() {
   jrVue = 'diagnostic';
   // v2.46 : un vrai orange, bien distinct du jaune doré de l'app, du vert et du rouge
@@ -8495,14 +8543,37 @@ async function diagOuvrir() {
     [persist ? 'vert' : 'orange', 'Stockage', (persist ? 'protégé' : persist === false ? 'non protégé' : 'inconnu') + (est && est.usage != null ? ` · ${(est.usage / 1048576).toFixed(1)} Mo utilisés` : '')],
     [sw === 'actif' ? 'vert' : 'orange', 'Service worker', sw + ' · caches : ' + nCaches]
   ];
-  let html = `<div class="jr-annee">TÉLÉPHONE</div><div class="mont-bloc" style="padding:10px 14px">${tel.map(x => ligne(...x)).join('')}</div>`;
-  html += vitesseHtml(pt);   // v2.69
-  let compte = { vert: 0, orange: 0, rouge: 0 };
-  const blocs = STATIONS.map(s => { const L = diagSources(s); L.forEach(x => { if (compte[x.niv] != null) compte[x.niv]++; });
-    const pire = L.some(x => x.niv === 'rouge') ? 'rouge' : L.some(x => x.niv === 'orange') ? 'orange' : 'vert';
-    return `<div class="mont-bloc" style="padding:10px 14px"><div style="display:flex;align-items:center;font-size:0.85rem;font-weight:700;color:var(--text)">${pt(pire).replace('margin-top:5px', 'margin-top:0')}${E(s.name)}</div>${L.map(x => ligne(x.niv, x.nom, x.txt)).join('')}</div>`; });
-  html += `<div class="jr-annee">RIVIÈRES · SOURCES : ${compte.vert} vertes · ${compte.orange} orange · ${compte.rouge} rouges</div>` + blocs.join('');
-  html += `<div class="jr-note">Lu dans l'app telle qu'elle est maintenant, sans nouvelle requête. Pour tout revérifier : ferme, touche « Actualiser », puis rouvre le diagnostic. Orange hors saison est normal pour les pêcheurs, montaisons et températures.</div>`;
+  // v2.92 : verdict en haut, les points à surveiller en une phrase, le reste replié (demande de JP, 25 déc. 2026)
+  const fiches = STATIONS.map(s => ({ s, L: diagSources(s) })), compte = { vert: 0, orange: 0, rouge: 0 };
+  fiches.forEach(f => f.L.forEach(x => { if (compte[x.niv] != null) compte[x.niv]++; }));
+  const horsLigne = navigator.onLine === false, charge = !horsLigne && document.getElementById('refreshAll').classList.contains('loading');
+  const pbs = horsLigne ? [] : diagProblemes(fiches, charge);
+  tel.forEach(x => { if (x[0] === 'rouge' || (x[1] === 'Stockage' && x[0] === 'orange')) if (!(horsLigne && x[1] !== 'Stockage')) pbs.push({ niv: x[0], nom: x[1], txt: x[1] === 'Stockage' ? (persist === false ? 'Non protégé' : 'Protection inconnue') + '. iOS pourrait effacer le journal s\'il manque d\'espace : garde un fichier exporté.' : x[2] }); });
+  const tot = compte.vert + compte.orange + compte.rouge, qh = partiesQc(Date.now()), heure = `${pad2(qh.h)}:${pad2(qh.mi)}`;
+  const majT = parseInt(lireStockage('maj_t') || '', 10), n = pbs.length;
+  const V = horsLigne ? ['gris', '–', 'Téléphone hors ligne', `${majT > 0 ? 'Dernières données : ' + (dateQc(majT) === todayStr ? 'aujourd\'hui, ' : jourCourtFr(majT) + ', ') + (q => pad2(q.h) + ':' + pad2(q.mi))(partiesQc(majT)) + '. ' : ''}Rien à vérifier avant le retour du réseau.`]
+    : charge ? ['gris', '…', 'Chargement en cours', 'Rouvre le diagnostic dans quelques secondes.']
+    : n ? ['orange', n, n > 1 ? n + ' points à surveiller' : '1 point à surveiller', `${compte.vert} sources sur ${tot} sont bonnes · ${heure}`]
+    : ['vert', '✓', 'Tout va bien', `${compte.vert} sources sur ${tot} sont bonnes · ${heure}`];
+  const garde = diagMareesGardees(), der = vitesseEnCours ? vitesseCalculer(vitesseEnCours) : vitesseLire().slice(-1)[0];
+  const attend = der ? Object.values(der.src).reduce((k, o) => k + (o.c > 0 ? o.c : 0), 0) : 0;
+  const vit = !der ? 'aucune mesure' : attend ? attend + ' en cours' : der.tout == null ? '—' : 'tout reçu en ' + (der.tout / 1000).toFixed(1).replace('.', ',') + ' s';
+  const pireDe = L => L.some(x => x.niv === 'rouge') ? 'rouge' : L.some(x => x.niv === 'orange') ? 'orange' : 'vert', vertes = fiches.filter(f => pireDe(f.L) === 'vert').length;
+  const pli = (nom, note, corps) => `<details class="mont-bloc jr-groupe dg-pli"><summary><span class="jr-g-nom">${nom}</span><span class="jr-g-n">${E(note)}</span><svg class="jr-g-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="jr-g-corps">${corps}</div></details>`;
+  let html = `<div class="mont-bloc dg-haut" style="margin-top:12px"><div class="dg-v"><div class="dg-r" aria-hidden="true" style="color:${coul[V[0]]};border-color:${coul[V[0]]}">${V[1]}</div><div style="min-width:0"><div class="dg-t">${V[2]}</div><div class="dg-s">${E(V[3])}</div></div></div>`
+    + pbs.map(x => `<div class="dg-pb">${pt(x.niv).replace('margin-right:8px;', '')}<div style="min-width:0"><b>${E(x.nom)}</b><div class="dg-s">${E(x.txt)}</div></div></div>`).join('') + '</div>'
+    + `<div style="margin:12px 16px"><button type="button" class="jr-btn or" id="dg-copie" onclick="diagCopier()">Copier le rapport</button></div>`
+    + pli('Vitesse', vit, vitesseHtml(pt))
+    + pli('Marées', garde ? 'gardées jusqu\'au ' + garde.txt : 'aucune gardée', `<div class="dg-s" style="margin:0">${garde ? `Elles s'affichent sans réseau jusqu'au ${garde.txt} compris (${garde.n} rivières).` : 'Elles seront gardées à la prochaine ouverture avec du réseau.'}</div>`)
+    + pli('Téléphone', `v${APP_VERSION} · clé ${!cv || cv.cle == null ? 'à vérifier' : cv.cle ? 'acceptée' : 'refusée'}`, `<div class="jr-annee">TÉLÉPHONE</div><div class="mont-bloc">${tel.map(x => ligne(...x)).join('')}</div>`)
+    + pli(`Les ${STATIONS.length} rivières`, `${vertes} verte${vertes > 1 ? 's' : ''}`, `<div class="jr-annee">RIVIÈRES · SOURCES : ${compte.vert} vertes · ${compte.orange} orange · ${compte.rouge} rouges</div>`
+      + fiches.map(f => `<div class="mont-bloc"><div style="display:flex;align-items:center;font-size:0.85rem;font-weight:700;color:var(--text)">${pt(pireDe(f.L)).replace('margin-top:5px', 'margin-top:0')}${E(f.s.name)}</div>${f.L.map(x => ligne(x.niv, x.nom, x.txt)).join('')}</div>`).join(''))
+    + `<div class="jr-note">Lu dans l'app telle qu'elle est maintenant, sans nouvelle requête. Pour tout revérifier : ferme, touche « Actualiser », puis rouvre le diagnostic.</div>`;
+  // Rapport à coller : rien de privé (ni clé, ni numéro complet, ni journal).
+  diagTexte = [`CurrentRun v${APP_VERSION} · ${todayStr} ${heure} · ${horsLigne ? 'hors ligne' : 'en ligne'} · écran ${innerWidth}×${innerHeight}`, `Verdict : ${V[2]} (${V[3]})`]
+    .concat(pbs.map(x => `- ${x.niv} · ${x.nom} : ${x.txt}`), '', 'TÉLÉPHONE', tel.map(x => `${x[0]} · ${x[1]} : ${x[2]}`), `Marées gardées : ${garde ? 'jusqu\'au ' + garde.txt + ' (' + garde.n + ' rivières)' : 'aucune'}`, '', 'VITESSE (ms)',
+      vitesseLire().concat(vitesseEnCours && der ? der : []).filter((v, i, T) => T.findIndex(w => w.t === v.t) === i).slice(-3).map(v => `${v.type} · page ${v.dem?.rep ?? '-'} · cartes ${v.dem?.vis ?? '-'} · débits ${v.debits ?? '-'} · tout ${v.tout ?? '-'} · ` + VITESSE_SOURCES.map(([k]) => v.src[k] ? `${k} ${v.src[k].ms ?? 'x'}/${v.src[k].n}` : '').filter(Boolean).join(' ')),
+      '', `RIVIÈRES : ${compte.vert} vertes, ${compte.orange} orange, ${compte.rouge} rouges`, fiches.map(f => { const m = f.L.filter(x => x.niv === 'orange' || x.niv === 'rouge'); return m.length ? `${f.s.name} : ` + m.map(x => `${x.nom} (${x.niv}) ${x.txt}`).join(' ; ') : ''; }).filter(Boolean)).flat().join('\n');
   jrMontrer('<b>Diagnostic</b><span>Sources et téléphone</span>', html);
 }
 // ─── v2.90 : VOICEOVER ET CLAVIER ────────────────────────────────────────────
@@ -8546,7 +8617,7 @@ async function diagOuvrir() {
     else if (mt.classList.contains('on')) fermerMontaison();
   });
 })();
-crPied(false);
+{ const a = lireStockage('cr_admin'); crPied(a != null, +a || 0); }   // v2.92 : comme la dernière fois ; crVu corrige dès que le worker répond
 // v2.66 : espaces insécables devant « : » et « » », et après « « » : plus de « » » seul en début de ligne.
 const qdnInsec = t => t.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 function qdnAfficher() {
