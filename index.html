@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.89">
+<meta name="currentrun-version" content="2.90">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -147,6 +147,7 @@
     /* v1.97 : barres de la journée (sparkline) : teinte, puis opacité de la plus
        vieille à la plus récente. Sombre : doré ; clair : gris ardoise, pour que
        la dernière barre (vert / rouge) soit la seule en couleur. */
+    --passe: 0.5;              /* v2.90 : marées, jours et lunes passés (avant 0,38 à 0,45 : illisibles au soleil) */
     --barre-rgb: 255,207,74;   --barre-min: 0.30;   --barre-max: 0.72;
     --voile: rgba(0,0,0,0.78);
   }
@@ -168,6 +169,7 @@
     --pluie-fort: #0a4fa0;
     --lien: #3d5262;
     --placeholder: #7a8a98;
+    --passe: 0.62;
     --barre-rgb: 61,82,98;     --barre-min: 0.30;   --barre-max: 0.70;
     --voile: rgba(14,28,39,0.55);
   }
@@ -359,7 +361,7 @@
           border-bottom: 1px solid rgba(var(--acc-rgb),0.12); }
   .lu-l:last-child { border-bottom: none; }
   .lu-l b { margin-left: auto; font-weight: 700; }
-  .lu-l.passe { opacity: 0.38; }
+  .lu-l.passe { opacity: var(--passe); }
   /* v1.80 : la nouvelle lune (🌑, presque noire) disparaissait sur le fond marine.
      Halo clair autour des deux lunes ; la nouvelle lune est en plus éclaircie. */
   .lune-emo { filter: drop-shadow(0 0 2px rgba(var(--text-rgb),0.75)) drop-shadow(0 0 1px rgba(var(--text-rgb),0.9)); }
@@ -402,6 +404,7 @@
   .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .river-name { font-family: Georgia, serif; font-size: 1rem; font-weight: 700; line-height: 1.1; }
   .station-id { font-size: 0.56rem; color: var(--muted); opacity: 0.6; letter-spacing: 0.1em; margin-top: 2px; }   /* v1.76 : plus discret */
+  html.clair .station-id { opacity: 0.85; }   /* v2.90 : lisible en plein soleil */
   .debit-main { text-align: right; flex-shrink: 0; }
   /* v2.45 : gabarit invisible de « Descendante » (le badge le plus large) : le bloc du débit
      a toujours au moins cette largeur, mesurée dans la vraie police du téléphone. La
@@ -737,7 +740,7 @@
   .mont-h b{font-size:0.95rem; font-weight:700; color:var(--debit-color); white-space:nowrap}
   .mont-h span{display:block; font-size:0.46rem; color:var(--muted); letter-spacing:0.05em; margin-top:2px}
   .mont-fosse.ancre .mont-h b{color:var(--up)}
-  .mont-fosse.hors{opacity:0.45}
+  .mont-fosse.hors{opacity:var(--passe)}
   .mont-fosse.hors .mont-h b::before{content:'☾ '; opacity:0.7}
   .mont-fosse.partiel .mont-h b::before{content:'◐ '; color:var(--accent)}
   /* v2.89 : Mon été et fiche de voyage */
@@ -745,7 +748,7 @@
   .ete-grille{display:grid; grid-template-columns:repeat(7,1fr); row-gap:5px; text-align:center}
   .ete-grille > span{font-size:0.6875rem; color:var(--muted); padding-bottom:2px}
   .ete-j{position:relative; height:40px; padding:4px 0 0; margin:0; border:0 solid transparent; border-radius:0; background:none; font:inherit; font-size:0.78rem; line-height:1.2; color:var(--text); display:flex; justify-content:center; align-items:flex-start; width:100%; -webkit-tap-highlight-color:transparent}
-  .ete-j.passe{opacity:0.4}
+  .ete-j.passe{opacity:var(--passe)}
   .ete-j.auj{box-shadow:inset 0 0 0 1.5px var(--text); border-radius:9px}
   button.ete-j{font-weight:700; cursor:pointer; touch-action:manipulation; border-width:1.5px 0; border-color:var(--c); background:color-mix(in srgb, var(--c) 18%, transparent)}
   button.ete-j.deb{border-left-width:1.5px; border-top-left-radius:9px; border-bottom-left-radius:9px}
@@ -779,7 +782,7 @@
   /* v2.87 : la run en direct */
   .rv-choix{margin:8px 0 10px; gap:6px}
   .rv-choix button{flex:1 1 54px; padding-left:2px; padding-right:2px; max-width:96px}
-  .rv-choix button.finie{opacity:.55}
+  .rv-choix button.finie{opacity:.65}
   .rv-phr{font-size:0.75rem; line-height:1.55; color:var(--text); margin:5px 0 10px}
   .rv-phr span, .rv-pied{color:var(--muted)}
   .rv-pied{font-size:0.6875rem; line-height:1.5; margin-top:8px}
@@ -904,6 +907,20 @@
   .jr-groupe[open] .jr-g-chev{transform:rotate(90deg)}
   .jr-g-corps{margin-top:12px; padding-top:12px; border-top:1px solid rgba(var(--acc-rgb),0.25)}
   @media (prefers-reduced-motion: reduce){ .jr-g-chev{transition:none} }
+  /* v2.90 : zones à toucher agrandies (environ 44 px de haut) ; rien ne change à l'œil. */
+  .filter-btn, .theme-btn, .refresh-btn, .mont-fermer, .jr-groupe > summary, #ap-ret > summary{position:relative}
+  .filter-btn::after, .theme-btn::after, .refresh-btn::after, .mont-fermer::after, .jr-groupe > summary::after, #ap-ret > summary::after{content:''; position:absolute}
+  .filter-btn::after{inset:-11px -4px -12px}
+  .theme-btn::after{inset:-9px -4px -8px -9px}
+  .refresh-btn::after{inset:-9px -12px -8px -4px}
+  .mont-fermer::after{inset:-9px -12px -8px}
+  .jr-groupe > summary::after, #ap-ret > summary::after{inset:-14px -13px}
+  .jr-groupe[open] > summary::after, #ap-ret[open] > summary::after{inset:-14px -13px -10px}
+  /* v2.90 : contour au clavier seulement ; jamais après un toucher. */
+  .mont-tete h2:focus, html:not(.clavier) :is(a, button, summary, [tabindex]):focus{outline:none}
+  html.clavier :is(a, button, summary, [tabindex="0"]):focus{outline:2px solid var(--accent); outline-offset:2px}
+  /* v2.90 : boutons de l'aperçu de partage, toujours sur fond noir */
+  html.clair #jr-part .jr-btn:not(.or){color:#ffcf4a; border-color:rgba(255,207,74,0.5)}
   /* v2.84 : guide de l'app */
   .gu-btn{position:relative; width:auto; display:inline-flex; margin-top:0; padding:8px 16px; font-size:0.7rem}   /* jumeau de « Appareils » et « Diagnostic » */
   .gu-btn::after{content:''; position:absolute; inset:-8px -9px}   /* zone à toucher : 44 px de haut */
@@ -1181,14 +1198,14 @@
     <span class="brand-current">Current</span><span class="brand-run">Run</span>
   </div>
   <div id="pw-subtitle">Accès privé — Code d'invitation</div>
-  <input id="pw-input" type="text" placeholder="ex. : Lunch Molson Kelly 27" autocomplete="off" autocorrect="off"
+  <input id="pw-input" type="text" aria-label="Code d'invitation" placeholder="ex. : Lunch Molson Kelly 27" autocomplete="off" autocorrect="off"
     autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="100"
     onkeydown="if(event.key==='Enter') checkPassword()">
   <div id="pw-aide">Entre le code que JP t'a envoyé : trois noms de fosses et un nombre.</div>
   <div id="pw-inst"></div>
   <div id="pw-error"></div>
   <div id="pw-num"><div class="n"></div><div class="s"></div></div>
-  <div id="pw-btn" onclick="checkPassword()">Entrer</div>
+  <div id="pw-btn" role="button" tabindex="0" onclick="checkPassword()">Entrer</div>
 </div>
 
 <script>
@@ -1403,7 +1420,7 @@ if (CR_CLE && crEnAttente) {
               text-anchor="middle">R</text>
       </svg>
       <div>
-        <div class="site-title brand">
+        <div class="site-title brand" role="heading" aria-level="1" aria-label="CurrentRun">
           <span class="brand-current">Current</span><span class="brand-run">Run</span>
           <svg class="brand-salmon" viewBox="0 0 64 50" xmlns="http://www.w3.org/2000/svg" aria-label="saumon">
             <!-- v1.99 : vaguelettes prolongées des deux côtés et découpées à la
@@ -1432,14 +1449,14 @@ if (CR_CLE && crEnAttente) {
     <div class="header-right">
       <div class="hr-boutons">
         <button type="button" class="theme-btn" id="themeBtn" onclick="basculerTheme()" aria-label="Mode clair (plein soleil)"></button>
-        <div class="refresh-btn" id="refreshAll" onclick="refreshAll()">↻ Actualiser</div>
+        <div class="refresh-btn" id="refreshAll" role="button" tabindex="0" aria-label="Actualiser" onclick="refreshAll()">↻ Actualiser</div>
       </div>
-      <div class="last-update" id="lastUpdate">MAJ —</div>
+      <div class="last-update" id="lastUpdate" aria-live="polite">MAJ —</div>
     </div>
   </div>
 </header>
 
-<div class="status-bar" onclick="luOuvrir()" role="button" aria-label="Dates des lunes de la saison">
+<div class="status-bar" onclick="luOuvrir()" role="button" tabindex="0" aria-label="Dates des lunes de la saison">
   <!-- v1.80 : émojis gardés ; nouvelle lune éclaircie + halo sur les deux, trait doré -->
   <div class="stat-pill"><span class="lune-emo lune-nouv">🌑</span> NL&nbsp;<span class="stat-val" id="nextNew">—</span>&nbsp;<span id="nextNewDays"></span></div>
   <div class="stat-pill" style="margin-left:10px;padding-left:10px;border-left:1px solid rgba(var(--acc-rgb),0.35)"><span class="lune-emo">🌕</span> PL&nbsp;<span class="stat-val" id="nextFull">—</span>&nbsp;<span id="nextFullDays"></span></div>
@@ -1447,9 +1464,9 @@ if (CR_CLE && crEnAttente) {
 </div>
 
 <div class="filters">
-  <div class="filter-btn active" onclick="filterStations('gaspesie', this, true)">Gaspésie</div>
-  <div class="filter-btn" onclick="filterStations('bas-st-laurent', this, true)">Bas-St-Laurent</div>
-  <div class="filter-btn" onclick="filterStations('autres', this, true)">Autres</div>
+  <div class="filter-btn active" role="button" tabindex="0" aria-pressed="true" onclick="filterStations('gaspesie', this, true)">Gaspésie</div>
+  <div class="filter-btn" role="button" tabindex="0" aria-pressed="false" onclick="filterStations('bas-st-laurent', this, true)">Bas-St-Laurent</div>
+  <div class="filter-btn" role="button" tabindex="0" aria-pressed="false" onclick="filterStations('autres', this, true)">Autres</div>
   <!-- v1.82 : journal de pêche -->
   <button class="filter-btn jr-acces" onclick="jrOuvrirJournal()" aria-label="Journal de pêche"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/></svg></button>
 </div>
@@ -1460,18 +1477,18 @@ if (CR_CLE && crEnAttente) {
      Outil de passage de la run pour le secteur aval de la Sainte-Anne.
      Rempli à partir des marées et du soleil déjà chargés par l'app — aucun
      appel réseau supplémentaire. Ouvert depuis la carte de la Sainte-Anne. -->
-<div id="mont-ecran">
+<div id="mont-ecran" role="dialog" aria-modal="true" aria-label="Passage de la run">
   <div class="mont-tete">
-    <h2>Passage de la <b>run</b><span>Sainte-Anne · secteur aval</span></h2>
+    <h2 tabindex="-1">Passage de la <b>run</b><span>Sainte-Anne · secteur aval</span></h2>
     <button class="mont-fermer" onclick="fermerMontaison()">✕ Fermer</button>
   </div>
   <div id="mont-corps"></div>
 </div>
 
 <!-- ─── Journal de pêche (v1.82) ──────────────────────────────────────────── -->
-<div id="jr-ecran">
+<div id="jr-ecran" role="dialog" aria-modal="true" aria-labelledby="jr-titre">
   <div class="mont-tete">
-    <h2 id="jr-titre"></h2>
+    <h2 id="jr-titre" tabindex="-1"></h2>
     <button class="mont-fermer" onclick="jrFermer()">✕ Fermer</button>
   </div>
   <div id="jr-corps"></div>
@@ -1496,7 +1513,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.89<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.90<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1719,16 +1736,19 @@ const GUIDE = [
   ['Journal de pêche', [
     '<b>Noter une prise</b> : dans la carte ouverte. Débit, marée, pluie et température s\'ajoutent tout seuls.',
     '<b>Voir le journal</b> : touche le petit livre, à côté des régions. Tu peux filtrer par pêcheur et par saison.',
+    '<b>Corriger une prise</b> : touche-la dans le journal. « Supprimer cette prise » est tout en bas.',
     '<b>Bilan</b> : touche le résumé de la saison.',
     '<b>Partager une prise</b> : ouvre la prise, puis envoie l\'image par texto, avec ta photo si tu veux.',
     '<b>Réservations</b> : note tes voyages à venir. Touches-en une pour sa fiche : marées, lever, coucher et lune de chaque jour, même sans réseau. Elles s\'effacent une fois passées.',
     '<b>Mon été</b> : dans le journal, un calendrier de la saison avec tes réservations et les lunes. Touche un voyage pour ouvrir sa fiche.',
-    '<b>Exporter</b> : le journal est seulement sur ton téléphone. Garde ce fichier pour tout retrouver si tu en changes.'
+    '<b>Exporter</b> : le journal est seulement sur ton téléphone. Garde ce fichier dans Fichiers ou envoie-le-toi par courriel.',
+    '<b>Importer</b> : remet dans le journal les prises et les réservations du fichier exporté, sans rien ajouter en double.'
   ]],
   ['L\'app', [
     '<b>Actualiser</b> : l\'app se met à jour quand tu y reviens ; le bouton sert à forcer. « MAJ » donne l\'heure des dernières données.',
     '<b>Sans réseau</b> : l\'app s\'ouvre avec les dernières données reçues. Ouvre-la la veille d\'une sortie : marées, lever, coucher et Passage de la run restent justes pendant 4 jours.',
     '<b>Plein soleil</b> : touche le soleil en haut pour un fond clair.',
+    '<b>Nouveau téléphone</b> : exporte ton journal sur l\'ancien, demande un nouveau code d\'invitation à JP, puis importe le fichier sur le nouveau.',
     '<b>Un problème ?</b> Envoie à JP la version et le numéro, tout en bas de la page.'
   ]]
 ];
@@ -1927,7 +1947,7 @@ STATIONS.forEach(s => {
   // Pré-charger l'historique depuis localStorage pour que la sparkline soit dispo dès le premier render
   let histCache = [];
   // v1.69 : seule une LISTE est acceptée — une autre valeur ferait planter le rendu (slice).
-  try { const o = JSON.parse(localStorage.getItem(`hist_${s.id}`) || '[]'); if (Array.isArray(o)) histCache = o; } catch(e) {}
+  try { const o = JSON.parse(localStorage.getItem(`hist_${s.id}`) || '[]'); if (Array.isArray(o)) histCache = o.filter(e => e && typeof e === 'object'); } catch(e) {}   // v2.90 : un élément vide faisait planter le calcul
   state[s.id] = { debit:null, trend:null, status:'idle', msg:'', expanded:false,
                   sunrise:null, sunset:null, var24h:null, max24h:null, min24h:null,
                   tides:null, anglers:null, montaisons:null, rain:null, rainProb:null,
@@ -2674,6 +2694,7 @@ async function fetchDebit(stationId) {
     let hist = state[stationId]._histCache;
     if (!hist || !hist.length) {
       hist = JSON.parse(lireStockage(`hist_${stationId}`) || '[]');
+      hist = Array.isArray(hist) ? hist.filter(e => e && typeof e === 'object') : [];   // v2.90
     }
 
     // Migration : si les anciens timestamps étaient en format "YYYY-MM-DD HH:mm UTC", on les normalise en ISO UTC
@@ -3111,18 +3132,49 @@ async function fetchWeatherDirect(s) {
 
 // ─── Marées IWLS — UUID résolu une seule fois, mis en cache permanent ─────────
 const iwlsUuidCache = {};
+// v2.90 : identifiants des stations, lus sur IWLS le 24 déc. 2026. La première ouverture
+// envoyait 14 recherches en plus des 15 marées : 29 requêtes d'un coup, pour une limite de
+// 30 par minute par connexion (plusieurs téléphones sur le même Wi-Fi la dépassaient).
+// Si un identifiant change un jour, la recherche en ligne reprend (voir fetchTides).
+const IWLS_IDS = { '02200': '5cebf1e33d0f4a073c4bc2bf', '02285': '5cebf1e13d0f4a073c4bbf27', '02175': '5cebf1e33d0f4a073c4bc2bc',
+  '02935': '5cebf1e43d0f4a073c4bc35a', '02955': '5cebf1e43d0f4a073c4bc364', '02985': '5cebf1e03d0f4a073c4bbd92',
+  '03460': '5cebf1df3d0f4a073c4bbbc6', '02900': '5cebf1e43d0f4a073c4bc353', '03425': '5cebf1df3d0f4a073c4bbbaf' };
+// v2.90 : les rivières qui ont la même station (Carleton, Campbellton, Matane…) partagent la
+// même réponse : 10 requêtes au lieu de 15. Une réponse sert 1 minute ; un échec n'est pas gardé.
+// Rend { data } ou { st: code HTTP } ; lève une erreur si le réseau manque.
+const iwlsPartage = {};
+function iwlsMarees(uuid, from, to) {
+  const cle = uuid + '|' + from + '|' + to;
+  if (iwlsPartage[cle]) return iwlsPartage[cle];
+  const p = (async () => {
+    // v1.61 : meme garde de temps que resolveIwlsUuid (10 s, corps inclus).
+    const ctrlT = new AbortController();
+    const tmoutT = setTimeout(() => ctrlT.abort(), 10000);
+    try {
+      const res = await fetch(
+        `https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${uuid}/data?time-series-code=wlp-hilo&from=${from}&to=${to}`,
+        { cache: 'no-store', signal: ctrlT.signal }
+      );
+      return res.ok ? { data: await res.json() } : { st: res.status };
+    } finally { clearTimeout(tmoutT); }
+  })();
+  iwlsPartage[cle] = p;
+  const oter = () => { if (iwlsPartage[cle] === p) delete iwlsPartage[cle]; };
+  p.then(r => { if (r.data) setTimeout(oter, 60000); else oter(); }, oter);
+  return p;
+}
 
 // v1.71 : retourne l'identifiant, ou null si IWLS répond qu'il n'existe AUCUNE
 // station pour ce code. Une ERREUR (réseau coupé, délai, réponse HTTP en
 // erreur) n'est plus confondue avec « pas de station » : elle remonte à
 // fetchTides, qui affiche « Erreur réseau » et laisse le validateur réessayer.
 // Avant, la carte affichait « N/D » (« pas de marées ici ») sans jamais relancer.
-async function resolveIwlsUuid(code) {
-  if (iwlsUuidCache[code]) return iwlsUuidCache[code];
+async function resolveIwlsUuid(code, enLigne) {   // v2.90 : enLigne = l'identifiant connu est refusé, on le redemande
+  if (!enLigne && iwlsUuidCache[code]) return iwlsUuidCache[code];
   // v1.69 : lecture protégée — stockage bloqué = on résout l'identifiant en ligne.
   let stored = null;
   try { stored = localStorage.getItem(`iwls_uuid_${code}`); } catch (e) {}
-  if (stored) { iwlsUuidCache[code] = stored; return stored; }
+  if (!enLigne && (stored || IWLS_IDS[code])) return iwlsUuidCache[code] = stored || IWLS_IDS[code];
   {
     // v1.61 : garde de temps. Le timer reste actif jusqu'a la fin de la lecture
     // du corps (res.json), pas seulement jusqu'aux en-tetes : un serveur qui
@@ -3205,20 +3257,13 @@ async function fetchTides(s) {
     const from = fromDate.toISOString().substring(0, 19) + 'Z';
     const to   = toDate.toISOString().substring(0, 19) + 'Z';
 
-    // v1.61 : meme garde de temps que resolveIwlsUuid (10 s, corps inclus).
-    const ctrlT = new AbortController();
-    const tmoutT = setTimeout(() => ctrlT.abort(), 10000);
-    let data;
-    try {
-      const res = await fetch(
-        `https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${uuid}/data?time-series-code=wlp-hilo&from=${from}&to=${to}`,
-        { cache: 'no-store', signal: ctrlT.signal }
-      );
-      if (!res.ok) return secours();
-      data = await res.json();
-    } finally {
-      clearTimeout(tmoutT);
+    let r = await iwlsMarees(uuid, from, to);   // v2.90 : une requête par station
+    if ((r.st === 404 || r.st === 400) && s.iwlsCode) {   // identifiant refusé : on le redemande une fois
+      const neuf = await resolveIwlsUuid(s.iwlsCode, true);
+      if (neuf && neuf !== uuid) r = await iwlsMarees(neuf, from, to);
     }
+    if (!r.data) return secours();
+    let data = r.data;
     // v1.75 : seuls les points avec une vraie date et une vraie hauteur sont
     // gardés. Avant, un seul point abîmé faisait lever toFixed : « Erreur
     // réseau » sur les marées, alors que le réseau allait bien.
@@ -4935,7 +4980,8 @@ function renderCard(stationId) {
     if (pj.length >= 2) {
       const [ya, ma, ja] = todayStr.split('-').map(Number), j0 = new Date(Date.UTC(ya, ma - 1, ja, 12, 0, 0)).getUTCDay();
       prevEl.dataset.bulle = pj.map((p, i) => `<span class="pm-b-j">${JOURS2[(j0 + p.off) % 7]} <b>${p.value.toFixed(1)}</b>${i === pj.length - 1 ? ' <span class="pm-b-u">m³/s</span>' : ''}</span>`).join(' · ');   // l'unité reste avec le dernier jour
-    } else delete prevEl.dataset.bulle;
+      prevEl.setAttribute('role', 'button'); prevEl.tabIndex = 0; prevEl.setAttribute('aria-label', 'Débit prévu des prochains jours');   // v2.90
+    } else { delete prevEl.dataset.bulle; ['role', 'tabindex', 'aria-label'].forEach(a => prevEl.removeAttribute(a)); }
   }
 
   // Message statut
@@ -5052,7 +5098,7 @@ function renderCard(stationId) {
         const estProchaine = prochaine && prochaine.col === col && prochaine.i === i;
         const style = estProchaine
           ? 'background:rgba(var(--acc-rgb),0.12);box-shadow:inset 2px 0 0 var(--accent);border-radius:3px;padding-left:5px;'
-          : (col === 'today' && passees.has(i) ? 'opacity:0.38;' : '');
+          : (col === 'today' && passees.has(i) ? 'opacity:var(--passe);' : '');
         return `<div style="display:flex;align-items:baseline;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(var(--acc-rgb),0.12);${style}">
           <span style="font-weight:700;font-size:0.72rem;color:${t.type === 'HM' ? 'var(--up)' : 'var(--down)'};width:24px;flex-shrink:0">${t.type}</span>
           <span style="color:var(--text);font-size:0.82rem;flex:1;text-align:center">${t.time}</span>
@@ -5277,7 +5323,7 @@ const FOSSES = {
       ['Secteur D', 'non contingenté', [[80, 'Première Est', 0], [81, 'Trois Chenals', 0], [82, 'Sinclair', 0], [83, 'Mitchell', 0], [84, 'Grand Black', 0], [85, 'Petit Black', 0], [86, 'Bogan Bridge', 0], [87, 'Harbour Crossing', 0], [88, 'Foster', 0], [89, 'Trou à Dumas', 0], [90, 'Sandy Bar', 0], [91, 'Someone Hole', 0], [92, 'Little Keep Over', 0], [93, 'Ralph', 0], [94, 'Deuxième Est', 0]]],
       ['Secteur E', '4 perches/jour', [[95, 'Long Pool', 0], [96, 'Kransell', 0], [97, 'Side Cut', 0], [98, 'Russell', 0], [99, 'La Cage', 0], [100, 'Indian Falls', 0], [101, 'Tom Bear', 0], [102, '10 Miles', 0], [103, 'Double Crossing', 0]]]
     ] },
-  '011003': { avenza: 'https://link.avenza.com/cYP8oH', carte: 'cartes/cascapedia-2016.jpg', zoom: 6,
+  '011003': { avenza: 'https://store.avenza.com/products/riviere-cascapedia-saumonqc-federation-quebecoise-pour-le-saumon-atlantique-map', carte: 'cartes/cascapedia-2016.jpg', zoom: 6,
     source: 'Carte de la rivière Cascapédia, Société Cascapédia (2015, révisée 2016)',
     note: null,
     sect: [
@@ -5536,6 +5582,7 @@ function basculerCarte(id) {
   const st = state[id];
   st.expanded = !st.expanded;
   const card = document.getElementById(`card-${id}`);
+  card.querySelector('.toggle-label').setAttribute('aria-expanded', st.expanded);   // v2.90
   if (st.expanded) {
     card.classList.add('expanded');
     if (st.status === 'idle') loadStation(id);
@@ -5576,7 +5623,7 @@ function filterStations(filter, btn, anime) {
     if (av === ap) return;
     return vtFaire(() => filterStations(filter, btn), ap > av ? 'vt-gauche' : 'vt-droite');
   }
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.filter-btn').forEach(b => { b.classList.remove('active'); if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', b === btn); });   // v2.90 : état annoncé
   btn.classList.add('active');
   document.querySelectorAll('.card').forEach(card => {
     card.style.display = STATION_MAP[card.dataset.id].region === filter ? '' : 'none';
@@ -6059,7 +6106,7 @@ function buildCards() {
       <div class="card-color-bar"></div>
       <div class="card-header">
         <div>
-          <div class="river-name">${nameHtml}</div>
+          <div class="river-name" role="heading" aria-level="2">${nameHtml}</div>
           <div class="station-id">${sousTitre}<svg class="pin-marque" viewBox="0 0 24 24" role="img" aria-label="Épinglée">${PIN_SVG}</svg></div>${s.id === 'MITIS' || s.id === '021601' ? '<div class="run-monte" role="img" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0" opacity=".6"/><g class="rm-gerbe"><path d="M10 17l-1-2.5M12.5 16.5V14M15 17l1-2.5"/></g><g class="rm-saumon"><path d="M4 12c3-4 7-5 11-5 3 0 5 2 6 5-1 3-3 5-6 5-4 0-8-1-11-5z"/><path d="M4 12l-1.5-3M4 12l-1.5 3"/><circle cx="17" cy="11" r="0.6" fill="currentColor"/></g></svg><span class="rm-n"></span></div>' : ''}
         </div>
         <div class="prevision-mini"></div>
@@ -6075,7 +6122,7 @@ function buildCards() {
       <div class="sparkline-row">
         <div class="spark-bars"></div>
         <button class="pin-btn" aria-pressed="false" aria-label="Épingler ${s.name} en premier" onclick="event.stopPropagation(); pinBasculer('${s.id}')"><svg viewBox="0 0 24 24" aria-hidden="true">${PIN_SVG}</svg></button>
-        <div class="toggle-label"><svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 8 11 13 6"/></svg></div>
+        <div class="toggle-label" role="button" tabindex="0" aria-expanded="false" aria-label="Détails de ${s.name}"><svg aria-hidden="true" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 8 11 13 6"/></svg></div>
       </div>
       <div class="status-msg"></div>
       <div class="detail">
@@ -6204,7 +6251,7 @@ function buildCards() {
           <div class="dv-temp-date" style="font-size:0.5rem;color:var(--muted);margin-top:5px;text-align:right"></div>
         </div>` : ''}
         ${MONT_RIVIERES[s.id] ? `
-        <div class="detail-item" style="margin-top:5px;text-align:center;cursor:pointer"
+        <div class="detail-item" style="margin-top:5px;text-align:center;cursor:pointer" role="button" tabindex="0"
              onclick="event.stopPropagation(); ouvrirMontaison('${s.id}')">
           <div style="display:flex;align-items:center;justify-content:center;gap:7px">
             <div class="d-icon">${ICO.horloge}</div>
@@ -6429,11 +6476,14 @@ function jrACompleter(p) {
 // ─── Sources (une fonction par condition) ───────────────────────────────────
 // Rend { ok, status, txt }. ok=false + status 0/503 = panne réseau (le service
 // worker répond 503 « offline » quand il n'a rien) : à réessayer.
+var vitesseHors = false;   // v2.90 : vrai le temps d'envoyer une requête du journal ou d'une fiche de voyage
 async function jrFetch(url, opts = {}, ms = 15000) {
   const ctrl = new AbortController();
   const tm = setTimeout(() => ctrl.abort(), ms);
   try {
-    const res = await fetch(url, { cache: 'no-store', credentials: 'omit', ...opts, signal: ctrl.signal });
+    vitesseHors = true;   // v2.90 : pas comptée dans la vitesse d'ouverture (Diagnostic)
+    let envoi; try { envoi = fetch(url, { cache: 'no-store', credentials: 'omit', ...opts, signal: ctrl.signal }); } finally { vitesseHors = false; }
+    const res = await envoi;
     const txt = await res.text();
     return { ok: res.ok, status: res.status, txt };
   } catch (e) {
@@ -6789,7 +6839,7 @@ function jrRendreForm() {
   const puces = noms.map(n => `<button type="button" class="${!f.autre && jrMemeNom(n, f.pecheur) ? 'on' : ''}" data-nom="${jrEsc(n)}" onclick="jrPuce(this)">${jrEsc(n)}</button>`).join('');
   const champPecheur = `<div class="jr-champ"><div class="jr-lab">Pêcheur</div>
       ${noms.length ? `<div class="jr-puces" id="jr-puces">${puces}<button type="button" class="autre${f.autre ? ' on' : ''}" onclick="jrPuce(this)">+ Autre</button></div>` : ''}
-      <input class="jr-input" id="jr-pecheur" maxlength="30" autocomplete="off" placeholder="${noms.length ? 'Nom du pêcheur' : 'Ton nom (ex. JP)'}"
+      <input class="jr-input" id="jr-pecheur" aria-label="Nom du pêcheur" maxlength="30" autocomplete="off" placeholder="${noms.length ? 'Nom du pêcheur' : 'Ton nom (ex. JP)'}"
         value="${libre ? jrEsc(f.autre ? '' : f.pecheur) : ''}" style="${libre ? '' : 'display:none;'}${noms.length ? 'margin-top:8px' : ''}" oninput="jrForm.pecheur=this.value">
       ${jrMoi() ? '' : `<div class="jr-aide">Le premier nom ${noms.length ? 'choisi' : 'entré'} est le tien : tes prises déjà notées y seront rattachées.</div>`}</div>`;
   jrVue = 'form';
@@ -6799,23 +6849,23 @@ function jrRendreForm() {
     <div class="jr-champ"><div class="jr-lab">Quand</div>
       <div class="jr-seg">${seg('quand', 'auj', 'Aujourd\'hui', f.quand === 'auj')}${seg('quand', 'hier', 'Hier', f.quand === 'hier')}${seg('quand', 'autre', 'Autre date', f.quand === 'autre')}</div>
       <div class="jr-ligne2${f.quand === 'autre' ? '' : ' une'}" id="jr-quand">
-        <input class="jr-input" type="date" id="jr-date" max="${todayStr}" value="${f.date}" onchange="jrForm.date=this.value">
-        <input class="jr-input" type="time" id="jr-heure" value="${f.heure}" onchange="jrForm.heure=this.value"></div></div>
+        <input class="jr-input" type="date" id="jr-date" aria-label="Date de la prise" max="${todayStr}" value="${f.date}" onchange="jrForm.date=this.value">
+        <input class="jr-input" type="time" id="jr-heure" aria-label="Heure de la prise" value="${f.heure}" onchange="jrForm.heure=this.value"></div></div>
     <div class="jr-champ"><div class="jr-lab">Saumon</div>
       <div class="jr-seg">${seg('type', 'grand', 'Grand saumon', f.type === 'grand')}${seg('type', 'mad', 'Madeleineau', f.type === 'mad')}</div></div>
     <div class="jr-champ"><div class="jr-lab">Longueur (po)</div>
       <div class="jr-pas"><button type="button" onclick="jrPas(-0.5)" aria-label="moins">−</button>
-        <input class="jr-input" id="jr-po" inputmode="decimal" placeholder="28" value="${f.po != null ? f.po : ''}" oninput="jrPoSaisi(this.value)">
+        <input class="jr-input" id="jr-po" aria-label="Longueur en pouces" inputmode="decimal" placeholder="28" value="${f.po != null ? f.po : ''}" oninput="jrPoSaisi(this.value)">
         <button type="button" onclick="jrPas(0.5)" aria-label="plus">+</button></div>
       <div style="text-align:center;margin-top:7px" id="jr-lb">${jrLbHtml(f.po)}</div></div>
     <div class="jr-champ"><div class="jr-lab">Remis à l'eau</div>
       <div class="jr-seg">${seg('remis', '1', 'Oui', f.remis)}${seg('remis', '0', 'Non', !f.remis)}</div></div>
     <div class="jr-champ"><div class="jr-lab">Fosse</div>
-      <input class="jr-input" id="jr-fosse" maxlength="60" placeholder="ex. Fosse à Charles" value="${jrEsc(f.fosse)}" oninput="jrForm.fosse=this.value"></div>
+      <input class="jr-input" id="jr-fosse" aria-label="Fosse" maxlength="60" placeholder="ex. Fosse à Charles" value="${jrEsc(f.fosse)}" oninput="jrForm.fosse=this.value"></div>
     <div class="jr-champ"><div class="jr-lab">Mouche</div>
-      <input class="jr-input" id="jr-mouche" maxlength="60" placeholder="ex. Green Highlander #6" value="${jrEsc(f.mouche)}" oninput="jrForm.mouche=this.value"></div>
+      <input class="jr-input" id="jr-mouche" aria-label="Mouche" maxlength="60" placeholder="ex. Green Highlander #6" value="${jrEsc(f.mouche)}" oninput="jrForm.mouche=this.value"></div>
     <div class="jr-champ"><div class="jr-lab">Remarque</div>
-      <textarea class="jr-input" id="jr-rem" rows="2" maxlength="300" placeholder="Facultatif" oninput="jrForm.rem=this.value">${jrEsc(f.rem)}</textarea></div>
+      <textarea class="jr-input" id="jr-rem" aria-label="Remarque" rows="2" maxlength="300" placeholder="Facultatif" oninput="jrForm.rem=this.value">${jrEsc(f.rem)}</textarea></div>
   </div>
   <div class="mont-bloc">${cond}</div>
   <div class="jr-msg err" id="jr-err"></div>
@@ -7222,7 +7272,7 @@ function rsSection() {
   if (L.length !== tout.length) rsEcrire(L);   // voyages passés : effacés
   const entree = r => {
     const j = rsJours(r.du), cours = r.du <= todayStr;
-    return `<div class="jr-entree" onclick="rsFiche('${jrEsc(r.id)}')"><div class="jr-taille">${cours ? '<b style="font-size:0.75rem">EN</b><span>COURS</span>' : `<b>${j}</b><span>${j > 1 ? 'JOURS' : 'JOUR'}</span>`}</div><div style="flex:1;min-width:0">
+    return `<div class="jr-entree" role="button" tabindex="0" onclick="rsFiche('${jrEsc(r.id)}')"><div class="jr-taille">${cours ? '<b style="font-size:0.75rem">EN</b><span>COURS</span>' : `<b>${j}</b><span>${j > 1 ? 'JOURS' : 'JOUR'}</span>`}</div><div style="flex:1;min-width:0">
       <div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(STATION_MAP[r.st].name)}</div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${r.sec ? jrEsc(r.sec) + ' · ' : ''}${rsDates(r)}</div>
       ${r.note ? `<div style="font-size:0.6rem;color:var(--muted);margin-top:2px;font-style:italic;overflow-wrap:anywhere">${jrEsc(r.note)}</div>` : ''}</div></div>`;
@@ -7372,16 +7422,16 @@ function rsRendreForm() {
   jrMontrer(`${edit ? 'Modifier la' : 'Nouvelle'} <b>réservation</b><span>Journal</span>`, `
   <div class="mont-bloc">
     <div class="jr-champ"><div class="jr-lab">Rivière</div>
-      <select class="jr-input" id="rs-st" onchange="jrForm.st=this.value">${opts}</select></div>
+      <select class="jr-input" id="rs-st" aria-label="Rivière" onchange="jrForm.st=this.value">${opts}</select></div>
     <div class="jr-champ"><div class="jr-lab">Secteur <i>facultatif</i></div>
-      <input class="jr-input" id="rs-sec" maxlength="40" placeholder="ex. Secteur 2" value="${jrEsc(f.sec)}" oninput="jrForm.sec=this.value"></div>
+      <input class="jr-input" id="rs-sec" aria-label="Secteur" maxlength="40" placeholder="ex. Secteur 2" value="${jrEsc(f.sec)}" oninput="jrForm.sec=this.value"></div>
     <div class="jr-champ"><div class="jr-lab">Dates</div>
       <div class="jr-ligne2">
         <input class="jr-input" type="date" id="rs-du" min="${todayStr}" value="${f.du}" onchange="rsDu(this.value)" aria-label="Premier jour">
         <input class="jr-input" type="date" id="rs-au" min="${f.du || todayStr}" value="${f.au}" onchange="jrForm.au=this.value" aria-label="Dernier jour"></div>
       <div class="jr-aide">Du… au… (même date pour un seul jour). La réservation s'efface toute seule le lendemain du dernier jour.</div></div>
     <div class="jr-champ"><div class="jr-lab">Note <i>facultatif</i></div>
-      <textarea class="jr-input" id="rs-note" rows="2" maxlength="200" placeholder="ex. ZEC, numéro de confirmation" oninput="jrForm.note=this.value">${jrEsc(f.note)}</textarea></div>
+      <textarea class="jr-input" id="rs-note" aria-label="Note" rows="2" maxlength="200" placeholder="ex. ZEC, numéro de confirmation" oninput="jrForm.note=this.value">${jrEsc(f.note)}</textarea></div>
   </div>
   <div class="jr-msg err" id="jr-err"></div>
   <div style="margin:0 16px">
@@ -7475,7 +7525,7 @@ function jrOuvrirJournal(msg) {
   const entree = p => {
     const s = STATION_MAP[p.st], lb = jrLivres(p.po);
     const det = [p.fosse, p.mouche].filter(Boolean).map(jrEsc).join(' · ');
-    return `<div class="jr-entree" onclick="jrModifier('${jrEsc(p.id)}')"><div class="jr-taille"><b>${jrPo(p.po)}</b><span>PO</span></div><div style="flex:1;min-width:0">
+    return `<div class="jr-entree" role="button" tabindex="0" onclick="jrModifier('${jrEsc(p.id)}')"><div class="jr-taille"><b>${jrPo(p.po)}</b><span>PO</span></div><div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(s.name)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${jrQuandTxt(p)}</div></div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${famille && jrPecheur(p) ? `<b>${jrEsc(jrPecheur(p))}</b> · ` : ''}${p.type === 'mad' ? 'Madeleineau' : 'Grand saumon'}${lb != null ? ` · ≈ ${jrNb(lb, 1)} lb` : ''} · ${p.remis === false ? 'gardé' : 'remis'}</div>
       ${det ? `<div style="font-size:0.65rem;color:var(--text);margin-top:2px;overflow-wrap:anywhere">${det}</div>` : ''}
@@ -7497,7 +7547,7 @@ function jrOuvrirJournal(msg) {
   html += !saisons.length
     ? `<div class="mont-bloc"><div class="jr-vide">Aucune prise notée pour l'instant.<br>Pour en noter une, déplie la carte de la rivière et touche « Noter une prise ».</div></div>`
     : saisons.filter(z => z.a === jrSaison).map(z => `${titreSaison(z)}
-        <div class="mont-bloc jr-resume-bloc" style="margin-top:6px" onclick="jrBilan('${z.a}')"><div class="jr-resume">${tuile('Prises', z.prises.length)}${tuile('Grands', z.prises.filter(p => p.type !== 'mad').length)}${tuile('Mad.', z.prises.filter(p => p.type === 'mad').length)}</div>
+        <div class="mont-bloc jr-resume-bloc" style="margin-top:6px" role="button" tabindex="0" onclick="jrBilan('${z.a}')"><div class="jr-resume">${tuile('Prises', z.prises.length)}${tuile('Grands', z.prises.filter(p => p.type !== 'mad').length)}${tuile('Mad.', z.prises.filter(p => p.type === 'mad').length)}</div>
           <div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
         ${jrParRiviere(z, entree)}`).join('');
   html += `<div style="margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -8106,7 +8156,7 @@ function apRendu(edition, confirme) {
     const neuf = !a.nom, id = String(a.id || ''), retire = !!a.retire;
     const admin = id === moi || (Array.isArray(d.admins) && d.admins.includes(id));   // v2.40 : jamais retiré
     const nom = edition === id
-      ? `<div style="display:flex;gap:6px"><input id="ap-nom" class="jr-input" maxlength="30" value="${E(a.nom || '')}" style="flex:1;border-color:var(--accent)" onkeydown="if(event.key==='Enter')apNommer('${E(id)}')"><button type="button" class="jr-btn or" style="width:auto;padding:0 16px" onclick="apNommer('${E(id)}')">OK</button></div>`
+      ? `<div style="display:flex;gap:6px"><input id="ap-nom" aria-label="Nom du téléphone" class="jr-input" maxlength="30" value="${E(a.nom || '')}" style="flex:1;border-color:var(--accent)" onkeydown="if(event.key==='Enter')apNommer('${E(id)}')"><button type="button" class="jr-btn or" style="width:auto;padding:0 16px" onclick="apNommer('${E(id)}')">OK</button></div>`
       : `<div style="font-size:0.9rem;font-weight:700;color:${retire ? 'var(--muted)' : neuf ? 'var(--accent)' : 'var(--text)'}${retire ? ';text-decoration:line-through' : ''}">${neuf ? 'Nouvel appareil' : E(a.nom)}${id === moi ? ' <span style="font-size:0.55rem;color:var(--muted);font-weight:400">(ce téléphone)</span>' : ''}</div>`;
     return `<div class="jr-entree" style="${neuf ? 'border-left:3px solid var(--accent);padding-left:10px' : ''}"><div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="min-width:0;flex:1">${nom}</div>${edition === id ? '' : `<div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">vu ${apQuand(a.der || 0, M)}</div>`}</div>
@@ -8200,7 +8250,7 @@ function apInvBloc() {
       ${apInvCopie === i.cle ? '<div class="ap-inv-s" style="color:var(--up)">Message copié : colle-le dans Messages.</div>' : ''}</div>`;
   } else if (apInvForm) {
     h += `<div class="ap-inv-carte"><div class="ap-inv-t">Qui veux-tu inviter ?</div>
-      <input id="ap-inv-nom" class="jr-input" maxlength="30" placeholder="Nom (ex. : Olivier Gendron)" autocomplete="off" onkeydown="if(event.key==='Enter')apInvCreer()">
+      <input id="ap-inv-nom" aria-label="Nom de la personne invitée" class="jr-input" maxlength="30" placeholder="Nom (ex. : Olivier Gendron)" autocomplete="off" onkeydown="if(event.key==='Enter')apInvCreer()">
       <div id="ap-inv-err" class="ap-inv-s" style="color:var(--down)"></div>
       <div class="ap-acts">${bt('Annuler', 'apInvFermer()')}${bt('Créer l\'invitation', 'apInvCreer()', 'or')}</div></div>`;
   } else {
@@ -8284,7 +8334,8 @@ try { performance.setResourceTimingBufferSize(1000); } catch (e) {}
     try {
       const v = vitesseEnCours, u = String(typeof entree === 'string' ? entree : (entree && entree.url) || '');
       const s = v && VITESSE_SOURCES.find(z => z[2](u));
-      if (s) { const o = v.vol[s[0]] || (v.vol[s[0]] = { l: 0, c: 0, a: 0 }); o.l++; o.c++;
+      if (s && vitesseHors) v.hors.add(new URL(u, location.href).href);   // v2.90 : ouvrir le journal rallongeait « Tout reçu »
+      else if (s) { const o = v.vol[s[0]] || (v.vol[s[0]] = { l: 0, c: 0, a: 0 }); o.l++; o.c++;
         p.then(() => { o.c--; }, () => { o.c--; o.a++; }); }
     } catch (e) {}
     return p;
@@ -8298,7 +8349,7 @@ function vitesseCalculer(v) {
   try { E = performance.getEntriesByType('resource'); } catch (e) {}
   for (const x of E) {
     if (!(x.startTime >= v.p0 && x.startTime <= v.p0 + VITESSE_FENETRE)) continue;
-    const s = VITESSE_SOURCES.find(z => z[2](String(x.name))); if (!s) continue;
+    const s = VITESSE_SOURCES.find(z => z[2](String(x.name))); if (!s || (v.hors && v.hors.has(x.name))) continue;
     const o = src[s[0]] || (src[s[0]] = { n: 0, ms: 0 });
     o.n++; o.ms = Math.max(o.ms, Math.round(x.responseEnd - v.p0));
   }
@@ -8348,7 +8399,7 @@ function vitesseDebut() {
   try {
     vitesseFinir();
     vitesseNb++;
-    vitesseEnCours = { t: Date.now(), p0: performance.now(), type: vitesseNb === 1 ? 'ouverture' : 'actualisation', debits: null, vol: {} };
+    vitesseEnCours = { t: Date.now(), p0: performance.now(), type: vitesseNb === 1 ? 'ouverture' : 'actualisation', debits: null, vol: {}, hors: new Set() };
     vitesseEnCours.minut = setTimeout(vitesseFinir, VITESSE_FENETRE);
   } catch (e) { vitesseEnCours = null; }
 }
@@ -8454,6 +8505,47 @@ async function diagOuvrir() {
   html += `<div class="jr-note">Lu dans l'app telle qu'elle est maintenant, sans nouvelle requête. Pour tout revérifier : ferme, touche « Actualiser », puis rouvre le diagnostic. Orange hors saison est normal pour les pêcheurs, montaisons et températures.</div>`;
   jrMontrer('<b>Diagnostic</b><span>Sources et téléphone</span>', html);
 }
+// ─── v2.90 : VOICEOVER ET CLAVIER ────────────────────────────────────────────
+// Écran ouvert (journal, passage de la run…) : le fond devient inerte, le lecteur d'écran part
+// du titre, et à la fermeture il revient où il était. On suit la classe « on » des écrans : tous
+// les chemins d'ouverture et de fermeture passent par elle, le fond ne peut pas rester bloqué.
+(function () {
+  const jr = document.getElementById('jr-ecran'), mt = document.getElementById('mont-ecran');
+  const fond = ['header', '.status-bar', '.filters', '#stationGrid', 'footer'].map(q => document.querySelector(q)).filter(Boolean);
+  let ouvert = null, retour = null;
+  const viser = e => { if (!e.contains(document.activeElement)) { const h = e.querySelector('h2'); if (h) h.focus({ preventScroll: true }); } };
+  const suivre = () => {
+    const haut = jr.classList.contains('on') ? jr : mt.classList.contains('on') ? mt : null;
+    if (haut && !ouvert) { const a = document.activeElement; retour = a && a !== document.body && !haut.contains(a) ? a : null; }
+    fond.forEach(e => { e.inert = !!haut; }); mt.inert = haut === jr;
+    if (haut && haut !== ouvert) viser(haut);
+    if (!haut && ouvert && retour && retour.isConnected) retour.focus({ preventScroll: true });
+    if (!haut) retour = null;
+    ouvert = haut;
+  };
+  if (window.MutationObserver) {
+    const o = new MutationObserver(suivre);
+    [jr, mt].forEach(e => o.observe(e, { attributes: true, attributeFilter: ['class'] }));
+    let titre = '';   // autre page dans le même écran (journal → bilan) : repartir du titre
+    new MutationObserver(() => { const t = document.getElementById('jr-titre').textContent; if (t !== titre) { titre = t; if (jr.classList.contains('on')) viser(jr); } })
+      .observe(document.getElementById('jr-titre'), { childList: true, subtree: true });
+  }
+  const mode = c => document.documentElement.classList.toggle('clavier', c);
+  document.addEventListener('pointerdown', () => mode(false), true);
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (['Tab', 'Enter', ' ', 'Escape'].includes(e.key) && !(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && e.key !== 'Tab')) mode(true);
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('[role="button"][tabindex]')) { e.preventDefault(); t.click(); return; }
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    const carte = document.getElementById('fo-carte');   // du dessus vers le dessous
+    if (document.getElementById('qdn-fond')) qdnFermer();
+    else if (document.getElementById('jr-part')) jrPartFermer();
+    else if (carte) carte.remove();
+    else if (jr.classList.contains('on')) jrFermer();
+    else if (mt.classList.contains('on')) fermerMontaison();
+  });
+})();
 crPied(false);
 // v2.66 : espaces insécables devant « : » et « » », et après « « » : plus de « » » seul en début de ligne.
 const qdnInsec = t => t.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
