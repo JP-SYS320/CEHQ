@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.92">
+<meta name="currentrun-version" content="2.93">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -779,6 +779,16 @@
   .fv-pm .r span:last-child{color:var(--up); white-space:nowrap}
   .fv-pm .r .nuit{opacity:0.6}
   .fv-pm .r .nuit span:last-child{color:var(--muted)}
+  /* v2.93 : la journée en courbe */
+  .fv-svg{display:block; width:100%; margin-top:8px}
+  .fv-svg text{font-family:inherit}
+  .fv-b{fill:#ffd24a} html.clair .fv-b{fill:#c98a00}
+  .fv-run{display:grid; gap:3px 8px; margin-top:8px; font-size:0.7rem; align-items:baseline}
+  .fv-run span{color:var(--text); white-space:nowrap}
+  .fv-run small{font-size:0.6875rem; color:var(--muted); white-space:nowrap}
+  .fv-run b{font-weight:700; color:var(--accent); white-space:nowrap}
+  .fv-run b.nuit{color:var(--muted); font-weight:400}
+  @media (max-width: 360px){ .fv-run{font-size:0.62rem; gap:4px 6px} .fv-run small{font-size:0.6rem} }
   @media (max-width: 360px){ .fv-pm{grid-template-columns:70px minmax(0,1fr); gap:6px} .fv-pm .r{font-size:0.62rem; line-height:2} }
   .fv-pms{display:flex; flex-wrap:wrap; gap:4px 18px; border-top:1px solid rgba(var(--acc-rgb),0.18); padding-top:8px; font-size:0.72rem; color:var(--muted)}
   .fv-pms b{color:var(--debit-color); font-size:0.95rem}
@@ -1280,7 +1290,7 @@ function viaProxy(u) { return CR_WORKER + '/?url=' + encodeURIComponent(u) + '&a
 // checkPassword relance tout (refreshAll).
 function fetchProxy(u, opts) {
   if (!CR_CLE || crEnAttente) return Promise.resolve(new Response('Pas de cle', { status: 401 }));
-  return fetch(viaProxy(u), opts).then(x => { reseauT = Date.now(); return x; });   // v2.86 : le réseau passe
+  return fetch(viaProxy(u), opts).then(x => { if (x.status === 503 && x.type === 'default') return x; reseauT = Date.now(); if (x.ok) recuBon(); return x; });   // v2.86 : le réseau passe (pas la réponse « offline » fabriquée par le service worker, seule de type « default ») ; v2.93 : une source a vraiment donné quelque chose
 }
 // Numéro d'appareil tiré au hasard à la première ouverture (anonyme : il ne dit
 // rien de la personne). Sert au compte des appareils (crVu, plus bas).
@@ -1528,7 +1538,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.92<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.93<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1754,13 +1764,13 @@ const GUIDE = [
     '<b>Corriger une prise</b> : touche-la dans le journal. « Supprimer cette prise » est tout en bas.',
     '<b>Bilan</b> : touche le résumé de la saison.',
     '<b>Partager une prise</b> : ouvre la prise, puis envoie l\'image par texto, avec ta photo si tu veux.',
-    '<b>Réservations</b> : note tes voyages à venir. Touches-en une pour sa fiche : marées, lever, coucher et lune de chaque jour, même sans réseau. Elles s\'effacent une fois passées.',
+    '<b>Réservations</b> : note tes voyages à venir. Touches-en une pour sa fiche : chaque jour en courbe, avec la marée, le lever, le coucher et la lune, même sans réseau. Barre jaune : la run traverse le secteur. Elles s\'effacent une fois passées.',
     '<b>Mon été</b> : dans le journal, un calendrier de la saison avec tes réservations et les lunes. Touche un voyage pour ouvrir sa fiche.',
     '<b>Exporter</b> : le journal est seulement sur ton téléphone. Garde ce fichier dans Fichiers ou envoie-le-toi par courriel.',
     '<b>Importer</b> : remet dans le journal les prises et les réservations du fichier exporté, sans rien ajouter en double.'
   ]],
   ['L\'app', [
-    '<b>Actualiser</b> : l\'app se met à jour quand tu y reviens ; le bouton sert à forcer. « MAJ » donne l\'heure des dernières données.',
+    '<b>Actualiser</b> : l\'app se met à jour quand tu y reviens ; le bouton sert à forcer. « MAJ » donne l\'heure des dernières données. « Sans réponse » : les sources sont en panne, pas ton téléphone.',
     '<b>Sans réseau</b> : l\'app s\'ouvre avec les dernières données reçues. Ouvre-la la veille d\'une sortie : marées, lever, coucher et Passage de la run restent justes pendant 4 jours.',
     '<b>Plein soleil</b> : touche le soleil en haut pour un fond clair.',
     '<b>Nouveau téléphone</b> : exporte ton journal sur l\'ancien, demande un nouveau code d\'invitation à JP, puis importe le fichier sur le nouveau.',
@@ -1999,9 +2009,11 @@ const MSP_PORTES = {
 let wfsCache = null, wfsCacheTime = 0, wfsIndex = null, wfsPending = null;
 // v1.73 : heure de la dernière vraie réponse du serveur MSP (voir fetchPorteMSP
 // et la ligne MAJ dans refreshAll).
-let mspJointT = 0;
+let mspJointT = 0, mspOkT = 0;   // v2.93 : mspOkT = la dernière BONNE réponse
 // v2.86 : dernière réponse du worker (jamais resservie par le service worker) : preuve que le réseau passe.
-var reseauT = 0;
+var reseauT = 0, recuT = 0, majAttente = null;
+// v2.93 : bonne réponse arrivée. Si l'en-tête disait « Sans réponse », il se corrige tout de suite.
+function recuBon() { recuT = Date.now(); if (majAttente) { const f = majAttente; majAttente = null; f(); } }
 // Sans réseau, le service worker ressert la dernière liste Vigilance sans le dire. Les 339 stations
 // donnent toujours une mesure plus récente d'une heure à l'autre : la même liste plus d'une heure
 // après l'avoir reçue = une copie gardée, pas une réponse.
@@ -2065,7 +2077,7 @@ async function fetchPorteMSP(url) {
     if (!data || !Array.isArray(data.features) || !data.features.length)
       throw new Error('Réponse MSP vide');
     let copie = false; try { copie = mspEstCopie(data); } catch (e) {}
-    if (joint && !copie) mspJointT = Date.now();   // v2.86
+    if (joint && !copie) mspJointT = mspOkT = Date.now();   // v2.86
     return data;
   } finally {
     clearTimeout(tmout);
@@ -4239,6 +4251,7 @@ async function loadStation(stationId) {
 function refreshAll() {
   updateMoon();   // v2.81 : le compte de jours suit la date, même si l'app est restée ouverte plusieurs jours
   purgerCachesAnciens();   // v1.75 : sans effet sauf au changement de jour
+  majAttente = null;   // v2.93
   const btn = document.getElementById('refreshAll');
   // Forcer le blur pour retirer focus collé sur iOS PWA
   btn.blur();
@@ -4265,7 +4278,7 @@ function refreshAll() {
     // vraie mise à jour (retenue d'une ouverture à l'autre). Avant, elle
     // affichait l'heure du moment même sans réseau : au bord de l'eau, on
     // croyait les données fraîches. Les cartes gardent leur heure de mesure.
-    const enLigne = navigator.onLine !== false && Math.max(mspJointT, reseauT) >= refreshStartedAt - 6 * 60 * 1000;   // v2.86
+    const enLigne = navigator.onLine !== false && Math.max(mspOkT, recuT) >= refreshStartedAt - 6 * 60 * 1000;   // v2.86 ; v2.93 : toutes les sources en panne = pas d'heure neuve
     if (!enLigne) {
       const der = parseInt(lireStockage('maj_t') || '', 10);
       let quand = '';
@@ -4273,7 +4286,9 @@ function refreshAll() {
         const q = partiesQc(der);
         quand = dateQc(der) === dateQc(now) ? ` · MAJ ${pad2(q.h)}:${pad2(q.mi)}` : ` · MAJ ${jourCourtFr(der)}`;
       }
-      lu.textContent = 'Hors ligne' + quand;
+      const muet = navigator.onLine !== false && Math.max(mspJointT, reseauT) >= refreshStartedAt - 6 * 60 * 1000;   // v2.93 : le réseau passe, mais aucune source ne donne rien
+      if (muet) majAttente = markDone;
+      lu.textContent = (muet ? 'Sans réponse' : 'Hors ligne') + quand;
       return;
     }
     try { localStorage.setItem('maj_t', String(now.getTime())); } catch (e) {}
@@ -7323,7 +7338,8 @@ function soleilQc(lat, lng, ymd) {
   };
   return { lever: instant(1), coucher: instant(-1) };
 }
-// Pleines mers des voyages : { id: { cle, hm: [[ms, hauteur]…], le } }
+// Marées des voyages : { id: { cle, hm: [[ms, hauteur]…], bm: pareil (v2.93), le } }. Basses mers à part : une
+// version d'avant ne les prendra jamais pour des pleines mers.
 const RV_MAREES = 'voyage_marees';
 const rsCleMaree = r => r.st + '|' + r.du + '|' + r.au, rsAMarees = r => { const s = STATION_MAP[r.st]; return !!(s && (s.iwls || s.iwlsCode)); };
 function rsMareesLire() { try { const o = JSON.parse(lireStockage(RV_MAREES) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
@@ -7332,18 +7348,42 @@ function rsHautes(r) {   // null = pas encore reçues
   const L = o.hm.filter(x => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]));
   return L.length || o.le === todayStr ? L : null;
 }
+// v2.93 : hautes et basses mers ensemble [ms, hauteur, haute ?], pour la courbe ; null = pas encore reçues au complet.
+function rsExtremes(r) {
+  const h = rsHautes(r), o = h && rsMareesLire()[r.id]; if (!o || !Array.isArray(o.bm)) return null;
+  const bon = x => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]);
+  return h.map(x => [x[0], x[1], 1]).concat(o.bm.filter(bon).map(x => [x[0], x[1], 0])).sort((a, b) => a[0] - b[0]);
+}
+// La journée de minuit à minuit : nuit, lever, coucher, marée, et la run en jaune (pâle hors des heures de pêche).
+// Entre deux marées, la hauteur suit un cosinus (forme habituelle) ; les heures et hauteurs écrites sont celles de la source.
+function fvCourbe(d, E, x, runs) {
+  const W = Math.max(230, Math.min(560, innerWidth - 60)), H = 116, t0 = msQc(d), t1 = msQc(decalerJourQc(d, 1)), X = t => (t - t0) / (t1 - t0) * W, u = 'c' + d.replace(/-/g, '');
+  const v = E.map(e => e[1]), bas = Math.min(...v), haut = Math.max(...v), Y = z => H - 24 - (z - bas) / Math.max(0.2, haut - bas) * (H - 62), n1 = z => z.toFixed(1), P = [];
+  for (let i = 0; i < E.length - 1; i++) { const [a, b] = E[i], [c, e] = E[i + 1]; if (c < t0 || a > t1) continue; for (let k = 0; k <= 16; k++) { const f = k / 16; P.push(n1(X(a + (c - a) * f)) + ' ' + n1(Y(b + (e - b) * (1 - Math.cos(Math.PI * f)) / 2))); } }
+  const autour = E.filter((e, i) => (E[i + 1] || [-Infinity])[0] > t0 && (E[i - 1] || [Infinity])[0] < t1);   // du dernier avant minuit au premier après
+  if (autour.length < 3 || autour[0][0] > t0 || autour[autour.length - 1][0] < t1 || autour.some((e, i) => i && (e[0] - autour[i - 1][0] > 16 * 3600000 || e[2] === autour[i - 1][2]))) return '';   // un trou ou deux hautes de suite : on n'invente pas de courbe
+  const L = 'M' + P.join('L'), pc = t => Math.max(0, Math.min(1, (t - t0) / (t1 - t0))), q = 2400000, G = [[t0, '#0a1020'], [x.lever - 2 * q, '#141b35'], [x.lever, '#c9794a'], [x.lever + 2 * q, '#2a5a78'], [x.coucher - 2 * q, '#2a5a78'], [x.coucher, '#b5603f'], [x.coucher + 2 * q, '#141b35'], [t1, '#0a1020']];
+  const bord = (t, m) => Math.max(m, Math.min(W - m, X(t))), HM = E.filter(e => e[2] && e[0] >= t0 && e[0] < t1);
+  const lane = runs.map(([a, z], k) => { const g = Math.max(t0, a), f = Math.min(t1, z); if (f - g < 600000) return ''; const o1 = Math.max(g, x.lever - 3600000), o2 = Math.min(f, x.coucher + 3600000), r = (m, n, o) => n > m ? `<rect x="${n1(X(m))}" y="${H + 8}" width="${n1(X(n) - X(m))}" height="14" class="fv-b" opacity="${o}"/>` : '';
+    const xp = Math.min(X(f), X(Math.max(g, o2))) - 27; return `<g clip-path="url(#${u}r${k})">${r(g, f, 0.22)}${r(o1, o2, 0.55)}</g><clipPath id="${u}r${k}"><rect x="${n1(X(g))}" y="${H + 8}" width="${n1(X(f) - X(g))}" height="14" rx="7"/></clipPath>` + (X(Math.max(g, o2)) - X(g) > 34 ? `<path transform="translate(${n1(xp + 24)} ${H + 11.6}) scale(-0.2 0.2)" d="M2 17C10 8 28 3 50 3c22 0 40 6 52 11l14-8c-3 7-3 15 0 22l-14-8C90 25 72 31 50 31 28 31 10 26 2 17z" fill="#ffd24a" stroke="#0b1218" stroke-width="4" paint-order="stroke"/>` : ''); }).join('');
+  const dit = HM.map(e => `pleine mer ${montMs(e[0])}, ${e[1].toFixed(2).replace('.', ',')} mètres`).join(' ; ');
+  return `<svg class="fv-svg" viewBox="0 0 ${W} ${H + (runs.length ? 24 : 0)}" role="img" aria-label="Lever ${montMs(x.lever)}, coucher ${montMs(x.coucher)} ; ${dit}"><defs><clipPath id="${u}"><rect width="${W}" height="${H}" rx="9"/></clipPath><linearGradient id="${u}g">${G.map(([t, c]) => `<stop offset="${pc(t).toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient></defs>
+    <g clip-path="url(#${u})"><rect width="${W}" height="${H}" fill="url(#${u}g)"/><path d="${L}L${P[P.length - 1].split(' ')[0]} ${H}L${P[0].split(' ')[0]} ${H}Z" fill="#0b3550" opacity="0.88"/><path d="${L}" fill="none" stroke="#9cd0ff" stroke-width="2.2"/></g>
+    ${HM.map(e => `<circle cx="${n1(X(e[0]))}" cy="${n1(Y(e[1]))}" r="3.4" fill="#fff"/><text x="${n1(bord(e[0], 22))}" y="${n1(Y(e[1]) - 8)}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${montMs(e[0])}</text><text x="${n1(bord(e[0], 22))}" y="${n1(Y(e[1]) + 15)}" text-anchor="middle" font-size="10.5" fill="#d8ebfa">${e[1].toFixed(2).replace('.', ',')} m</text>`).join('')}
+    <text x="${n1(bord(x.lever, 24))}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="#ffdcbd">↑ ${montMs(x.lever)}</text><text x="${n1(bord(x.coucher, 24))}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="#ffdcbd">↓ ${montMs(x.coucher)}</text>${lane}</svg>`;
+}
 let rsMareesEnCours = false, rsMareesEchec = 0;
 async function rsMareesCompleter(force) {
   if (rsMareesEnCours || navigator.onLine === false || (!force && Date.now() - rsMareesEchec < 60000)) return;
   rsMareesEnCours = true;
   try {
     for (const r of rsLire().filter(x => x.au >= todayStr && rsAMarees(x)).sort((a, b) => (jrVue === 'fiche:' + b.id) - (jrVue === 'fiche:' + a.id) || rsTri(a, b))) {   // la fiche ouverte d'abord
-      if (rsHautes(r)) continue;
-      const hm = await rsMareesChercher(r).catch(() => null);
-      if (!hm) { rsMareesEchec = Date.now(); rsMareesEnCours = false; if (String(jrVue).startsWith('fiche:')) rsFiche(jrVue.slice(6), true); return; }
+      if (rsExtremes(r)) continue;   // v2.93 : reçues par une version d'avant (sans basses mers) : redemandées une fois
+      const M = await rsMareesChercher(r).catch(() => null);
+      if (!M) { rsMareesEchec = Date.now(); rsMareesEnCours = false; if (String(jrVue).startsWith('fiche:')) rsFiche(jrVue.slice(6), true); return; }
       const tous = rsLire(), O = rsMareesLire(), N = {};
       tous.forEach(x => { if (O[x.id] && O[x.id].cle === rsCleMaree(x)) N[x.id] = O[x.id]; });   // voyages effacés ou changés : leurs marées aussi
-      if (tous.some(x => x.id === r.id && rsCleMaree(x) === rsCleMaree(r))) N[r.id] = { cle: rsCleMaree(r), hm, le: todayStr };
+      if (tous.some(x => x.id === r.id && rsCleMaree(x) === rsCleMaree(r))) N[r.id] = { cle: rsCleMaree(r), hm: M.hm, bm: M.bm, le: todayStr };
       if (!safeSetItem(RV_MAREES, JSON.stringify(N))) break;
       if (jrVue === 'fiche:' + r.id) rsFiche(r.id, true);
       await new Promise(z => setTimeout(z, 800));   // une à la fois, sans presser la source
@@ -7351,14 +7391,14 @@ async function rsMareesCompleter(force) {
   } finally { rsMareesEnCours = false; }
 }
 async function rsMareesChercher(r) {
-  const s = STATION_MAP[r.st], uuid = s.iwls || await resolveIwlsUuid(s.iwlsCode); if (!uuid) return [];
+  const s = STATION_MAP[r.st], uuid = s.iwls || await resolveIwlsUuid(s.iwlsCode); if (!uuid) return { hm: [], bm: [] };
   const iso = ms => new Date(ms).toISOString().slice(0, 19) + 'Z';   // de la veille (run de la marée du soir) au lendemain midi
   const q = await jrFetch(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${uuid}/data?time-series-code=wlp-hilo&from=${iso(msQc(decalerJourQc(r.du, -1)))}&to=${iso(msQc(decalerJourQc(r.au, 1), 12))}`);
   if (!q.ok) return null;
   const d = JSON.parse(q.txt); if (!Array.isArray(d)) return null;
   const L = d.filter(x => x && typeof x.value === 'number' && Number.isFinite(x.value) && Math.abs(x.value) < 100 && x.eventDate != null && !isNaN(new Date(x.eventDate).getTime()))
     .map(x => [new Date(x.eventDate).getTime(), x.value]).sort((a, b) => a[0] - b[0]), T = mareeTypes(L.map(x => x[1]));
-  return L.filter((x, i) => T[i] === 'HM');
+  return { hm: L.filter((x, i) => T[i] === 'HM'), bm: L.filter((x, i) => T[i] === 'BM') };   // v2.93 : les basses mers aussi, pour tracer la courbe
 }
 const ETE_COUL = ['--debit-color', '--up', '--accent', '--chaud', '--down-texte'];
 function eteOuvrir() {
@@ -7388,7 +7428,7 @@ function eteOuvrir() {
 // Fiche d'un voyage. garder = redessinée quand les marées arrivent (le défilement ne bouge pas).
 function rsFiche(id, garder) {
   const r = rsLire().find(x => x.id === id); if (!r) return jrOuvrirJournal();
-  const s = STATION_MAP[r.st], riv = MONT_RIVIERES[r.st], H = 3600000, reste = rsJours(r.du), cours = r.du <= todayStr, aM = rsAMarees(r), hm = aM ? rsHautes(r) : null;
+  const s = STATION_MAP[r.st], riv = MONT_RIVIERES[r.st], H = 3600000, reste = rsJours(r.du), cours = r.du <= todayStr, aM = rsAMarees(r), hm = aM ? rsHautes(r) : null, ext = hm && rsExtremes(r);
   const JS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], nb2 = v => v.toFixed(2).replace('.', ',') + ' m';
   const sol = {}, soleil = d => sol[d] || (sol[d] = soleilQc(s.lat, s.lng, d)), nuit = t => { const x = soleil(dateQc(t)); return t < x.lever - H || t > x.coucher + H; };
   const lune = d => { const v = decalerJourQc(d, -1), w = decalerJourQc(d, 1), q = (L, n) => L.includes(d) ? n : L.includes(v) ? n + ' la veille' : L.includes(w) ? n + ' le lendemain' : '';
@@ -7402,11 +7442,18 @@ function rsFiche(id, garder) {
       const A = t + a * H, Z = t + z * H, na = nuit(A), nz = nuit(Z);
       return `<div${na && nz ? ' class="nuit"' : ''}><span>${nom}</span><span>${na && nz ? '☾ ' : na || nz ? '◐ ' : ''}${Z - A < 72000 ? h(A) : h(A) + ' – ' + h(Z)}${dj(A)}</span></div>`; }).join('')}</div></div>`;
   };
-  let jours = '';
+  let jours = '', nC = 0;   // nC : jours dessinés en courbe
   for (let d = r.du > todayStr ? r.du : todayStr, n = 0; d <= r.au && n < 62; d = decalerJourQc(d, 1), n++) {
     const x = soleil(d), [, m, j] = d.split('-').map(Number), P = (hm || []).filter(([t]) => dateQc(t) === d);
     // Premier jour affiché : la marée de la veille compte si sa run est encore là au début de la pêche
     if (riv && !n && hm) { const v = hm.filter(([t]) => dateQc(t) === decalerJourQc(d, -1)).pop(); if (v && v[0] + bouts[1].e[1] * H > x.lever - H) P.unshift(v); }
+    const courbe = ext && ext.length ? fvCourbe(d, ext, x, riv ? P.map(([t]) => [t + bouts[0].e[0] * H, t + bouts[1].e[1] * H]) : []) : '';
+    if (courbe) {   // v2.93 : la journée en courbe ; sans les basses mers (gardées par une version d'avant), le texte d'avant
+      nC++; const cel = (t, [a, z]) => { const A = t + a * H, Z = t + z * H, na = nuit(A), nz = nuit(Z); return `<b${na && nz ? ' class="nuit"' : ''}>${na && nz ? '☾ ' : na || nz ? '◐ ' : ''}${Z - A < 72000 ? h2(A) : h2(A) + '–' + h2(Z)}${dateQc(A) > d ? ' +1j' : ''}</b>`; }, h2 = z => montMs(z);
+      jours += `<div class="mont-bloc"><div class="fv-jour"><b>${JS[new Date(d + 'T12:00:00Z').getUTCDay()]} ${j === 1 ? '1er' : j} ${JR_MOIS_LONG[m - 1]}</b><span>${d === todayStr ? 'Aujourd\'hui · ' : ''}${lune(d)}</span></div>${courbe}`
+        + (P.length && riv ? `<div class="fv-run" style="grid-template-columns:minmax(0,1fr) repeat(${P.length},auto)"><small>Marée de</small>${P.map(([t]) => `<small>${montMs(t)}${dateQc(t) < d ? ' (veille)' : ''}</small>`).join('')}${bouts.map(b => `<span>${b.nom}</span>${P.map(([t]) => cel(t, b.e)).join('')}`).join('')}</div>` : '') + '</div>';
+      continue;
+    }
     jours += `<div class="mont-bloc"><div class="fv-jour"><b>${JS[new Date(d + 'T12:00:00Z').getUTCDay()]} ${j === 1 ? '1er' : j} ${JR_MOIS_LONG[m - 1]}</b><span>${d === todayStr ? 'Aujourd\'hui · ' : ''}${lune(d)}</span></div>
       <div class="fv-note" style="margin:4px 0 ${P.length ? 8 : 0}px">Lever ${montMs(x.lever)} · coucher ${montMs(x.coucher)}</div>${riv ? P.map(q => lignePm(q, d)).join('')
         : P.length ? `<div class="fv-pms"><span>Pleine mer</span>${P.map(([t, v]) => `<span><b>${montMs(t)}</b> ${nb2(v)}</span>`).join('')}</div>` : ''}</div>`;
@@ -7417,10 +7464,10 @@ function rsFiche(id, garder) {
   jrVue = 'fiche:' + id; jrForm = null;
   jrMontrer(`Fiche <b>de voyage</b><span>${jrEsc(s.name)}${r.sec ? ' · ' + jrEsc(r.sec) : ''}</span>`,
     `<div class="mont-bloc fv-tete"><div class="jr-taille" style="width:62px">${cours ? '<b style="font-size:0.8rem">EN</b><span>COURS</span>' : `<b>${reste}</b><span>${reste > 1 ? 'JOURS' : 'JOUR'}</span>`}</div><div style="min-width:0"><div class="t">${rsDates(r)}</div>${r.note ? `<div class="fv-note">${jrEsc(r.note)}</div>` : ''}${etat ? `<div class="fv-note">${etat}</div>` : ''}</div></div>`
-    + jours + (riv && hm && hm.length ? '<div class="jr-aide" style="margin:10px 18px 0">Passage de la run estimé d\'après la marée, à la première et à la dernière fosse du secteur. ☾ hors des heures de pêche, ◐ à cheval.</div>' : '')
+    + jours + (riv && hm && hm.length ? `<div class="jr-aide" style="margin:10px 18px 0">${nC ? 'En jaune : la run traverse le secteur, estimée d\'après la marée. Heures à la première et à la dernière fosse' : 'Passage de la run estimé d\'après la marée, à la première et à la dernière fosse du secteur'}. ☾ hors des heures de pêche, ◐ à cheval.</div>` : '')
     + `<div style="margin:14px 16px"><button type="button" class="jr-btn" onclick="rsModifier('${jrEsc(id)}')">Modifier la réservation</button><button type="button" class="jr-btn" onclick="eteOuvrir()">Mon été ${eteAn()}</button><button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button></div>`);
   e.scrollTop = y;
-  if (!garder && aM && hm === null) rsMareesCompleter(true);
+  if (!garder && aM && !ext) rsMareesCompleter(true);
 }
 function rsNouvelle() { jrForm = { resa: true, id: null, st: '', sec: '', du: '', au: '', note: '' }; rsRendreForm(); }
 function rsModifier(id) {
@@ -7966,6 +8013,11 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
+  // v2.93 : une note à part ; qui a déjà lu celles de la 2.89 ne les revoit pas. Pour que la note 2.47 reste
+  // visible aux amis encore en 2.40 (décision de JP), elle est maintenant réunie à la 2.73.
+  '2.93': [
+    '<b>La journée en courbe</b> : dans la fiche d\'un voyage, chaque jour devient un dessin : la nuit, le lever, le coucher et la marée. À la Sainte-Anne et à la Petite Cascapédia, la barre jaune montre quand la run traverse le secteur ; elle pâlit hors des heures de pêche.'
+  ],
   // v2.89 : notes 2.78 à 2.89 réunies (décisions de JP, déc. 2026) pour que la note 2.47
   // reste dans les 3 dernières versions des amis encore en 2.40.
   '2.89': [
@@ -7987,10 +8039,8 @@ const NOUVEAUTES = {
     '<b>Réservations</b> : dans le journal, note tes réservations à venir (rivière, secteur, dates). Elles s\'effacent toutes seules une fois le voyage passé.',
     '<b>Débit prévu</b> : touche la petite courbe de prévision à côté du débit pour voir le débit prévu des 4 prochains jours.',
     '<b>Lunes de la saison</b> : touche la barre des lunes en haut (NL = nouvelle lune, PL = pleine lune) pour voir leurs dates de juin à septembre.',
-    '<b>Marées plus lisibles</b> : la hauteur sous chaque pleine mer (Passage de la run) et le « dans 2 h 24 » de la prochaine marée sont plus gros.'
-  ],
-  // v2.47 : ce qui touche les amis depuis la v2.30 (le reste est réservé à JP ou invisible).
-  '2.47': [
+    '<b>Marées plus lisibles</b> : la hauteur sous chaque pleine mer (Passage de la run) et le « dans 2 h 24 » de la prochaine marée sont plus gros.',
+    // les deux suivantes : note 2.47
     '<b>Photo dans le partage</b> : dans le journal, « Partager cette prise » ouvre maintenant un aperçu. Touche « Ajouter une photo » : ta photo de la prise remplace le médaillon.',
     '<b>Sauvegarde du journal</b> : tes prises ne sont que sur ton téléphone. Quand il faut, le journal te propose « Exporter » : garde le fichier, il te permet de tout retrouver si tu changes de téléphone.'
   ],
