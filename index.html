@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.93">
+<meta name="currentrun-version" content="2.94">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1538,7 +1538,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.93<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.94<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -3350,6 +3350,28 @@ async function fetchTides(s) {
 // l'ordre des canaux : si GINU reordonne son tableau de bord, rien ne casse.
 //
 // Cache 15 min — la station publie aux 20 min, inutile de la marteler.
+// v2.94 : la sonde se tait (rien dans les dernières 24 h). On demande, une fois par jour, son dernier signal de
+// l'année : le Diagnostic dit alors depuis quand, au lieu de supposer que c'est la saison.
+// Gardé : { j: jour demandé, eau: [instant, valeur] ou null }
+async function sondeDernier(s) {
+  const cle = 'sonde_' + s.id, d = sondeLire(s.id); if (d && d.j === todayStr) return;
+  try {
+    const r = await jrFetch('https://www.licor.cloud/api/v2/timeseriesdata', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      channels: s.licor.ch.map(u => ({ channelUUID: u, channelType: 'dataChannel', metricName: 'com.onset.sensordata.temperature_si', aggregationFunction: 'avg', aggregationInterval: { value: 1, unit: 'minutes' }, limit: 1, order: 'desc' })),
+      time: { relative: { last: 365, unit: 'days' } }, dashboardUUID: s.licor.dash }) }, 20000);
+    if (!r.ok) return;
+    const L = JSON.parse(r.txt).value.records, e = L.find(x => x && /water/i.test(x.sensorLabel || '')), q = e && e.datum && e.datum.valid && e.datum.valid[0];
+    const t = q ? new Date(q[0]).getTime() : NaN;
+    safeSetItem(cle, JSON.stringify({ j: todayStr, eau: Number.isFinite(t) && Number.isFinite(q[1]) ? [t, q[1]] : null }));
+  } catch (e) {}
+}
+function sondeLire(id) { try { const o = JSON.parse(lireStockage('sonde_' + id) || 'null'); return o && typeof o === 'object' && (o.eau === null || (Array.isArray(o.eau) && o.eau.every(Number.isFinite) && o.eau.length === 2)) ? o : null; } catch (e) { return null; } }
+function sondeDit(id) {
+  const o = sondeLire(id); if (!o) return 'aucune mesure reçue';
+  if (!o.eau) return 'aucune mesure depuis un an';
+  const [t, v] = o.eau, j = jourCourtFr(t);
+  return v < -5 || v > 40 ? `sonde défectueuse, valeur impossible (${String(Math.round(v)).replace('-', '−')} °C) le ${j} et plus rien depuis` : `aucune mesure depuis le ${j}`;
+}
 async function fetchTempLicor(s) {
   if (!s.licor) return null;
   marquerVide('templicor', s.id, false);   // v1.67
@@ -3396,7 +3418,7 @@ async function fetchTempLicor(s) {
     clearTimeout(tmout);
     const recs = json && json.value && json.value.records;
     // v1.67 : réponse correcte mais sans relevé (sonde retirée l'hiver) = vide.
-    if (!Array.isArray(recs) || !recs.length) { marquerVide('templicor', s.id, true); return null; }
+    if (!Array.isArray(recs) || !recs.length) { marquerVide('templicor', s.id, true); sondeDernier(s); return null; }
 
     let eau = null, air = null, ts = null;
     recs.forEach(r => {
@@ -3413,7 +3435,7 @@ async function fetchTempLicor(s) {
     });
     // v1.67 : sans relevé d'EAU, le validateur relancerait (il surveille l'eau) :
     // la source a pourtant répondu. Marque vide, mais on garde l'air s'il y est.
-    if (eau === null) marquerVide('templicor', s.id, true);
+    if (eau === null) { marquerVide('templicor', s.id, true); sondeDernier(s); } else retirerStockage('sonde_' + s.id);   // v2.94
     if (eau === null && air === null) return null;
 
     const data = { eau, air, ts };
@@ -5412,10 +5434,10 @@ const FOSSES = {
     source: 'Dépliant de la rivière Sainte-Anne, Destination Chic-Chocs (2021)',
     note: 'Rivière entièrement contingentée. Saison du 15 juin au 30 septembre.',
     sect: [
-      ['Aval', '14 pêcheurs/jour', [[8, 'Hibou', 0], [9, 'Plaqué-Martin', 0], [10, 'Gadelle', 0], [11, 'Épinette-Rouge', 0], [12, 'Étrave', 'x'], [13, 'Plaqué', 0], [14, 'Tête', 0], [15, 'Coude', 0], [16, 'Bassin', 0], [17, 'Cuvillier', 0], [18, 'Hogan', 0], [19, 'Sérénité', 0], [20, 'Piquée', 0], [21, 'Cran', 0], [22, 'Germaine', 0], [23, 'Plaqué-maison', 0], [24, 'Fosse-aux-Fers', 0], [25, 'Bouleaux', 0], [26, 'L’Islet', 't'], [27, 'Strawbridge', 0], [28, 'Pierre Blanche', 0], [29, 'Patate', 0], [30, 'Petit Castor', 0], [31, 'Castor', 0], [32, 'Phillys', 't'], [33, 'Low', 0], [34, 'Wason', 0], [35, 'Beaumont', 0], [36, 'Henriette', 0], [37, 'La Roche', 0], [38, 'Petit Islet', 0], [39, 'Jean', 0], [40, 'Cran Rapide', 't'], [41, 'Rets', 0], [42, 'Cécile', 0], [43, 'Breton', 0], [44, 'Pins', 0], [45, 'Wilson', 0]]],
-      ['Amont à gué', '2 pêcheurs/jour', [[46, 'Cap-Seize', 't'], [47, 'Repose', 0]]],
-      ['Amont avec guides et canot', '4 pêcheurs/jour', [[48, 'Cartier', 0], [49, 'Roger Pelletier', 0], [50, 'L’Islet 2', 0], [51, 'Tourette', 0], [52, 'Grand-Volume', 0], [53, 'Cachée', 0], [54, 'Colonel', 0], [55, 'Petit-Saut', 0], [56, 'Dos-de-Cheval', 0], [57, 'Rivière-à-Martre', 0], [58, 'Cèdres', 0], [59, 'Grand-Plaqué', 0], [60, 'Grande-Fosse', 0]]],
-      ['Amont à gué', '2 pêcheurs/jour', [[61, 'Petite-Place', 0], [62, 'Batture', 0], [63, 'Madame', 't'], [64, 'Plaqué-Malade', 0], [65, 'Caribou', 'x'], [66, 'L’Islet 3', 0], [67, 'Ruisseau', 0], [68, 'Malcom', 't']]]
+      ['Aval', '14 perches/jour', [[8, 'Hibou', 0], [9, 'Plaqué-Martin', 0], [10, 'Gadelle', 0], [11, 'Épinette-Rouge', 0], [12, 'Étrave', 'x'], [13, 'Plaqué', 0], [14, 'Tête', 0], [15, 'Coude', 0], [16, 'Bassin', 0], [17, 'Cuvillier', 0], [18, 'Hogan', 0], [19, 'Sérénité', 0], [20, 'Piquée', 0], [21, 'Cran', 0], [22, 'Germaine', 0], [23, 'Plaqué-maison', 0], [24, 'Fosse-aux-Fers', 0], [25, 'Bouleaux', 0], [26, 'L’Islet', 't'], [27, 'Strawbridge', 0], [28, 'Pierre Blanche', 0], [29, 'Patate', 0], [30, 'Petit Castor', 0], [31, 'Castor', 0], [32, 'Phillys', 't'], [33, 'Low', 0], [34, 'Wason', 0], [35, 'Beaumont', 0], [36, 'Henriette', 0], [37, 'La Roche', 0], [38, 'Petit Islet', 0], [39, 'Jean', 0], [40, 'Cran Rapide', 't'], [41, 'Rets', 0], [42, 'Cécile', 0], [43, 'Breton', 0], [44, 'Pins', 0], [45, 'Wilson', 0]]],
+      ['Amont à gué', '4 perches/jour, tout le secteur', [[46, 'Cap-Seize', 't'], [47, 'Repose', 0]]],
+      ['Amont avec guides et canot', '4 perches/jour', [[48, 'Cartier', 0], [49, 'Roger Pelletier', 0], [50, 'L’Islet 2', 0], [51, 'Tourette', 0], [52, 'Grand-Volume', 0], [53, 'Cachée', 0], [54, 'Colonel', 0], [55, 'Petit-Saut', 0], [56, 'Dos-de-Cheval', 0], [57, 'Rivière-à-Martre', 0], [58, 'Cèdres', 0], [59, 'Grand-Plaqué', 0], [60, 'Grande-Fosse', 0]]],
+      ['Amont à gué', '4 perches/jour, tout le secteur', [[61, 'Petite-Place', 0], [62, 'Batture', 0], [63, 'Madame', 't'], [64, 'Plaqué-Malade', 0], [65, 'Caribou', 'x'], [66, 'L’Islet 3', 0], [67, 'Ruisseau', 0], [68, 'Malcom', 't']]]
     ] },
   '020404': { avenza: 'https://link.avenza.com/JEPz', carte: 'cartes/york-2025.jpg', zoom: 4,
     types: { p: ['p', 'Terrain plat'], m: ['m', 'Pentes douces à moyennes'], a: ['a', 'Pentes abruptes et escaliers'], b: ['b', 'Embarcation requise'] },
@@ -8511,9 +8533,10 @@ function diagAge(t) {
 }
 function diagSources(s) {
   const st = state[s.id] || {}, L = [], t = x => { const v = new Date(x).getTime(); return Number.isFinite(v) ? v : 0; };
-  // v2.92 : d'octobre à mai, pêcheurs, montaisons, jauge et sonde se taisent : normal, donc gris au lieu d'orange.
-  const mois = +todayStr.slice(5, 7), repos = (mois < 6 || mois > 9) && ['Pêcheurs', 'Montaisons', 'CGRMP', 'Température eau'];
-  const H = 3600000, add = (nom, niv, txt) => repos && niv === 'orange' && repos.includes(nom) ? L.push({ nom, niv: 'gris', txt: txt.replace(/ \((hors saison|sonde hors service) \?\)$/, '') + ' (hors saison, normal)' }) : L.push({ nom, niv, txt });
+  // v2.92 : d'octobre à mai, pêcheurs, montaisons et jauge se taisent : gris au lieu d'orange.
+  // v2.94 : pas les sondes d'eau. Elles se sont tues en pleine saison (août et sept. 2026) : c'est une panne.
+  const mois = +todayStr.slice(5, 7), repos = (mois < 6 || mois > 9) && ['Pêcheurs', 'Montaisons', 'CGRMP'];
+  const H = 3600000, add = (nom, niv, txt) => repos && niv === 'orange' && repos.includes(nom) ? L.push({ nom, niv: 'gris', txt: txt.replace(/ \(hors saison \?\)$/, '') + ' (hors saison)' }) : L.push({ nom, niv, txt });
   // Débit : MSP (porte retenue) ou secours CEHQ, selon l'heure affichée.
   const feat = wfsIndex && wfsIndex[s.id], tMsp = feat ? t(normDateMSP(feat.properties.dern_date_prise_valeur_utc)) : 0, tAff = t(st._shownIso);
   if (st.debit == null && /Aucune station/.test(st.msg || '')) add('Débit', 'gris', 'pas de station hydrométrique');
@@ -8538,7 +8561,7 @@ function diagSources(s) {
   if (s.id === '021601' || s.id === 'MITIS') add('Montaisons', st.montaisons && !st.montaisons._vieux ? 'vert' : 'orange', st.montaisons ? (st.montaisons._vieux ? 'dernier compte gardé (source muette)' : 'reçues') : 'rien (hors saison ?)');
   if (s.cgrmp) add('CGRMP', st.pata ? 'vert' : st.pataFini ? 'orange' : 'orange', st.pata ? 'reçue' : st.pataFini ? 'rien (hors saison ?)' : 'pas encore reçue');
   if (s.licor) { const tT = st.tempTs ? t(st.tempTs) : 0;
-    add('Température eau', st.tempEau == null ? 'orange' : Date.now() - tT < 3 * H ? 'vert' : 'orange', st.tempEau == null ? 'rien (sonde hors service ?)' : `${st.tempEau} °C · ${diagAge(tT)}`); }
+    add('Température eau', st.tempEau == null ? 'orange' : Date.now() - tT < 3 * H ? 'vert' : 'orange', st.tempEau == null ? sondeDit(s.id) : `${st.tempEau} °C · ${diagAge(tT)}`); }
   return L;
 }
 // v2.92 : les points à surveiller, une phrase chacun. Une source muette pour 4 rivières ou plus, ou pour toutes celles qui l'ont = un seul point ;
@@ -8546,9 +8569,9 @@ function diagSources(s) {
 let diagTexte = '';
 function diagProblemes(fiches, charge) {
   const P = [], mal = x => (x.niv === 'rouge' || x.niv === 'orange') && !(charge && /^pas encore/.test(x.txt)), R = fiches.map(f => ({ s: f.s, L: f.L.filter(mal) }));
-  const parSource = {}; R.forEach(f => f.L.forEach(x => (parSource[x.nom] = parSource[x.nom] || []).push(x)));
+  const parSource = {}; R.forEach(f => f.L.forEach(x => (parSource[x.nom] = parSource[x.nom] || []).push({ ...x, riv: f.s.name })));
   const ayant = nom => fiches.filter(f => f.L.some(x => x.nom === nom)).length;
-  Object.entries(parSource).forEach(([nom, L]) => { if (L.length >= 4 || (L.length > 1 && L.length === ayant(nom))) { P.push({ niv: L.some(x => x.niv === 'rouge') ? 'rouge' : 'orange', nom: `${nom} · ${L.length} rivières`, txt: L[0].txt.charAt(0).toUpperCase() + L[0].txt.slice(1) + '.' }); R.forEach(f => { f.L = f.L.filter(x => x.nom !== nom); }); } });
+  Object.entries(parSource).forEach(([nom, L]) => { if (L.length >= 4 || (L.length > 1 && L.length === ayant(nom))) { P.push({ niv: L.some(x => x.niv === 'rouge') ? 'rouge' : 'orange', nom: `${nom} · ${L.length} rivières`, txt: L.length < 4 && new Set(L.map(x => x.txt)).size > 1 ? L.map(x => `${x.riv} : ${x.txt}.`).join(' ') : L[0].txt.charAt(0).toUpperCase() + L[0].txt.slice(1) + '.' });   /* v2.94 : raisons différentes = chacune la sienne */ R.forEach(f => { f.L = f.L.filter(x => x.nom !== nom); }); } });
   R.forEach(({ s, L }) => { if (!L.length) return;
     const d = L.find(x => x.nom === 'Débit'), age = d && (d.txt.match(/mesure il y a (\d+) (h|j)/) || []);
     const reste = d ? L.filter(x => x !== d && x.nom !== 'Historique CEHQ' && x.nom !== 'Prévision') : L, T = [];
