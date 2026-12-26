@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.96">
+<meta name="currentrun-version" content="2.97">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1559,7 +1559,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.96<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.97<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -7749,7 +7749,7 @@ function jrOuvrirJournal(msg) {
       <button type="button" class="jr-btn" onclick="document.getElementById('jr-fichier').click()">Importer</button></div>
     <input type="file" id="jr-fichier" accept=".csv,text/csv,text/plain" style="display:none" onchange="jrImporter(this)">
     <div class="jr-msg" id="jr-msg2"></div>
-    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier (prises et réservations) à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
+    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier (prises, réservations et notes) à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
   jrMontrer(`Mon <b>journal</b><span>${jrFiltre ? 'Prises de ' + jrEsc(jrFiltre) : 'Prises notées sur cet iPhone'}</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
@@ -7863,7 +7863,10 @@ function jrBilan(an) {
 }
 function jrMsg(txt, err) {
   const e = document.getElementById('jr-msg2');
-  if (e) { e.textContent = txt; e.className = 'jr-msg' + (err ? ' err' : ''); }
+  if (!e) return;
+  e.textContent = txt; e.className = 'jr-msg' + (err ? ' err' : '');
+  // v2.97 : après un import, le journal remonte en haut ; le message, en bas près des boutons, restait hors de l'écran
+  const r = e.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 20) e.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
 
 // ─── CSV ─────────────────────────────────────────────────────────────────────
