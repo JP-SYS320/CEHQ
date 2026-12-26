@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.94">
+<meta name="currentrun-version" content="2.95">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -458,6 +458,9 @@
     #jr-part .jr-part-bts .jr-btn { text-align: center; }
   }
 
+  /* v2.95 : de 341 à 359 px, « m³/s » sortait de la carte (rivière épinglée, 100 m³/s et plus). */
+  @media (min-width: 341px) and (max-width: 359px) { .card .prevision-mini { width: 54px; margin-right: 2px; } .debit-value.long { font-size: 1.2rem; } }
+
   /* v2.92 : de 341 à 389 px, le saumon était rogné de 15 à 30 px ; la pastille CR lui laisse sa place. */
   @media (max-width: 389px) { .logo-area .cr-logo { display: none; } .logo-area { min-height: 42px; } }   /* hauteur gardée : le trait doré sous « Run » serait coupé */
 
@@ -493,9 +496,12 @@
   .sq-bloc { display: block; border-radius: 6px;
              background: rgba(var(--text-rgb),0.07) linear-gradient(90deg, transparent 0, rgba(var(--text-rgb),0.12) 50%, transparent 100%) no-repeat;
              background-size: 160px 100%; animation: sqLueur 1.3s linear infinite; }
-  .sq-val { width: 78px; height: 24px; }
+  /* v2.95 : même hauteur que le vrai débit et la vraie pastille (un espace dans la même écriture) ; avant, la carte
+     rapetissait de 14 px à l'arrivée du débit et toute la liste remontait. */
+  .sq-val { width: 78px; }
   .trend-badge.trend-sq { background: none; border: none; padding: 0; }
-  .sq-badge { width: 86px; height: 22px; border-radius: 999px; }
+  .sq-badge { width: 86px; padding: 3px 0; border-radius: 999px; }
+  @media (max-width: 360px) { .sq-badge { padding: 2px 0; } .sq-val { width: 54px; } }   /* 78 px poussait « Petite Cascapédia » sur deux lignes */
   .card.sq .prevision-mini { position: relative; }
   .card.sq .prevision-mini svg text { visibility: hidden; }
   .sq-prev { position: absolute; left: 8%; right: 8%; top: 9px; height: 10px; }
@@ -1474,7 +1480,7 @@ if (CR_CLE && crEnAttente) {
     <div class="header-right">
       <div class="hr-boutons">
         <button type="button" class="theme-btn" id="themeBtn" onclick="basculerTheme()" aria-label="Mode clair (plein soleil)"></button>
-        <div class="refresh-btn" id="refreshAll" role="button" tabindex="0" aria-label="Actualiser" onclick="refreshAll()">↻ Actualiser</div>
+        <div class="refresh-btn" id="refreshAll" role="button" tabindex="0" aria-label="Actualiser" onclick="if (!this.classList.contains('loading')) refreshAll()">↻ Actualiser</div>
       </div>
       <div class="last-update" id="lastUpdate" aria-live="polite">MAJ —</div>
     </div>
@@ -1538,7 +1544,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.94<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.95<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -3017,6 +3023,29 @@ function computeHistStats(stationId, currentDebit) {
 //
 // IMPORTANT : on ne met PAS en cache les résultats vides (null partout). Ça évitait
 // les "N/D fantômes" qui restaient coincés jusqu'à expiration du cache de 30 min.
+// v2.95 : la météo des 16 rivières en 2 demandes au lieu de 32. Comparé en ligne le 26 déc. 2026 : mêmes valeurs
+// partout, 5 fois plus vite. Toujours toutes les rivières : l'adresse ne change pas, le service worker garde donc
+// une seule copie pour le mode sans réseau. Une réponse sert 1 minute, un échec 3 secondes (pas de rafale).
+// Rend { gem, prob } : un tableau dans l'ordre de STATIONS, null (panne : relancé plus tard, comme avant) ou
+// undefined (réponse d'une autre forme : on redemande rivière par rivière, comme avant).
+let meteoGroupe = null;
+function meteoToutes() {
+  const g = meteoGroupe; if (g && (!g.t || Math.abs(Date.now() - g.t) < (g.bon ? 60000 : 3000))) return g.p;
+  const base = `https://api.open-meteo.com/v1/forecast?latitude=${STATIONS.map(s => s.lat).join(',')}&longitude=${STATIONS.map(s => s.lng).join(',')}&past_days=1&timezone=America%2FToronto`;
+  const lire = async suite => {
+    const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const r = await fetch(base + suite, { cache: 'no-store', signal: ctrl.signal });
+      if (!r.ok) return r.status >= 400 && r.status < 500 && r.status !== 429 ? undefined : null;
+      const j = await r.json(); return Array.isArray(j) && j.length === STATIONS.length ? j : undefined;
+    } catch (e) { return null; } finally { clearTimeout(tm); }
+  };
+  const n = meteoGroupe = { t: 0, bon: false };
+  n.p = Promise.all([lire('&forecast_days=1&hourly=precipitation&models=gem_seamless'),
+    lire('&forecast_days=5&daily=sunrise,sunset,precipitation_probability_max,precipitation_sum')])
+    .then(([gem, prob]) => { n.t = Date.now(); n.bon = gem !== null && prob !== null; return { gem, prob }; });
+  return n.p;
+}
 async function fetchWeatherDirect(s) {
   const key = `weather_${s.id}_${todayStr}`;
   let avant = null;   // v2.81 : dernière météo complète du jour, moins de 3 h : comble un service qui ne répond pas
@@ -3060,6 +3089,9 @@ async function fetchWeatherDirect(s) {
                     `&past_days=1&forecast_days=5&timezone=America%2FToronto` +
                     `&daily=sunrise,sunset,precipitation_probability_max,precipitation_sum`;
 
+    const tout = await meteoToutes(), rang = STATIONS.indexOf(s);   // v2.95
+    const deTout = T => T === undefined || rang < 0 ? undefined : T && { ok: true, json: async () => T[rang] };
+    const gGem = deTout(tout.gem), gProb = deTout(tout.prob);
     // Un AbortController par requête (un controller partagé tue la deuxième
     // requête dès que la première reçoit ses headers sur Safari iOS)
     const ctrlGem = new AbortController();
@@ -3068,8 +3100,8 @@ async function fetchWeatherDirect(s) {
     const tmProb = setTimeout(() => ctrlProb.abort(), 8000);
 
     const [resGem, resProb] = await Promise.all([
-      fetch(urlGem,  { cache: 'no-store', signal: ctrlGem.signal }).catch(() => null),
-      fetch(urlProb, { cache: 'no-store', signal: ctrlProb.signal }).catch(() => null)
+      gGem !== undefined ? gGem : fetch(urlGem,  { cache: 'no-store', signal: ctrlGem.signal }).catch(() => null),
+      gProb !== undefined ? gProb : fetch(urlProb, { cache: 'no-store', signal: ctrlProb.signal }).catch(() => null)
     ]);
     // v1.68 : les délais restent actifs jusqu'à la fin de la LECTURE des deux
     // réponses (res.json), et non plus jusqu'aux seuls en-têtes. La météo passe
@@ -4383,7 +4415,6 @@ function validateStationData(stationId) {
   const s = STATION_MAP[stationId];
   const st = state[stationId];
   if (!st || !s) return [];
-  if (stationId === 'MITIS') return [];  // Station spéciale, pas de débit/hydratation
 
   // Patapédia : aucune station hydrométrique ni marées. On ne surveille que ce
   // qui existe réellement pour elle — météo, données CGRMP, température GINU.
@@ -4402,7 +4433,7 @@ function validateStationData(stationId) {
   // (= 3h de données) pour que la sparkline soit utile et la tendance fiable.
   const histLen = st._histCache?.length || 0;
   if (histLen < 12 || !st.trend) {
-    missing.push('hydration');
+    if (stationId !== 'MITIS') missing.push('hydration');   // v2.95 : la Mitis n'a pas de débit, mais sa météo, ses marées et ses pêcheurs se relancent maintenant comme ailleurs
   }
 
   // Météo : lever, coucher, probabilité, pluie 24h
@@ -4444,7 +4475,7 @@ function validateStationData(stationId) {
   // pleins selon l'heure de la journée). On ne la considère "manquante" que
   // si elle est vide ou réduite à 1 point (pas assez pour une mini-courbe).
   // Le refetch des prévisions partielles est géré par le cache (option 1).
-  if (!Array.isArray(st.prevision) || st.prevision.length < 2) {
+  if (stationId !== 'MITIS' && (!Array.isArray(st.prevision) || st.prevision.length < 2)) {
     missing.push('prevision');
   }
 
@@ -4945,7 +4976,7 @@ function renderCard(stationId) {
   const debitEl = card.querySelector('.debit-value');
   debitEl.classList.toggle('long', typeof st.debit === 'number' && st.debit >= 1000);   // v2.83
   if (sq) {
-    debitEl.innerHTML = '<span class="sq-bloc sq-val"></span>';
+    debitEl.innerHTML = '<span class="sq-bloc sq-val">&nbsp;</span>';
   } else if (stationId === 'PATAPEDIA') {
     const h = st.pata?.hauteur;
     debitEl.textContent = h || (st.pata || st.pataFini ? '—' : '···');
@@ -4972,7 +5003,7 @@ function renderCard(stationId) {
   // Tendance
   const tb = card.querySelector('.trend-badge');
   if (sq) {
-    tb.style.display = ''; tb.className = 'trend-badge trend-sq'; tb.innerHTML = '<span class="sq-bloc sq-badge"></span>';
+    tb.style.display = ''; tb.className = 'trend-badge trend-sq'; tb.innerHTML = '<span class="sq-bloc sq-badge">&nbsp;</span>';
   }
   else if (stationId === 'PATAPEDIA') {
     // Jauge manuelle au demi-pouce : contrairement au débit, deux relevés
