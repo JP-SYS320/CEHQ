@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.95">
+<meta name="currentrun-version" content="2.96">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -787,6 +787,21 @@
   .fv-pm .r .nuit span:last-child{color:var(--muted)}
   /* v2.93 : la journée en courbe */
   .fv-svg{display:block; width:100%; margin-top:8px}
+  /* v2.96 : « Tes prises ici » : un carré par saumon, au débit où il a été pris */
+  .fp-g{display:flex; align-items:flex-end; margin-top:12px; border-bottom:1px solid var(--border)}
+  .fp-c{flex:1 1 0; min-width:0; max-width:34px; display:flex; flex-direction:column; align-items:stretch; gap:2px; padding:3px 1px 4px; border-radius:6px 6px 0 0}
+  .fp-c i{font-style:normal; font-weight:700; font-size:0.62rem; line-height:19px; text-align:center; border-radius:4px; background:rgba(var(--acc-rgb),0.24); color:var(--accent); overflow:hidden}
+  .fp-c i.p{background:rgba(90,170,255,0.24); color:#8cc4ff} html.clair .fp-c i{background:rgba(var(--acc-rgb),0.13)} html.clair .fp-c i.p{color:#0b5cab; background:rgba(90,170,255,0.20)}
+  .fp-c.auj{background:rgba(63,185,80,0.20); box-shadow:inset 0 -3px 0 var(--up)}
+  .fp-x{display:flex} .fp-x span{flex:1 1 0; min-width:0; max-width:34px; text-align:center; font-size:0.6rem; color:var(--muted); padding-top:4px; white-space:nowrap}
+  .fp-x span.auj{color:var(--up); font-weight:700}
+  .fp-leg{display:flex; flex-wrap:wrap; gap:4px 14px; font-size:0.6875rem; color:var(--muted); margin-top:8px}
+  .fp-leg i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; background:rgba(var(--acc-rgb),0.55)} .fp-leg i.p{background:rgba(90,170,255,0.6)}
+  .fp-t{font-size:0.62rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--accent); margin:14px 0 6px; padding-top:12px; border-top:1px solid rgba(var(--acc-rgb),0.18)}
+  .fp-l{display:flex; justify-content:space-between; gap:10px; font-size:0.75rem; line-height:1.85; color:var(--text)}
+  .fp-l span{min-width:0} .fp-l small{font-size:0.6875rem; color:var(--muted)} .fp-l b{white-space:nowrap; color:var(--accent)}
+  .fp-n{font-size:0.75rem; line-height:1.65; color:var(--text); overflow-wrap:anywhere}
+  .fp-m{display:block; width:auto; margin:8px 0 0}
   .fv-svg text{font-family:inherit}
   .fv-b{fill:#ffd24a} html.clair .fv-b{fill:#c98a00}
   .fv-run{display:grid; gap:3px 8px; margin-top:8px; font-size:0.7rem; align-items:baseline}
@@ -1544,7 +1559,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.95<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.96<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1771,9 +1786,10 @@ const GUIDE = [
     '<b>Bilan</b> : touche le résumé de la saison.',
     '<b>Partager une prise</b> : ouvre la prise, puis envoie l\'image par texto, avec ta photo si tu veux.',
     '<b>Réservations</b> : note tes voyages à venir. Touches-en une pour sa fiche : chaque jour en courbe, avec la marée, le lever, le coucher et la lune, même sans réseau. Barre jaune : la run traverse le secteur. Elles s\'effacent une fois passées.',
+    '<b>Tes prises ici</b> : dans la fiche d\'un voyage, tes saumons de la rivière, au débit où tu les as pris, avec la grosseur de la mouche. À partir de 4 jours avant, tes prises les plus proches du débit du moment. Dessous, tes notes sur la rivière.',
     '<b>Mon été</b> : dans le journal, un calendrier de la saison avec tes réservations et les lunes. Touche un voyage pour ouvrir sa fiche.',
     '<b>Exporter</b> : le journal est seulement sur ton téléphone. Garde ce fichier dans Fichiers ou envoie-le-toi par courriel.',
-    '<b>Importer</b> : remet dans le journal les prises et les réservations du fichier exporté, sans rien ajouter en double.'
+    '<b>Importer</b> : remet dans le journal les prises, les réservations et les notes du fichier exporté, sans rien ajouter en double.'
   ]],
   ['L\'app', [
     '<b>Actualiser</b> : l\'app se met à jour quand tu y reviens ; le bouton sert à forcer. « MAJ » donne l\'heure des dernières données. « Sans réponse » : les sources sont en panne, pas ton téléphone.',
@@ -6826,7 +6842,7 @@ function jrMontrer(titre, html) {
 function jrFermer() {
   vtFermerEcran(document.getElementById('jr-ecran'));   // v2.78
   document.body.style.overflow = '';
-  jrVue = null; jrForm = null;
+  jrVue = null; jrForm = null; fpForm = null;
   jrFiltre = null;   // v1.91 : le filtre des pêcheurs ne survit pas à la fermeture du journal
   jrSaison = null;   // v2.10 : la saison non plus ; le journal rouvre sur la plus récente
   jrGroupes = null;  // v2.79 : les groupes repartent à leurs valeurs de départ
@@ -6838,8 +6854,10 @@ let majEnAttente = false;   // v1.87 : rechargement reporté (voir APP_UPDATED)
 function jrRafraichirVue(id) {
   if (!document.getElementById('jr-ecran').classList.contains('on')) return;
   if (jrVue === 'journal') {
-    const e = document.getElementById('jr-ecran'), y = e.scrollTop;
+    const e = document.getElementById('jr-ecran'), y = e.scrollTop, m = document.getElementById('jr-msg2'), t = m && m.textContent, c = m && m.className;
     jrOuvrirJournal(); e.scrollTop = y;
+    // v2.96 : « 15 prises ajoutées » disparaissait après une seconde, dès la première marée reçue
+    const n = document.getElementById('jr-msg2'); if (t && n) { n.textContent = t; n.className = c; }
   } else if (jrVue === 'form' && jrForm && jrForm.id === id) {
     const p = jrLire().find(x => x.id === id), b = document.getElementById('jr-condbloc');
     if (jrValide(p) && b) b.innerHTML = jrCondDetail(p);
@@ -7480,6 +7498,8 @@ function eteOuvrir() {
 }
 // Fiche d'un voyage. garder = redessinée quand les marées arrivent (le défilement ne bouge pas).
 function rsFiche(id, garder) {
+  if (garder === true && fpForm) return;   // v2.96 : une note s'écrit, on ne redessine pas dessous
+  if (!garder) fpForm = null;
   const r = rsLire().find(x => x.id === id); if (!r) return jrOuvrirJournal();
   const s = STATION_MAP[r.st], riv = MONT_RIVIERES[r.st], H = 3600000, reste = rsJours(r.du), cours = r.du <= todayStr, aM = rsAMarees(r), hm = aM ? rsHautes(r) : null, ext = hm && rsExtremes(r);
   const JS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], nb2 = v => v.toFixed(2).replace('.', ',') + ' m';
@@ -7517,10 +7537,69 @@ function rsFiche(id, garder) {
   jrVue = 'fiche:' + id; jrForm = null;
   jrMontrer(`Fiche <b>de voyage</b><span>${jrEsc(s.name)}${r.sec ? ' · ' + jrEsc(r.sec) : ''}</span>`,
     `<div class="mont-bloc fv-tete"><div class="jr-taille" style="width:62px">${cours ? '<b style="font-size:0.8rem">EN</b><span>COURS</span>' : `<b>${reste}</b><span>${reste > 1 ? 'JOURS' : 'JOUR'}</span>`}</div><div style="min-width:0"><div class="t">${rsDates(r)}</div>${r.note ? `<div class="fv-note">${jrEsc(r.note)}</div>` : ''}${etat ? `<div class="fv-note">${etat}</div>` : ''}</div></div>`
-    + jours + (riv && hm && hm.length ? `<div class="jr-aide" style="margin:10px 18px 0">${nC ? 'En jaune : la run traverse le secteur, estimée d\'après la marée. Heures à la première et à la dernière fosse' : 'Passage de la run estimé d\'après la marée, à la première et à la dernière fosse du secteur'}. ☾ hors des heures de pêche, ◐ à cheval.</div>` : '')
+    + fpBloc(r) + jours + (riv && hm && hm.length ? `<div class="jr-aide" style="margin:10px 18px 0">${nC ? 'En jaune : la run traverse le secteur, estimée d\'après la marée. Heures à la première et à la dernière fosse' : 'Passage de la run estimé d\'après la marée, à la première et à la dernière fosse du secteur'}. ☾ hors des heures de pêche, ◐ à cheval.</div>` : '')
     + `<div style="margin:14px 16px"><button type="button" class="jr-btn" onclick="rsModifier('${jrEsc(id)}')">Modifier la réservation</button><button type="button" class="jr-btn" onclick="eteOuvrir()">Mon été ${eteAn()}</button><button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button></div>`);
   e.scrollTop = y;
   if (!garder && aM && !ext) rsMareesCompleter(true);
+}
+// ─── v2.96 : TES PRISES ICI (fiche de voyage) ───────────────────────────────
+// Les prises du journal faites sur la rivière du voyage : au débit où elles ont été prises, avec la grosseur
+// de la mouche. Tout vient du téléphone ; seul « débit maintenant » demande d'avoir reçu un débit récent.
+// Ce sont des prises, pas des chances : le journal ne sait rien des sorties sans saumon.
+const FP_NOTES = 'notes_rivieres', FP_MAX = 600;
+let fpForm = null;   // note en cours d'écriture : { st, txt }
+function fpNotes() { try { const x = JSON.parse(lireStockage(FP_NOTES) || '{}'), o = {}; if (x && typeof x === 'object') Object.keys(x).forEach(k => { if (Object.hasOwn(STATION_MAP, k) && typeof x[k] === 'string' && x[k].trim()) o[k] = x[k].slice(0, FP_MAX); }); return o; } catch (e) { return {}; } }
+function fpNoter(id, quoi) {   // ouvrir, garder ou annuler la note de la rivière
+  const r = rsLire().find(x => x.id === id); if (!r) return jrOuvrirJournal();
+  if (quoi === 'ouvre') fpForm = { st: r.st, txt: fpNotes()[r.st] || '' };
+  else if (quoi === 'garde') {
+    const e = document.getElementById('fp-note'), N = fpNotes(), t = String(e ? e.value : fpForm ? fpForm.txt : '').trim().slice(0, FP_MAX);
+    if (t) N[r.st] = t; else delete N[r.st];
+    if (!safeSetItem(FP_NOTES, JSON.stringify(N))) { const m = document.getElementById('fp-err'); if (m) m.textContent = 'Impossible d\'enregistrer : le stockage de l\'iPhone est bloqué.'; return; }
+    fpForm = null;
+  } else fpForm = null;
+  rsFiche(id, 'note'); if (fpForm) { const e = document.getElementById('fp-note'); if (e) e.focus(); }
+}
+const fpNu = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\u2019']/g, ' ').replace(/[^a-z0-9/½ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const fpFosse = f => String(f || '').replace(/^fosse\s+(?!(?:aux?|du|des?|à|de la)\s|(?:de )?l[’'])(?=\S)/i, '').trim();
+const fpMouche = m => String(m || '').replace(/#\s*\d+(\/\d+)?/g, '').replace(/\b(double|simple)\b/gi, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+const fpNo = m => { const x = String(m || '').match(/#\s*(\d+)/); return x ? +x[1] : null; };
+const fpGroupe = (L, nom) => { const G = Object.create(null); L.forEach(p => { const n = nom(p), k = fpNu(n); if (!k) return; (G[k] = G[k] || { n, L: [] }).L.push(p); }); return Object.values(G).sort((a, b) => b.L.length - a.L.length || b.L[0].date.localeCompare(a.L[0].date)); };
+function fpAilleurs(st, sec) {   // fosses que la carte place dans un autre secteur que celui réservé
+  const f = FOSSES[st], q = fpNu(sec).replace(/^secteur /, ''); if (!f || !q) return null;
+  const est = x => (' ' + fpNu(x) + ' ').includes(' ' + q + ' ') , dit = x => est(x[0]) || (/[a-z]{4}/.test(q) && est(x[1])), ici = new Set(), la = new Set();
+  f.sect.forEach(x => x[2].forEach(z => (dit(x) ? ici : la).add(fpNu(z[1]).replace(/^fosse /, ''))));
+  return ici.size ? n => { const k = fpNu(n).replace(/^fosse /, ''); return la.has(k) && !ici.has(k); } : null;
+}
+function fpBloc(r) {
+  const s = STATION_MAP[r.st], P = jrLire().filter(jrValide).filter(p => p.st === r.st), note = fpNotes()[r.st];
+  const N = `<div class="mont-bloc fp"><div class="fv-jour"><b>Mes notes</b><span>${jrEsc(s.name)}</span></div>` + (fpForm && fpForm.st === r.st
+    ? `<textarea class="jr-input" id="fp-note" aria-label="Mes notes sur la rivière" rows="5" maxlength="${FP_MAX}" style="margin-top:10px" placeholder="ex. À 9 m³/s : les meilleures fosses" oninput="if(fpForm)fpForm.txt=this.value">${jrEsc(fpForm.txt)}</textarea><div class="jr-msg err" id="fp-err" style="margin:0"></div><div class="jr-duo" style="margin-top:8px"><button type="button" class="jr-btn or" onclick="fpNoter('${jrEsc(r.id)}','garde')">Enregistrer</button><button type="button" class="jr-btn" onclick="fpNoter('${jrEsc(r.id)}')">Annuler</button></div>`
+    : (note ? `<div class="fp-n" style="margin-top:6px">${jrEsc(note).replace(/\n/g, '<br>')}</div>` : '') + `<button type="button" class="jr-btn fp-m" onclick="fpNoter('${jrEsc(r.id)}','ouvre')">${note ? 'Modifier mes notes' : '+ Ajouter une note'}</button>`) + '</div>';
+  if (!P.length) return N;
+  const pata = r.st === 'PATAPEDIA', val = p => { const v = pata ? parseFloat(String(p.jauge || '').replace(',', '.').replace(/(\d)\s*½/, '$1.5')) : (p.cond || {}).debit; return typeof v === 'number' && Number.isFinite(v) ? v : null; }, unite = pata ? 'po' : 'm³/s';
+  const D = P.filter(p => val(p) !== null), proche = r.du <= decalerJourQc(todayStr, 4), es = state[r.st] || {},
+    auj = proche && !pata && es.status === 'ok' && typeof es.debit === 'number' && es._shownIso && Math.abs(Date.now() - new Date(es._shownIso).getTime()) / 3600000 <= HORS_SERVICE_H ? es.debit : null;   // même règle que la carte : pas de vieux débit
+  const an = P.map(p => p.date.slice(0, 4)).sort(); let g = '';
+  if (D.length > 1) {
+    const v = D.map(val).concat(auj === null ? [] : [auj]), a = Math.floor(Math.min(...v)), z = Math.floor(Math.max(...v)), max = Math.floor((Math.min(innerWidth, 620) - 66) / 19), pas = Math.max(1, Math.ceil((z - a + 1) / max)), nb = Math.floor((z - a) / pas) + 1;
+    const C = Array.from({ length: nb }, () => []), rang = x => Math.floor((Math.floor(x) - a) / pas); D.forEach(p => C[rang(val(p))].push(p)); const ra = auj === null ? -1 : rang(auj);
+    C.forEach(c => c.sort((x, y) => (fpNo(y.mouche) || 0) - (fpNo(x.mouche) || 0)));
+    g = `<div class="fp-g">${C.map((c, i) => `<div class="fp-c${i === ra ? ' auj' : ''}">${c.length > 9 ? `<i>+${c.length - 8}</i>` : ''}${c.slice(0, c.length > 9 ? 8 : 9).map(p => { const n = fpNo(p.mouche); return `<i${n >= 7 ? ' class="p"' : ''}>${n && n < 100 ? n : '·'}</i>`; }).join('')}</div>`).join('')}</div>
+      <div class="fp-x">${C.map((c, i) => `<span${i === ra ? ' class="auj"' : ''}>${c.length || i === ra ? a + i * pas : ''}</span>`).join('')}</div>
+      <div class="fp-leg"><span>${pata ? 'Jauge' : 'Débit'} en ${unite}${pas > 1 ? ', par ' + pas : ''}</span><span><i></i>Mouche #3 à #6</span><span><i class="p"></i>#7 et plus</span></div>`;
+  }
+  let pres = '';
+  if (auj !== null && D.length) {
+    const L = [...D].sort((x, y) => Math.abs(val(x) - auj) - Math.abs(val(y) - auj) || y.date.localeCompare(x.date)).slice(0, 5);
+    pres = `<div class="fp-t" style="color:var(--up)">Débit maintenant : ${jrNb(auj, 1)} m³/s · tes prises les plus proches</div>` + L.map(p => `<div class="fp-l"><span>${jrEsc(fpFosse(p.fosse))} <small>${jrEsc(p.mouche)}</small></span><b>${jrPo(p.po)} po · ${jrNb(val(p), val(p) % 1 ? 1 : 0)}</b></div>`).join('');
+  }
+  const ail = fpAilleurs(r.st, r.sec), F = fpGroupe(P, p => fpFosse(p.fosse)), ici = ail ? F.filter(x => !ail(x.n)) : F, la = ail ? F.filter(x => ail(x.n)) : [];
+  const fois = n => n > 1 ? ' ×' + n : '', M = fpGroupe(P, p => fpMouche(p.mouche)), nos = L => [...new Set(L.map(p => fpNo(p.mouche)).filter(Boolean))].sort((a, b) => a - b).map(n => '#' + n).join(' ');
+  return `<div class="mont-bloc fp"><div class="fv-jour"><b>Tes prises ici</b><span>${P.length} saumon${P.length > 1 ? 's' : ''} · ${an[0] === an[an.length - 1] ? an[0] : an[0] + ' à ' + an[an.length - 1]}</span></div>${g}${pres}
+    <div class="fp-t">Mouches</div>${M.slice(0, 4).map(x => `<div class="fp-l"><span>${jrEsc(x.n)} <small>${nos(x.L)}</small></span><b>${x.L.length}</b></div>`).join('')}
+    <div class="fp-t">${ail ? 'Fosses de ton secteur' : 'Fosses'}</div><div class="fp-n">${ici.map(x => jrEsc(x.n) + (x.L.length > 1 ? ' <b style="color:var(--accent)">×' + x.L.length + '</b>' : '')).join(' · ') || 'Aucune prise encore.'}</div>${la.length ? `<div class="fv-note">Autres secteurs : ${la.map(x => jrEsc(x.n) + fois(x.L.length)).join(' · ')}</div>` : ''}
+    </div>` + N;
 }
 function rsNouvelle() { jrForm = { resa: true, id: null, st: '', sec: '', du: '', au: '', note: '' }; rsRendreForm(); }
 function rsModifier(id) {
@@ -7666,7 +7745,7 @@ function jrOuvrirJournal(msg) {
           <div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
         ${jrParRiviere(z, entree)}`).join('');
   html += `<div style="margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <button type="button" class="jr-btn" onclick="jrExporter()" ${tout.length || runObsLire().length || rsLire().length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
+      <button type="button" class="jr-btn" onclick="jrExporter()" ${tout.length || runObsLire().length || rsLire().length || Object.keys(fpNotes()).length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
       <button type="button" class="jr-btn" onclick="document.getElementById('jr-fichier').click()">Importer</button></div>
     <input type="file" id="jr-fichier" accept=".csv,text/csv,text/plain" style="display:none" onchange="jrImporter(this)">
     <div class="jr-msg" id="jr-msg2"></div>
@@ -7792,7 +7871,7 @@ const JR_COLS = ['id', 'date', 'heure', 'riviere_id', 'riviere', 'type', 'longue
   'fosse', 'mouche', 'remarque', 'jauge_po', 'debit_m3s', 'debit_moyenne_jour', 'tendance',
   'maree_min_apres_PM', 'pluie24_mm', 'eau_c', 'air_c', 'lune', 'a_completer', 'pecheur', 'date_fin'];   // v2.81 : date_fin (réservations)
 const JR_TEND = { up: 'montante', down: 'descendante', stable: 'stable' };
-function jrCsv(liste, obs = [], resa = []) {
+function jrCsv(liste, obs = [], resa = [], notes = {}) {
   const q = v => {
     let s = v == null ? '' : String(v);
     // v2.52 : un texte qui commence par = + - @ serait lu comme une formule par
@@ -7821,13 +7900,15 @@ function jrCsv(liste, obs = [], resa = []) {
     const cols = { id: x.id, date: x.du, date_fin: x.au, riviere_id: x.st, riviere: STATION_MAP[x.st].name, type: 'Réservation', fosse: x.sec || '', remarque: x.note || '', a_completer: 'non' };
     lignes.push(JR_COLS.map(k => cols[k] !== undefined ? cols[k] : '').map(q).join(','));
   });
+  // v2.96 : « Mes notes » par rivière (type « Note rivière »)
+  Object.keys(notes).forEach(k => { const o = { riviere_id: k, riviere: STATION_MAP[k].name, type: 'Note rivière', remarque: notes[k], a_completer: 'non' }; lignes.push(JR_COLS.map(c => q(o[c])).join(',')); });
   return '\uFEFF' + lignes.join('\r\n') + '\r\n';
 }
 async function jrExporter() {
-  const liste = jrLire().filter(jrValide).sort(jrTri), obs = runObsLire(), resa = rsLire().filter(x => x.au >= todayStr);
-  if (!liste.length && !obs.length && !resa.length) return;
+  const liste = jrLire().filter(jrValide).sort(jrTri), obs = runObsLire(), resa = rsLire().filter(x => x.au >= todayStr), notes = fpNotes(), nn = Object.keys(notes).length;
+  if (!liste.length && !obs.length && !resa.length && !nn) return;
   const nom = `journal-currentrun-${todayStr}.csv`;
-  const blob = new Blob([jrCsv(liste, obs, resa)], { type: 'text/csv' });
+  const blob = new Blob([jrCsv(liste, obs, resa, notes)], { type: 'text/csv' });
   try {
     const fichier = new File([blob], nom, { type: 'text/csv' });
     if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
@@ -7836,7 +7917,7 @@ async function jrExporter() {
       if (document.querySelector('#jr-ecran .jr-rappel')) jrOuvrirJournal();
       return jrMsg(`${liste.length} prise${liste.length > 1 ? 's' : ''} exportée${liste.length > 1 ? 's' : ''}`
         + (obs.length ? ` · ${obs.length} observation${obs.length > 1 ? 's' : ''} de passage` : '')
-          + (resa.length ? ` · ${resa.length} réservation${resa.length > 1 ? 's' : ''}` : '') + '.');
+          + (resa.length ? ` · ${resa.length} réservation${resa.length > 1 ? 's' : ''}` : '') + (nn ? ` · ${nn} note${nn > 1 ? 's' : ''}` : '') + '.');
     }
   } catch (e) {
     if (e && e.name === 'AbortError') return;   // feuille de partage fermée
@@ -7890,11 +7971,16 @@ async function jrImporter(input) {
   const liste = jrLire(), ids = new Set(liste.map(p => p.id));
   const obsL = runObsLire(), obsIds = new Set(obsL.map(o => o.id));   // v2.54
   const rsL = rsLire(), rsIds = new Set(rsL.map(x => x.id));   // v2.81
-  let ajout = 0, deja = 0, rejet = 0, obsAjout = 0, rsAjout = 0, rsPasse = 0;
+  let ajout = 0, deja = 0, rejet = 0, obsAjout = 0, rsAjout = 0, rsPasse = 0, ntAjout = 0;
+  const notes = fpNotes();   // v2.96
   const num = x => { const v = parseFloat(String(x ?? '').replace(',', '.')); return Number.isFinite(v) ? v : undefined; };
   L.slice(1).forEach(r => {
     const g = k => col(k) >= 0 ? String(r[col(k)] ?? '').trim() : '';
     const st = g('riviere_id'), date = g('date'), heure = g('heure').slice(0, 5), po = num(g('longueur_po'));
+    if (/^note/i.test(g('type'))) {   // v2.96 : une note déjà écrite sur ce téléphone n'est jamais remplacée
+      const t = g('remarque').slice(0, FP_MAX); if (!Object.hasOwn(STATION_MAP, st) || !t) { rejet++; return; }
+      if (notes[st]) { deja++; return; } notes[st] = t; ntAjout++; return;
+    }
     if (/^r[ée]servation/i.test(g('type'))) {   // v2.81
       const x = { id: g('id').replace(/[^a-z0-9]/gi, '').slice(0, 20) || 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st, du: date, au: g('date_fin') || date };
       if (!rsValide(x)) { rejet++; return; }
@@ -7939,13 +8025,15 @@ async function jrImporter(input) {
   });
   if (ajout && !jrEcrire(liste)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   if (obsAjout && !runObsEcrire(obsL)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
+  if (ntAjout && !safeSetItem(FP_NOTES, JSON.stringify(notes))) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   if (rsAjout && !rsEcrire(rsL)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   jrOuvrirJournal();
   jrMsg(`${ajout} prise${ajout > 1 ? 's' : ''} ajoutée${ajout > 1 ? 's' : ''}`
     + (obsAjout ? ` · ${obsAjout} observation${obsAjout > 1 ? 's' : ''} de passage` : '')
     + (rsAjout ? ` · ${rsAjout} réservation${rsAjout > 1 ? 's' : ''}` : '') + (rsPasse ? ` · ${rsPasse} réservation${rsPasse > 1 ? 's passées ignorées' : ' passée ignorée'}` : '')
+    + (ntAjout ? ` · ${ntAjout} note${ntAjout > 1 ? 's' : ''}` : '')
     + (deja ? ` · ${deja} déjà présente${deja > 1 ? 's' : ''}` : '')
-    + (rejet ? ` · ${rejet} ligne${rejet > 1 ? 's' : ''} ignorée${rejet > 1 ? 's' : ''}` : '') + '.', !ajout && !deja && !obsAjout && !rsAjout && !rsPasse);
+    + (rejet ? ` · ${rejet} ligne${rejet > 1 ? 's' : ''} ignorée${rejet > 1 ? 's' : ''}` : '') + '.', !ajout && !deja && !obsAjout && !rsAjout && !rsPasse && !ntAjout);
   if (obsAjout) runObsCompleter();
   if (ajout) jrPlanifier(1000);
 }
@@ -8066,9 +8154,11 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.93 : une note à part ; qui a déjà lu celles de la 2.89 ne les revoit pas. Pour que la note 2.47 reste
-  // visible aux amis encore en 2.40 (décision de JP), elle est maintenant réunie à la 2.73.
-  '2.93': [
+  // v2.96 : réunie avec la 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
+  // 3 dernières versions des amis encore en 2.40.
+  '2.96': [
+    '<b>Tes prises ici</b> : dans la fiche d\'un voyage, tes saumons pris sur cette rivière sont placés au débit du moment de la prise, avec la grosseur de la mouche. À partir de 4 jours avant le voyage, l\'app montre tes prises faites au débit le plus proche de celui du jour.',
+    '<b>Mes notes</b> : dans la même fiche, écris ce que tu veux retenir d\'une rivière. « Exporter » les garde avec ton journal.',
     '<b>La journée en courbe</b> : dans la fiche d\'un voyage, chaque jour devient un dessin : la nuit, le lever, le coucher et la marée. À la Sainte-Anne et à la Petite Cascapédia, la barre jaune montre quand la run traverse le secteur ; elle pâlit hors des heures de pêche.'
   ],
   // v2.89 : notes 2.78 à 2.89 réunies (décisions de JP, déc. 2026) pour que la note 2.47
