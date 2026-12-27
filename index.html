@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.98">
+<meta name="currentrun-version" content="2.99">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1564,7 +1564,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.98<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.99<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1785,7 +1785,7 @@ const GUIDE = [
     '<b>Acheter droits</b> et le site de la rivière : en bas de la carte ouverte.'
   ]],
   ['Journal de pêche', [
-    '<b>Noter une prise</b> : dans la carte ouverte. Débit, marée, pluie et température s\'ajoutent tout seuls.',
+    '<b>Noter une prise</b> : dans la carte ouverte, ou en haut du journal. Débit, marée, pluie et température s\'ajoutent tout seuls.',
     '<b>Noter un échappé</b> : touche « Noter une prise », puis « Échappé » en haut. Pour un saumon manqué, décroché ou cassé. Il a son propre compte et ne change pas ton bilan.',
     '<b>Voir le journal</b> : touche le petit livre, à côté des régions. Tu peux filtrer par pêcheur et par saison.',
     '<b>Corriger une prise</b> : touche-la dans le journal. « Supprimer cette prise » est tout en bas.',
@@ -6861,9 +6861,13 @@ function jrFermer() {
   if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); }
 }
 let majEnAttente = false;   // v1.87 : rechargement reporté (voir APP_UPDATED)
+let jrRafr = { t: 0, tm: 0 };   // v2.99 : tout de suite, puis au plus une fois par seconde (un gros import complète des dizaines de prises)
 function jrRafraichirVue(id) {
   if (!document.getElementById('jr-ecran').classList.contains('on')) return;
   if (jrVue === 'journal') {
+    const att = 1000 - Math.abs(Date.now() - jrRafr.t);
+    if (att > 0) { if (!jrRafr.tm) jrRafr.tm = setTimeout(() => { jrRafr.tm = 0; jrRafr.t = 0; jrRafraichirVue(); }, att); return; }
+    jrRafr.t = Date.now();
     const e = document.getElementById('jr-ecran'), y = e.scrollTop, m = document.getElementById('jr-msg2'), t = m && m.textContent, c = m && m.className;
     const h = document.querySelector('#jr-corps > .jr-msg:not([id])');   // v2.98 : « Prise enregistrée » disparaissait aussi dès les premières conditions reçues
     jrOuvrirJournal(h ? h.textContent : ''); e.scrollTop = y;
@@ -6915,13 +6919,21 @@ function jrHeureMaintenant() {
   const q = partiesQc(Date.now());
   return `${pad2(q.h)}:${pad2(q.mi)}`;
 }
+// v2.99 : jrNouvelle() sans rivière = depuis le journal : la rivière se choisit dans le formulaire. Celle du
+// voyage en cours est proposée ; sinon rien n'est choisi d'avance (une prise au mauvais endroit serait pire).
+const jrJaugeJour = st => { const x = st === 'PATAPEDIA' && state[st] && state[st].pata; return x && !x._vieux && x.hauteur ? String(x.hauteur) : ''; };
+function jrChoisirRiv(st) {
+  const e = document.getElementById('jr-ecran'), y = e.scrollTop; jrRelireForm(jrForm);
+  jrForm.st = STATION_MAP[st] ? st : ''; jrForm.jauge = jrJaugeJour(jrForm.st);
+  jrRendreForm(); e.scrollTop = y; const c = document.getElementById('jr-riv'); if (c) c.focus({ preventScroll: true });
+}
 function jrNouvelle(stId) {
-  const s = STATION_MAP[stId]; if (!s) return;
-  let jauge = '';
+  const choix = !stId, voyage = choix && rsLire().find(r => r.du <= todayStr && r.au >= todayStr);
+  if (choix) stId = voyage ? voyage.st : ''; else if (!STATION_MAP[stId]) return;
   // Patapédia : la jauge du jour, si l'app l'a déjà ; modifiable.
-  if (stId === 'PATAPEDIA' && state[stId] && state[stId].pata && !state[stId].pata._vieux && state[stId].pata.hauteur) jauge = String(state[stId].pata.hauteur);
+  const jauge = jrJaugeJour(stId);
   const dernier = jrNomPropre(lireStockage(JR_DERNIER));
-  jrForm = { id: null, st: stId, quand: 'auj', date: todayStr, heure: jrHeureMaintenant(), type: 'grand', res: '',
+  jrForm = { id: null, st: stId, choix, quand: 'auj', date: todayStr, heure: jrHeureMaintenant(), type: 'grand', res: '',
              po: null, remis: true, fosse: '', mouche: '', rem: '', jauge, suppr: false,
              pecheur: jrPecheurs().find(n => jrMemeNom(n, dernier)) || jrMoi(), autre: false };
   jrRendreForm();
@@ -6940,8 +6952,8 @@ function jrRendreForm() {
   const p = edit ? jrLire().find(x => x.id === f.id) : null;
   let cond = '';
   if (f.st === 'PATAPEDIA') cond += `<div class="jr-champ" style="margin-bottom:10px"><div class="jr-lab">Jauge CGRMP (po) <i>facultatif</i></div>
-      <input class="jr-input" id="jr-jauge" maxlength="10" placeholder="ex. 5½" value="${jrEsc(f.jauge)}" oninput="jrForm.jauge=this.value"></div>`;
-  cond += `<div id="jr-condbloc">` + (p ? jrCondDetail(p)
+      <input class="jr-input" id="jr-jauge" aria-label="Jauge CGRMP en pouces" maxlength="10" placeholder="ex. 5½" value="${jrEsc(f.jauge)}" oninput="jrForm.jauge=this.value"></div>`;
+  if (s) cond += `<div id="jr-condbloc">` + (p ? jrCondDetail(p)
     : `<div class="detail-label" style="margin-top:0;margin-bottom:6px">Conditions</div>
        <div class="jr-cond">Notées toutes seules à l'enregistrement : ${[jrSources(s).debit && 'débit', jrSources(s).maree && 'marée', 'pluie 24 h', jrSources(s).temp && 'température eau / air', 'lune'].filter(Boolean).join(', ')}.</div>
        ${navigator.onLine === false ? `<div class="jr-attente"><b>⏳ HORS LIGNE · À COMPLÉTER</b><br>Ajoutées toutes seules au retour du réseau.</div>` : ''}`) + `</div>`;
@@ -6955,8 +6967,10 @@ function jrRendreForm() {
         value="${libre ? jrEsc(f.pecheur) : ''}" style="${libre ? '' : 'display:none;'}${noms.length ? 'margin-top:8px' : ''}" oninput="jrForm.pecheur=this.value">
       ${jrMoi() ? '' : `<div class="jr-aide">Le premier nom ${noms.length ? 'choisi' : 'entré'} est le tien : tes prises déjà notées y seront rattachées.</div>`}</div>`;
   jrVue = 'form';
-  jrMontrer(`${f.res ? (edit ? 'Modifier l\'' : 'Nouvel ') + '<b>échappé' : (edit ? 'Modifier la' : 'Nouvelle') + ' <b>prise'}</b><span>${jrEsc(s.name)}</span>`, `
+  jrMontrer(`${f.res ? (edit ? 'Modifier l\'' : 'Nouvel ') + '<b>échappé' : (edit ? 'Modifier la' : 'Nouvelle') + ' <b>prise'}</b><span>${s ? jrEsc(s.name) : 'Choisis la rivière'}</span>`, `
   <div class="mont-bloc">
+    ${f.choix ? `<div class="jr-champ"><div class="jr-lab">Rivière</div>
+      <select class="jr-input" id="jr-riv" aria-label="Rivière" onchange="jrChoisirRiv(this.value)">${s ? '' : '<option value="" selected disabled>Choisir une rivière</option>'}${STATIONS.map(x => `<option value="${jrEsc(x.id)}"${x.id === f.st ? ' selected' : ''}>${jrEsc(x.name)}</option>`).join('')}</select></div>` : ''}
     <div class="jr-champ"><div class="jr-lab">Résultat</div>
       <div class="jr-seg" id="jr-res">${seg('res', '', 'Pris', !f.res)}${seg('res', 'ech', 'Échappé', f.res)}</div></div>
     ${champPecheur}
@@ -6981,7 +6995,7 @@ function jrRendreForm() {
     <div class="jr-champ"><div class="jr-lab">Remarque</div>
       <textarea class="jr-input" id="jr-rem" aria-label="Remarque" rows="2" maxlength="300" placeholder="Facultatif" oninput="jrForm.rem=this.value">${jrEsc(f.rem)}</textarea></div>
   </div>
-  <div class="mont-bloc">${cond}</div>
+  ${cond ? `<div class="mont-bloc">${cond}</div>` : ''}
   <div class="jr-msg err" id="jr-err"></div>
   <div style="margin:0 16px">
     <button type="button" class="jr-btn or" onclick="jrEnregistrer()">${ICO.crochet}${edit ? 'Enregistrer les changements' : f.res ? 'Enregistrer l\'échappé' : 'Enregistrer la prise'}</button>
@@ -7306,6 +7320,7 @@ function jrRelireForm(f) {
 function jrEnregistrer() {
   const f = jrForm; if (!f) return;
   jrRelireForm(f);
+  if (!STATION_MAP[f.st]) return jrErreur('Choisis la rivière.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return jrErreur(f.res ? 'Choisis la date.' : 'Choisis la date de la prise.');
   if (!/^\d{2}:\d{2}$/.test(f.heure)) return jrErreur(f.res ? 'Choisis l\'heure.' : 'Choisis l\'heure de la prise.');
   if (!f.res && (f.po == null || f.po < 10 || f.po > 60)) return jrErreur('Indique la longueur, entre 10 et 60 po.');
@@ -7741,10 +7756,10 @@ function jrOuvrirJournal(msg) {
     saisons[saisons.length - 1].prises.push(p);
   });
   const entree = p => {
-    const s = STATION_MAP[p.st], lb = jrLivres(p.po);
-    const det = [p.fosse, p.mouche].filter(Boolean).map(jrEsc).join(' · ');
+    const lb = jrLivres(p.po), fos = fpFosse(p.fosse), titre = fos || STATION_MAP[p.st].name;   // v2.99 : la fosse en titre ; la rivière est déjà celle du groupe
+    const det = jrEsc(p.mouche || '');
     return `<div class="jr-entree" role="button" tabindex="0" onclick="jrModifier('${jrEsc(p.id)}')"><div class="jr-taille${p.res ? ' ech' : ''}">${p.res ? '<b aria-hidden="true">~</b><span>ÉCHAPPÉ</span>' : `<b>${jrPo(p.po)}</b><span>PO</span>`}</div><div style="flex:1;min-width:0">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(s.name)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${jrQuandTxt(p)}</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow-wrap:anywhere">${jrEsc(titre)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${jrQuandTxt(p)}</div></div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${famille && jrPecheur(p) ? `<b>${jrEsc(jrPecheur(p))}</b> · ` : ''}${p.res ? jrEchTxt(p) : `${p.type === 'mad' ? 'Madeleineau' : 'Grand saumon'}${lb != null ? ` · ≈ ${jrNb(lb, 1)} lb` : ''} · ${p.remis === false ? 'gardé' : 'remis'}`}</div>
       ${det ? `<div style="font-size:0.65rem;color:var(--text);margin-top:2px;overflow-wrap:anywhere">${det}</div>` : ''}
       ${p.rem ? `<div style="font-size:0.6rem;color:var(--muted);margin-top:2px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(p.rem)}</div>` : ''}
@@ -7752,6 +7767,7 @@ function jrOuvrirJournal(msg) {
   };
   const tuile = (lab, n) => `<div><div class="d-sublabel">${lab}</div><div class="d-value" style="font-size:1.4rem">${n}</div></div>`;
   let html = msg ? `<div class="jr-msg">${jrEsc(msg)}</div>` : '';
+  html += `<div style="margin:14px 16px 0"><button type="button" class="jr-btn" onclick="jrNouvelle()">${ICO.noter}Noter une prise</button></div>`;   // v2.99
   html += rsSection();   // v2.73 : réservations à venir, en haut du journal
   html += jrRappelHtml(tout);   // v2.36
   if (noms.length > 1) html += `<div class="jr-puces jr-filtre"><button type="button" class="${jrFiltre ? '' : 'on'}" onclick="jrFiltrer(this)">Tous</button>`
@@ -7763,7 +7779,7 @@ function jrOuvrirJournal(msg) {
     : `<label class="jr-saison"><span class="jr-annee">SAISON</span><select onchange="jrChoisirSaison(this)" aria-label="Saison affichée">`
       + saisons.map(x => `<option value="${x.a}"${x.a === z.a ? ' selected' : ''}>${x.a}</option>`).join('') + '</select></label>';
   html += !saisons.length
-    ? `<div class="mont-bloc"><div class="jr-vide">Aucune prise notée pour l'instant.<br>Pour en noter une, déplie la carte de la rivière et touche « Noter une prise ».</div></div>`
+    ? `<div class="mont-bloc"><div class="jr-vide">Aucune prise notée pour l'instant.<br>Touche « Noter une prise », en haut ou dans la carte de la rivière.</div></div>`
     : saisons.filter(z => z.a === jrSaison).map(z => ({ ...z, P: z.prises.filter(p => !p.res), E: z.prises.filter(p => p.res).length })).map(z => `${titreSaison(z)}
         <div class="mont-bloc${z.P.length ? ` jr-resume-bloc" role="button" tabindex="0" onclick="jrBilan('${z.a}')` : ''}" style="margin-top:6px"><div class="jr-resume${z.E ? ' q' : ''}">${tuile('Prises', z.P.length)}${tuile('Grands', z.P.filter(p => p.type !== 'mad').length)}${tuile('Mad.', z.P.filter(p => p.type === 'mad').length)}${z.E ? tuile('Échappés', z.E) : ''}</div>
           ${z.P.length ? `<div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>` : ''}</div>
@@ -8183,9 +8199,10 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.98 : réunie avec les 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
+  // v2.99 : réunie avec les 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
-  '2.98': [
+  '2.99': [
+    '<b>Noter une prise</b> : le bouton est maintenant aussi en haut du journal ; choisis la rivière dans la liste. Dans le journal, chaque prise porte le nom de sa fosse.',
     '<b>Noter un échappé</b> : touche « Noter une prise », puis « Échappé » en haut, pour un saumon manqué, décroché ou cassé. Fosse, mouche et débit sont gardés. Tes prises et ton bilan ne changent pas.',
     '<b>Ta pêche ici</b> : dans la fiche d\'un voyage, tes saumons de cette rivière sont placés au débit du moment, avec la grosseur de la mouche : carré plein pour un saumon pris, vide pour un échappé. À partir de 4 jours avant le voyage, l\'app montre ceux notés au débit le plus proche de celui du jour.',
     '<b>Mes notes</b> : dans la même fiche, écris ce que tu veux retenir d\'une rivière. « Exporter » les garde avec ton journal.',
