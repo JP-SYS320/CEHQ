@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.04">
+<meta name="currentrun-version" content="3.05">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -641,13 +641,18 @@
   .pp-j span { font-size: 0.62rem; color: var(--muted); white-space: nowrap; }
   .pp-j b { font-size: 0.75rem; color: var(--debit-color); }
   .pp-j b.fort { color: var(--pluie-fort); }
-  .pp-lab.pp-unite { text-transform: none; }
+  .pp-lab.pp-unite { text-transform: none; min-width: 22px; text-align: right; }
+  /* v3.05 : vent prévu, aligné sous les jours de la pluie */
+  .pp-row { gap: 8px; } .pp-lab:first-child { min-width: 67px; } .pp-j span { flex: 1; text-align: center; }
+  .vp-row { margin-top: 1px; padding-top: 0; border-top: 0; } .vp-row .pp-j b { color: var(--text); } .vp-row .pp-j b.fort { color: var(--accent); }
+  @media (max-width: 319px) { .pp-row { gap: 3px; } .pp-lab { letter-spacing: 0.02em; } .pp-lab:first-child { min-width: 60px; } }
   .d-value { font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.2; }
   .d-value-accent { font-size: 1.05rem; font-weight: 700; color: var(--accent); line-height: 1.2; }
   .d-value-rain { font-size: 1.05rem; font-weight: 700; color: var(--text); line-height: 1.2; }
   .d-sublabel { font-size: 0.5rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
   .d-divider-v { width: 1px; background: rgba(var(--acc-rgb),0.25); margin: 2px 0; }
   .d-section-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .d-section-head { flex-wrap: wrap; row-gap: 2px; } .d-section-head .d-section-title { max-width: calc(100% - 24px); }   /* v3.05 : la date à droite du titre, ou dessous si c'est trop serré */
   .d-row { display: flex; align-items: stretch; text-align: center; }
   .d-col { flex: 1; padding: 2px 0; }
 
@@ -1583,7 +1588,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v3.04<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v3.05<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1790,6 +1795,7 @@ const GUIDE = [
     '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
+    '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue. D\'où il vient et sa force la plus élevée, pour les 3 prochains jours, vers le bas de la rivière. SO : sud-ouest. En jaune à partir de 30 km/h.',
     '<b>Radar</b> : touche « Radar météo », sous les rivières. La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive, et si c\'est en haut, au milieu ou en bas. Une carte pour la Gaspésie, une pour le Saguenay. Il faut du réseau.',
     '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
     '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
@@ -3088,6 +3094,33 @@ function meteoToutes() {
     .then(([gem, prob]) => { n.t = Date.now(); n.bon = gem !== null && prob !== null; return { gem, prob }; });
   return n.p;
 }
+// ─── Vent prévu (v3.05) ───────────────────────────────────────────────────────
+// Trois prochains jours, sous la pluie prévue : direction dominante et vent le plus fort de la journée. Pris vers le
+// BAS de la rivière (aux quatre cinquièmes de son cours), là où on lance ; la pluie, elle, est prise à la tête. Une
+// seule demande pour les 16 rivières, à part : si elle manque ou tarde, le reste de la météo n'attend pas.
+const VENT_PTS = { '010802': [48.194, -65.564], '011003': [48.316, -65.967], '020602': [48.949, -64.67], '011509': [48.052, -67.102], '011204': [48.183, -66.422], 'PATAPEDIA': [47.916, -67.528], '010902': [48.278, -65.716], '021407': [49.024, -66.473], '020404': [48.823, -64.737], '021601': [48.726, -67.476], 'MITIS': [48.557, -68.131], '022003': [48.265, -68.542], '060704': [48.249, -70.967], '070204': [48.426, -69.54], '060102': [48.152, -70.043], '062803': [48.337, -70.062] };
+const VENT_ROSE = [['N', 'du nord'], ['NE', 'du nord-est'], ['E', 'de l\'est'], ['SE', 'du sud-est'], ['S', 'du sud'], ['SO', 'du sud-ouest'], ['O', 'de l\'ouest'], ['NO', 'du nord-ouest']];
+let ventD = null, ventP = null, ventEssai = 0;   // ventD : { t, v: { rivière: [[jour, km/h, degrés], …] } }
+function ventLire() { try { const x = JSON.parse(lireStockage('vent_prevu') || 'null'); return x && Number.isFinite(x.t) && x.v && typeof x.v === 'object' ? x : null; } catch (e) { return null; } }
+function ventCharger() {
+  const M = Date.now(); if (!ventD) ventD = ventLire();
+  if (ventP || (ventD && ventD.t <= M && M - ventD.t < 30 * 60000) || (ventEssai <= M && M - ventEssai < 60000)) return ventP;
+  ventEssai = M; const ids = Object.keys(VENT_PTS), ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 10000);
+  return ventP = (async () => {
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ids.map(i => VENT_PTS[i][0]).join(',')}&longitude=${ids.map(i => VENT_PTS[i][1]).join(',')}&timezone=America%2FToronto&forecast_days=5&daily=wind_speed_10m_max,wind_direction_10m_dominant`, { cache: 'no-store', signal: ctrl.signal });
+      const j = r.ok ? await r.json() : null; if (!Array.isArray(j) || j.length !== ids.length) return;
+      const v = {}; ids.forEach((id, n) => { const d = (j[n] || {}).daily || {}, L = (Array.isArray(d.time) ? d.time : []).map((t, k) => { const a = (d.wind_speed_10m_max || [])[k], b = (d.wind_direction_10m_dominant || [])[k]; return [t, typeof a === 'number' && a >= 0 && a < 300 ? Math.round(a) : null, typeof b === 'number' && b >= 0 && b <= 360 ? Math.round(b) : null]; }).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x[0]) && x[1] !== null); if (L.length) v[id] = L; });
+      if (!Object.keys(v).length) return;
+      ventD = { t: Date.now(), v }; safeSetItem('vent_prevu', JSON.stringify(ventD)); STATIONS.forEach(s => scheduleRender(s.id));
+    } catch (e) {} finally { clearTimeout(tm); ventP = null; }
+  })();
+}
+// Les trois prochains jours d'une rivière, ou null s'il en manque un ou si la prévision a plus de 24 heures.
+function ventJours(id) {
+  if (!ventD) ventD = ventLire(); const L = ventD && Math.abs(Date.now() - ventD.t) < 86400000 && ventD.v[id]; if (!Array.isArray(L)) return null;
+  const R = [1, 2, 3].map(k => { const j = decalerJourQc(todayStr, k); return L.find(x => Array.isArray(x) && x[0] === j && Number.isFinite(x[1])); }); return R.every(Boolean) ? R : null;
+}
 async function fetchWeatherDirect(s) {
   const key = `weather_${s.id}_${todayStr}`;
   let avant = null;   // v2.81 : dernière météo complète du jour, moins de 3 h : comble un service qui ne répond pas
@@ -4281,6 +4314,7 @@ async function loadStation(stationId) {
   });
 
   // 3) Fetches secondaires en parallèle
+  ventCharger();   // v3.05
   fetchWeather(s).then(w => {
     if (w) {
       state[stationId].sunrise = w.sunrise;
@@ -5271,6 +5305,9 @@ function renderCard(stationId) {
       return `<span>${JOURS2[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]} <b${x.mm >= 10 ? ' class="fort"' : ''}>${mm}</b></span>`;
     }).join('') : '<span>—</span>';
   }
+  const ventEl = card.querySelector('.dv-vent-prevu');   // v3.05 : nombres vérifiés dans ventCharger et ventJours
+  if (ventEl) { const V = ventJours(stationId); ventEl.innerHTML = V ? V.map(([j, km, d]) => { const r = Number.isFinite(d) ? VENT_ROSE[Math.round(d / 45) % 8] : null, [y, m, q] = j.split('-').map(Number);
+    return `<span role="img" aria-label="${new Date(Date.UTC(y, m - 1, q)).toLocaleDateString('fr-CA', { weekday: 'long', timeZone: 'UTC' })}, vent ${r ? r[1] + ', ' : ''}jusqu'à ${Math.round(km)} km/h"><b${km >= 30 ? ' class="fort"' : ''}>${r ? r[0] + ' ' : ''}${Math.round(km)}</b></span>`; }).join('') : '<span>—</span>'; }
 
   // Patapédia — pêcheurs (rivière entière) et captures/RAE par secteur.
   // La CGRMP ne ventile PAS les pêcheurs par secteur : un seul chiffre pour la
@@ -5396,8 +5433,8 @@ function renderCard(stationId) {
     const montTitre = card.querySelector('.dv-mont-titre');
     if (montTitre) montTitre.textContent = `Montaisons saison ${annee}`;
     card.querySelector('.dv-mont-date').textContent    = hasData
-      ? (m.date ? `En date du ${m.date}` : 'Cumulatif saison')
-      : panne ? 'Compte non disponible pour le moment' : `Saison ${annee} — en attente`;
+      ? (m.date ? `au ${String(m.date).replace(new RegExp(' ' + (montTitre.textContent.match(/\d{4}$/) || ['x'])[0] + '$'), '')}` : 'Cumulatif saison')
+      : panne ? 'compte non disponible' : 'en attente';
   }
 
   // Pêcheurs
@@ -6292,6 +6329,7 @@ function buildCards() {
             </div>
           </div>
           <div class="pp-row"><div class="pp-lab">Pluie prévue</div><div class="pp-j dv-pluie-prevue"><span>—</span></div><div class="pp-lab pp-unite">mm</div></div>
+          <div class="pp-row vp-row"><div class="pp-lab">Vent prévu</div><div class="pp-j dv-vent-prevu"><span>—</span></div><div class="pp-lab pp-unite">km/h</div></div>
         </div>
         ${s.iwls || s.iwlsCode ? `
         <div class="detail-item" style="margin-top:5px">
@@ -6361,6 +6399,7 @@ function buildCards() {
           <div class="d-section-head">
             <div class="d-icon">${ICO.thermo}</div>
             <div class="d-section-title">Température de l'eau${s.licorNom ? ' — ' + s.licorNom : ''}</div>
+            <div class="dv-temp-date" style="font-size:0.5rem;color:var(--muted);margin-left:auto"></div>
           </div>
           <div class="d-row">
             <div class="d-col">
@@ -6373,7 +6412,6 @@ function buildCards() {
               <div class="dv-temp-air d-value" style="font-size:1.4rem;margin-top:3px">—</div>
             </div>
           </div>
-          <div class="dv-temp-date" style="font-size:0.5rem;color:var(--muted);margin-top:5px;text-align:right"></div>
         </div>` : ''}
         ${MONT_RIVIERES[s.id] ? `
         <div class="detail-item" style="margin-top:5px;text-align:center;cursor:pointer" role="button" tabindex="0"
@@ -6389,6 +6427,7 @@ function buildCards() {
           <div class="d-section-head">
             <div class="d-icon">${ICO.poisson}</div>
             <div class="d-section-title dv-mont-titre">Montaisons saison ${anneeSaison()}</div>
+            <div class="dv-mont-date" style="font-size:0.5rem;color:var(--muted);margin-left:auto"></div>
           </div>
           <div class="d-row">
             <div class="d-col">
@@ -6406,7 +6445,6 @@ function buildCards() {
               <div class="dv-mont-total d-value-accent" style="font-size:1.4rem;margin-top:3px">—</div>
             </div>
           </div>
-          <div class="dv-mont-date" style="font-size:0.5rem;color:var(--muted);margin-top:5px;text-align:right"></div>
         </div>` : ''}
         <div class="${FOSSES[s.id] ? 'jr-duo' : ''}"><button class="jr-btn" onclick="event.stopPropagation(); jrNouvelle('${s.id}')">${ICO.noter}Noter une prise</button>${fosHtml(s.id)}</div>
         ${linksHtml}
@@ -8223,8 +8261,9 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
-  '3.04': [
+  '3.05': [
     '<b>Radar météo</b> : touche « Radar météo », sous les rivières. Une carte pour la Gaspésie, une pour le Saguenay, avec le tracé de tes rivières. Fais glisser le curseur pour voir la pluie passer. En dessous, l\'app dit sur quelles rivières elle arrive, vers quelle heure, et si c\'est en haut, au milieu ou en bas.',
+    '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue, pour les 3 prochains jours. « SO 18 » : vent du sud-ouest, jusqu\'à 18 km/h. Il est pris vers le bas de la rivière.',
     '<b>Noter une prise</b> : le bouton est maintenant aussi en haut du journal ; choisis la rivière dans la liste. Dans le journal, chaque prise porte le nom de sa fosse.',
     '<b>Noter un échappé</b> : touche « Noter une prise », puis « Échappé » en haut, pour un saumon manqué, décroché ou cassé. Fosse, mouche et débit sont gardés. Tes prises et ton bilan ne changent pas.',
     '<b>Ta pêche ici</b> : dans la fiche d\'un voyage, tes saumons de cette rivière sont placés au débit du moment, avec la grosseur de la mouche : carré plein pour un saumon pris, vide pour un échappé. À partir de 4 jours avant le voyage, l\'app montre ceux notés au débit le plus proche de celui du jour.',
