@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.02">
+<meta name="currentrun-version" content="3.03">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1583,7 +1583,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v3.02<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v3.03<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -5791,7 +5791,7 @@ const MONT_RIVIERES = {
     facteurRiviere: 1.092,
     fosses: [
       {num:'24', nom:'Fosse aux Fers', lat:49.029769, lng:-66.476689, el:31, ancre:true},
-      {num:'25', nom:'Bouleau',        lat:49.022138, lng:-66.473829, el:32},
+      {num:'25', nom:'Bouleaux',       lat:49.022138, lng:-66.473829, el:32},
       {num:'28', nom:'Pierre blanche', lat:49.015433, lng:-66.471760, el:34},
       {num:'29', nom:'Patate',         lat:49.014763, lng:-66.468213, el:35},
       {num:'31', nom:'Castor',         lat:49.011682, lng:-66.459676, el:38},
@@ -7620,7 +7620,9 @@ const fpNu = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const fpFosse = f => String(f || '').replace(/^fosse\s+(?!(?:aux?|du|des?|à|de la)\s|(?:de )?l[’'])(?=\S)/i, '').trim();
 const fpMouche = m => String(m || '').replace(/#\s*\d+(\/\d+)?/g, '').replace(/\b(double|simple)\b/gi, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
 const fpNo = m => { const x = String(m || '').match(/#\s*(\d+)/); return x ? +x[1] : null; };
-const fpGroupe = (L, nom) => { const G = Object.create(null); L.forEach(p => { const n = nom(p), k = fpNu(n); if (!k) return; (G[k] = G[k] || { n, L: [] }).L.push(p); }); return Object.values(G).sort((a, b) => b.L.length - a.L.length || b.L[0].date.localeCompare(a.L[0].date)); };
+// v3.03 : une seule fosse, qu'elle soit écrite « Petit Bouleau » ou « Petit bouleaux », avec ou sans « Fosse » devant. Le nom le plus complet est montré.
+const fosseCle = f => fpNu(fpFosse(f)).replace(/^fosse /, '').replace(/([a-z]{3,})[sx](?![a-z])/g, '$1');
+const fpGroupe = (L, nom, cle = fpNu) => { const G = Object.create(null); L.forEach(p => { const n = nom(p), k = cle(n); if (!k) return; const g = G[k] = G[k] || { n, L: [] }; if (fpNu(n).length > fpNu(g.n).length) g.n = n; g.L.push(p); }); return Object.values(G).sort((a, b) => b.L.length - a.L.length || b.L[0].date.localeCompare(a.L[0].date)); };
 function fpAilleurs(st, sec) {   // fosses que la carte place dans un autre secteur que celui réservé
   const f = FOSSES[st], q = fpNu(sec).replace(/^secteur /, ''); if (!f || !q) return null;
   const est = x => (' ' + fpNu(x) + ' ').includes(' ' + q + ' ') , dit = x => est(x[0]) || (/[a-z]{4}/.test(q) && est(x[1])), ici = new Set(), la = new Set();
@@ -7650,7 +7652,7 @@ function fpBloc(r) {
     const L = [...D].sort((x, y) => Math.abs(val(x) - auj) - Math.abs(val(y) - auj) || y.date.localeCompare(x.date)).slice(0, 5);
     pres = `<div class="fp-t" style="color:var(--up)">Débit maintenant : ${jrNb(auj, 1)} m³/s · tes ${nE ? 'saumons' : 'prises'} les plus proches</div>` + L.map(p => `<div class="fp-l"><span>${jrEsc(fpFosse(p.fosse))} <small>${jrEsc(p.mouche)}</small></span><b${p.res ? ' class="e"' : ''}>${p.res ? 'échappé' : jrPo(p.po) + ' po'} · ${jrNb(val(p), val(p) % 1 ? 1 : 0)}</b></div>`).join('');
   }
-  const ail = fpAilleurs(r.st, r.sec), F = fpGroupe(P, p => fpFosse(p.fosse)), ici = ail ? F.filter(x => !ail(x.n)) : F, la = ail ? F.filter(x => ail(x.n)) : [];
+  const ail = fpAilleurs(r.st, r.sec), F = fpGroupe(P, p => fpFosse(p.fosse), fosseCle), ici = ail ? F.filter(x => !ail(x.n)) : F, la = ail ? F.filter(x => ail(x.n)) : [];
   const fois = n => n > 1 ? ' ×' + n : '', M = fpGroupe(P, p => fpMouche(p.mouche)), nos = L => [...new Set(L.map(p => fpNo(p.mouche)).filter(Boolean))].sort((a, b) => a - b).map(n => '#' + n).join(' ');
   // v2.98 : dès qu'un échappé est noté ici, deux colonnes : pris et échappés
   const T3 = (t, L, plus) => `<div class="fp-t fp-3"><span>${t}</span><b>Pris</b><b>Éch.</b></div>` + (L.slice(0, 6).map(x => { const e = x.L.filter(p => p.res).length; return `<div class="fp-l fp-3"><span>${jrEsc(x.n)}${plus(x)}</span><b>${x.L.length - e || '–'}</b><b class="e">${e || '–'}</b></div>`; }).join('') || '<div class="fp-n">Rien encore.</div>') + (L.length > 6 ? `<div class="fv-note">Aussi : ${L.slice(6).map(x => jrEsc(x.n)).join(' · ')}</div>` : '');
@@ -7846,7 +7848,7 @@ function jrBilanCalc(an) {
     const m = new Map();
     P.forEach(p => {
       const k = cle(p); if (!k) return;
-      const e = m.get(k) || { nom: nom(p), st: p.st, g: 0, m: 0, tailles: new Set() };
+      const e = m.get(k) || { nom: nom(p), st: p.st, g: 0, m: 0, tailles: new Set() }; if (String(nom(p)).length > String(e.nom).length) e.nom = nom(p);
       grand(p) ? e.g++ : e.m++;
       const t = String(p.mouche || '').match(/#\s*\d+/); if (t) e.tailles.add(t[0].replace(/\s/g, ''));
       m.set(k, e);
@@ -7859,7 +7861,7 @@ function jrBilanCalc(an) {
     remis: P.length ? Math.round(P.filter(p => p.remis !== false).length / P.length * 100) : 0,
     parRiv: grouper(p => p.st, p => STATION_MAP[p.st].name),
     parPecheur: grouper(p => jrPecheur(p).toLocaleLowerCase('fr'), p => jrPecheur(p)),
-    fosses: grouper(p => jrCleTxt(p.fosse) && p.st + '|' + jrCleTxt(p.fosse), p => String(p.fosse).trim()),
+    fosses: grouper(p => fosseCle(p.fosse) && p.st + '|' + fosseCle(p.fosse), p => String(p.fosse).trim()),
     mouches: grouper(p => jrCleTxt(jrSansTaille(p.mouche)), p => jrSansTaille(p.mouche))
   };
 }
@@ -8221,7 +8223,7 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
-  '3.02': [
+  '3.03': [
     '<b>Radar météo</b> : touche « Radar météo », sous les rivières. Une carte pour la Gaspésie, une pour le Saguenay, avec le tracé de tes rivières. Fais glisser le curseur pour voir la pluie passer. En dessous, l\'app dit sur quelles rivières elle arrive, et vers quelle heure.',
     '<b>Noter une prise</b> : le bouton est maintenant aussi en haut du journal ; choisis la rivière dans la liste. Dans le journal, chaque prise porte le nom de sa fosse.',
     '<b>Noter un échappé</b> : touche « Noter une prise », puis « Échappé » en haut, pour un saumon manqué, décroché ou cassé. Fosse, mouche et débit sont gardés. Tes prises et ton bilan ne changent pas.',
