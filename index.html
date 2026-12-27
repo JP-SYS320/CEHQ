@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.00">
+<meta name="currentrun-version" content="3.01">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -808,7 +808,9 @@
   .ra-btn::after{content:""; position:absolute; inset:-9px -8px}
   .mont-bloc.ra-bloc{padding:0; overflow:hidden}
   .ra-carte{position:relative; aspect-ratio:14/9; background:#0a1016} .ra-carte > svg, .ra-carte > canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
-  .ra-carte path{fill:#17212b; stroke:#546a7c; stroke-width:1.4}
+  .ra-carte path{fill:#17212b; stroke:#546a7c; stroke-width:1.2; vector-effect:non-scaling-stroke} .ra-carte .lac{fill:#0a1016} .ra-carte .riv{fill:none; stroke:#4f8fc4; stroke-width:1.3; stroke-linejoin:round} .ra-carte .riv.ici{stroke:#a9d8ff; stroke-width:2.2} #ra-pts line{stroke:#cfd8df}
+  .ra-reg{display:flex; gap:10px; margin:12px 16px 0} .ra-reg button{flex:1; min-width:0; min-height:44px; padding:0 6px; border:1px solid var(--border); border-radius:10px; background:none; color:var(--muted); font:inherit; font-size:0.8rem; letter-spacing:0.04em} .ra-reg button[aria-pressed=true]{border-color:var(--accent); color:var(--accent); background:rgba(var(--acc-rgb),0.1)}
+  .ra-reg i{display:none; width:8px; height:8px; margin-left:8px; border-radius:50%; background:var(--pluie-fort)} .ra-reg .pl i{display:inline-block}
   #ra-pts circle{fill:#ffcf4a; stroke:#000} #ra-pts circle.pl{fill:#8cc4ff} #ra-pts circle.ici{fill:none; stroke:#fff} #ra-pts text{fill:#fff; stroke:#0a1016; paint-order:stroke; stroke-linejoin:round}
   #ra-att{position:absolute; left:0; right:0; bottom:12px; text-align:center; font-size:0.75rem; color:#fff} #ra-att[hidden]{display:none}
   .ra-bas{padding:12px 14px 14px} .ra-h{display:flex; justify-content:space-between; align-items:baseline; gap:10px} .ra-h b{font-size:1.25rem} .ra-h span{font-size:0.75rem; color:var(--muted)} .ra-h span.pr{color:var(--pluie-fort)}
@@ -1568,7 +1570,7 @@ if (CR_CLE && crEnAttente) {
     Débits — Centre d'expertise hydrique du Québec (CEHQ), via Vigilance — ministère de la Sécurité intérieure (CC BY 4.0)<br>
     Marées — Pêches et Océans Canada (IWLS / MPO)<br>
     Météo — Open-Meteo &amp; Environnement Canada (GEM)<br>
-    Radar — Environnement et Changement climatique Canada<br>
+    Radar — Environnement et Changement climatique Canada ; tracé des rivières © OpenStreetMap<br>
     Pêcheurs — Manisoft / Zecs participantes / CGRMP<br>
     Hauteur d'eau Patapédia — CGRMP<br>
     Température de l'eau — GINU / RivTemp<br>
@@ -1582,7 +1584,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v3.00<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v3.01<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1789,7 +1791,7 @@ const GUIDE = [
     '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
-    '<b>Radar</b> : dans la carte ouverte, à côté de « Météo du jour ». La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive. Il faut du réseau.',
+    '<b>Radar</b> : dans la carte ouverte, à côté de « Météo du jour ». La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive. Une carte pour la Gaspésie, une pour le Saguenay. Il faut du réseau.',
     '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
     '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
   ]],
@@ -8221,8 +8223,8 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
-  '3.00': [
-    '<b>Radar météo</b> : dans la carte ouverte, touche « Radar ». Fais glisser le curseur pour voir la pluie passer. En dessous, l\'app dit sur quelles rivières elle arrive, et vers quelle heure.',
+  '3.01': [
+    '<b>Radar météo</b> : dans la carte ouverte, touche « Radar ». Une carte pour la Gaspésie, une pour le Saguenay, avec le tracé de tes rivières. Fais glisser le curseur pour voir la pluie passer. En dessous, l\'app dit sur quelles rivières elle arrive, et vers quelle heure.',
     '<b>Noter une prise</b> : le bouton est maintenant aussi en haut du journal ; choisis la rivière dans la liste. Dans le journal, chaque prise porte le nom de sa fosse.',
     '<b>Noter un échappé</b> : touche « Noter une prise », puis « Échappé » en haut, pour un saumon manqué, décroché ou cassé. Fosse, mouche et débit sont gardés. Tes prises et ton bilan ne changent pas.',
     '<b>Ta pêche ici</b> : dans la fiche d\'un voyage, tes saumons de cette rivière sont placés au débit du moment, avec la grosseur de la mouche : carré plein pour un saumon pris, vide pour un échappé. À partir de 4 jours avant le voyage, l\'app montre ceux notés au débit le plus proche de celui du jour.',
@@ -8289,7 +8291,31 @@ let majDernierCheck = 0, majEnCours = false, majSecoursVu = false, majPremierChe
 // prévue (extrapolation), aux 12 minutes. Rien n'est demandé avant d'ouvrir la page. Même cadre que le
 // fond de carte (Natural Earth, domaine public) : Web Mercator, 1 point d'image ≈ 1 km, comme le radar.
 const RA = { url: 'https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=', bb: [-7967050, 5875054, -7127876, 6414483], l: 560, h: 360, pas: 12 * 60000, frais: 5 * 60000 };
-const RA_TERRE = 'M859,-1l-8,3-11,0-4-4-5,3-10,0-2,2 0,4-2,1-5,1-7-2-8,5-6-7-11,2-2-3-6,0-3-5-5,1-2-2-18,1-4,2-6,0-3,3-21-2-6-5-20,5-22,2-3-2-12,0-8-2-5,1-8-4-45,9-9,0-5-4-7-1-7,10-3,0 0-3-2,0 0,6-6,1-8-3-10,2-4-2-1-6-2-2-3,1-6,5-2,5 4,5 3-2 3,0 1,2-2,2-4,0-9-2-2-3-2,1 1,3-7,7-4,8-16,6-5,6 0,6-5,12-2,2-4-3-4,3-5,11 2,8-5,9-3,10 2,3-1,9-3,7-10,13-2,2-31,2-4,1-3,4-10-2-13,0-2,5-4-2-4,9-11,2 3,4 4-1 3,7-14,4-8,5-3,0 6-6 1-5-3-4 0-3-3-1 3,10-20,12-2,10-5,3 5,4-13,1-3,4-13,8-2,5-6,2-3,3-4,18-3,4-7,0-6,12 0,7-11,14-2,6-4,5-10,6-9,13-2,1-10-2-7-9-10-8-15,1-6-6-7-3-7-6-3,0-2,2-20-5-4,1-7-5-22-5-6,2 7,0 16,6 1,2-2,3-7,1 4,6 9-5 26,0 13,5 1,3 15,8 6,1 6-3 7,3 3,2 7,11 10,2 0,3-4,7-1,9-11,22-2,8-15,15-2-1-3,2 1,2-6,7 0,7-3,6-6,4-19,5-1,7-5,12-17,28-19,9-22,22-4,9-6,5-4,2-16,2-19,8-5,0-8-3-14,11-19,7-4,12-12,7-7,2-13,14-4,2-12,0-6,3-2-644 940,0zM-78,580l16-10 0-4 16-15 24-11 4-12 19-7 1-3 10-9 10,5 5,0 40-16 7-5 4-7 4-2 13-1 7-6 5,1 4-3 2,1 4-5 13-7 6-1 14-15 18-27 11-7 4-14 21-21 22-29 1-6 10-16 10-4 8-10 10-8 9-12 21-18 7-1 10-9 7-2 4-3 5-8 4-3 7-1 13-12 7-1 5-5 9-2 41-23 11-2 12-7 16-5 22-12 25-11 8-1 29-11 31-2 29-6 16,0 11,3 29,3 13,5 13,8 7,1 28,23 10,13-1,6 6,7-2,2-12-10-24-7 7,6-5,1 1,2 12,0 2,3-5,3 5,0 4,3 15,16-2,3-6,0-2,4 0,3 7,6 0,2-10,6-2,7-11,2-24,9 0,5-7,14-12,4-4-1-3,8-18,12-9,4-14,1-4-2-3-5-7-1-8-5-11-2-10-8 0-8-1,3-5,1-10,14-19-3-3,2 4,1-1,4-2,0-8-6-9-1-4,2-1,5-5,1-1,3-5-2-5,4-14,4 11,1 32-12 3,1 1,7 8,2 1,2 7,1 19,8 14,2 7,9 5,17 5,7-3,2 3,5 6-8 7,0 6-4 6-7 8-3 7-5 17-5 4,2-9,8 20-5 6,1 1,5-2,2-5,0 7,3 0,3 2,1 0-5 3-3 5,3-1,3-10,6-2,4 2,1-9,11-2,6 4,0-5,9 5-4-4,18 1-6-2,0-3,7 0,7-8,2-7,10-23,15 8,2 7-2-1,6 6,0 11-6 3,4 3,1 3-4 3-1 10,2-3,3 2,10-4,3-4,7-1,7 5,13 5,5-4,2-1,5 2-3 7,4-1-3 3-1 2,2-1,17 4,5-2,7 6,2 2,5-1,9-8,3 4,1 7-2 3-4 3,6-4,6 1,7 2-2 12,0 2,2 12-1 7,3 2,2 0,3 3,0 2-2 1,3 11-3 17,7 2,3-2,2-6,1-4,4-15,0-3,4 4,4 17,5 0,3 4,2 2,5 7,2-2,3 6,0 1,2 2-1-1-3 2-1 19,0 3,3-7-1 4,3-1,2-7,0 3,2 16,0 6-2 2,2-6,4-8,1 8,6 4-5 0,2 6-4-1,5 9-4 2,1 0-4-4-2 2-1 31,6 3,90-940,0zM107,460l3,1 0,3-4,7-16,12-4,0-4,0-1-2 22-20 4-1zM696,342l2-8-2,14-8,11-5,5-5-4 4-3 0-3-2,1-1-2 2-2-2,1-1-3 2-3 7-3 3,0-1,3 7-4zM152,406l2,0-3,6-5,1 2-6 4-1zM291,270l2-1 0,3-3,1 0-3zM692,331l3-9 3,2 1,8-1,3-10,5 1-5 3-4zM859,605l-9-3-4-4 2-1-5-2-1-3 4,0-2-3-8,2-3-1 11-5 4-4-1-3-5,3-2-1 0-3 3-2-2-2-3-1-1,2-4,0-7-3-1-2 14-13-12,6-3,4-7-4 2,5-4,4-5,1 8,1 1-3 3,1 0,3-10,6-20-8-1-3-14,0-6-4-1-5-9-5 0-6 8,3-4-4 2-1-2-2-7,1-3-2-2,1-4-3-5,3-13-2 2-8-1-5 1-4 3-1 0-5 0-7-5,6-9-5-13,1-4-2-1-6 4-10 8-7 5-13 22-22 0,13 2,9-5,11-4,2-2,4 6,5 6,0-1,4 9,10 0,3-2,0-1-2 1,4 3,0 1-3 2,1 0,4-4,9-6,3 1,3 1-2 8-4 2,3-2,2 2,4 8,2 2-1-2-7 3-3-2-1 1-4 6-1 14,5-1,4 4,4 3-2-1-3-2,0 2-1 10,2 2,6 6,6 5-3 22,1 10-2 1,3 7-4zM713,74l-1-4-3-1-2,1 1,3-2,0-5-4-2-4-4-2 6-7 14-3 3,1 3-3 10,0 17,7 53,10 41,14 3,4 12,5zM847,158l-20-5-11-5-6-6-10-5-19-6 1-2-2-4-2-9-13-15-15-11-24-9-13-7z';
+// v3.01 : deux cartes, découpées dans les mêmes images. Côtes : Natural Earth ; rivières : © OpenStreetMap. Tracés en cinquièmes de point d'image.
+const RA_Z = {
+  g: { nom: 'Gaspésie', b: [212,46,334,214.71], t: 'M1600,215l-43,58-9,6-55-1-13,2-11,7-5-4-17,4-23,0-15,6-7,10-7,4-18-2-21-5-10-1-30,4-11-4-4,12-6,7-15-6-5,9-2,15-8,13-13,0-11,8-27-4 0,4 17,14 7,2 12-4 5,2 3,24-14,7-39,8-25,20-19,1 23-22 4-9 0-14-13-13 1-12-15-8 5,9 9,34-17,16-24,14-29,9-8,9-7,12-4,15 3,14-23,12 4,7 12,2 5,6-42,4 0,303 11-2 24-20 9-11 28-11 14-11 23-33 14-10 26-5 15-17 40-31 8-3 19-3 7-4 12-14 8-5 37-5 108-65 25-8 21-17 45-7 24-17 26-11 65-22 88-47 96-44 35-6 114-42 61-10 64,0 74-10 26-10 18-3 63,3 44,9 117,14 31,14 21,4 40,28 38,9 12,10 10,5 21,20 10,5 11,13 16,10 17,21 19,9 7,14 22,23 6,14-4,23 14,23 0,12-18-20-10-3-18-13-84-30-11,0 8,4 22,19 0,4-23,3 0,5 7,2 23-6 15,1 8,3 8,17-3,2-13-2-4,6 4,3 11-3 13,10 10,4 18,17 16,27 11,6 10,11 0,12-5,2-13-2-11,4-8,17 0,15 21,16 12,4-11,17-17,5-15,10-5,7-3,10 5,4-6,7-11,3-32,4-19,7-18,4-51,26-15,3 7,6 0,9-10,13-13,37-5,8-48,15-11,0-8-6-1,7 5,14-14,13-72,47-39,17-37,1-7,5-11-1-16-10-4-11-6-6-27-7-34-18-43-11-14-8-14-16-12-6-2-31-6,14-15,3-42,52-11,3-32-11-39,1-5,3 13,4-3,16-6,4-6-9-7,0-6-11-13-7-36-3-16,6-10,28-16-2-5,10-12-6-5,2-7,10-13,5-18,4-14,6-12,0-11,4 5,3 38,4 17-12 27-1 20-16 64-20 12,3-3,16 6,11 10,5 21,3 9,12 8-5 15,8 76,31 39,4 18,5 17,13 12,19 19,69 10,16 12,14-15,8 1,6 12,12 16-25 9-5 26-1 8-2 15-13 27-31 29-11 28-21 68-16 18,4-28,22-7,12 31-5 31-12 18-2 12,0 9,3 5,9-1,12-7,6-19,1 0,4 21,3 6,4 3,15 6,2 2-4 0-20 8-7 7,2 18,16-26,17-5,0-2,8-20,5 4,8-4,5 4,6-10,20-15,18-9,7-2,13-4,10 13,0-17,27 6,0 13-8-2,8-1442,0 0-1104zM2624,1088l-3-7 3-8 10-16 0,4-8,25-4,27-11,20-20,23-21,19-2-8-15-7 17-17-2-7-4,0-9,5 3-9 5-6-10,0-2-4 4-13 8-11 27-8 10,1-4,12 8-4 14-2 6-9zM2609,1042l7-27 6-7 10,7 4,32-6,12-7,7-23,12-8,2-1-6 18-32z', l: 'M1527,734l0,7-7,0-29-12-24-14-2-8 8-3 5,2 49,28zM1059,1251l-14-1 0-10 27,7 12,9 2,6-18-10-9-1z' },
+  s: { nom: 'Saguenay', b: [4,108,204,131.14], t: 'M1027,525l-4,7-25,20-9,4-7,6-9,2-4,14-5,8-6,3-18,1-6,4-6,10-18,70-9,17-18,7-11-5-3,3-14,27-8,25 0,19-14,22-29,35-9,26-7,12-8,5-9,3-20,20-10,0-2,3-1,8-27,35-8,7-8,4-5-1-13-7-6-1-13,1-8-3-7-7-9-17-7-8-24-22-15-10-19-1-21,4-19-1-8-5-17-18-8-4-9-2-9-4-32-23-9-1-8,6-8,1-74-19-16,3-6,0-20-20-7-4-9-2-12,4-20-10-41-9-9,2-13,7-8,3 26-5 9,1 32,17 21,3 10,4 6,7-1,9-8,6-10,2-19,1 4,9 2,8 3,5 9,1 6-2 16-13 14-3 54-1 20-4 26,4 12,8 19,2 22,10 4,11 4,1 9-5 21,20 25,15 26,6 25-10 8,6 20,6 10,5 7,8 13,28 9,8 10,5 22,2 9,4-2,10-12,17-8,48-11,10 0,10-4,19-4,10-18,27-4,9-5,24-5,10-18,15-13,21-7,6-15,9-9,7-12,1 140,0 24-34 38-47 10-8 2-4 2-5-2-16 3-9 38-57 6-4 8-1 17-7 14-9 26-35 38-30 36-48 33-31 45-30 7-13 7-4 22,0 7-2 0,394-1050,0 0-686zM1005,799l3-4 5,0 1,1-1,2-1,8-7,4-10,0-1-2 5-6 6-3z', l: 'M1010,1211l-15-11-5-6-2-6 1-13 10-23 5-17 6,0 1,8-13,30-1,7 0,8 4,4 19,12 6,7z' }
+};
+const RA_RIV = {
+  '010802': 'M2241,537l-23,15 0,9 12,27 0,24 5,13 8,17 4,3-2,14 19,29-3,9-4,2 1,4-7,5 3,14 13,14 5,38-2,5-12,8-5-1 1,10 5,3 1,19 7,7-4,4 2,19-7,8 1,4-3,2-21,0-8,5 4,13-2,6 2,4-5,9 2,4-5,3 5,3 3,11 9,2 1,4 7,8 11,9 9,31 10,7 2,4-4,3-3,10-9,4-3,5',
+  '011003': 'M1938,520l-14,12 1,5-4,9 8,12 4,1 3,4 5,0-4,14 4,14 4,4 5-1 4,3 8,11-1,9 4,9 24,16 6,8 4,2 5,9-1,9 6,12-2,9 7,7-2,9 6,8 2,14 15,12 6,1 6,9 8,25 6,7 5,2 2,41 9,19 7,10 6,1 5,9 10,3 5,9-5,14 1,15-4,20-4,7',
+  '020602': 'M2443,534l-8-16-4-26-11-35 2-9 6-6 4-14 11-8 9,12 18,2 5,9 8,3 14,3 8-6 8,5 5,0 8-4 1,4 13,12 4,8 9,2-3,15 23,18 7,12 14,7 12,12 17,10',
+  '011509': 'M1527,748l13,24 7,6 18,4 16,14 10,4 23,29-7,12 1,10-5,10 1,5 11,25 30,38 3,10-4,3 0,4-4,9 21,24-2,21 10,9 11-2 10,13 29,22',
+  '011204': 'M1776,726l14,18 17-4 17,5 8-4 8,2 24,16 8,11 5,24-1,14 4,12-4,13 4,8 1,43 8,26 6,6 9,3 8,6 9,2 4,9 14,3 4,9 21,16',
+  'PATAPEDIA': 'M1340,881l12,5 22,17 4,9 21,23 2,4-6,7 6,17 9,1 15,10 10,2 14,12 12-5 18,16-2,24-7,13 5,8-2,3-1,13 5,9 5-2 8,4 4-1 24,11 7,6 26,13 0,5 5,0-3,4 6,4',
+  '010902': 'M2156,822l1,5 9,11 1,19 6,5-2,4 5,9 0,5-5,14-44,36-3,9M2068,561l-4,23 3,3-1,14 6,13-2,5 2,4 8,4 19,26 2,13-4,13 6,11-2,9 3,14 23,47 15,23 9,36 5,3',
+  '021407': 'M2041,573l-8-16-2-18-3-4 4-14-2-9-10-22-3-3-30-10-34-7-14,2-9,5-20-1-16-19-2-9 2-4-15-35 3-14',
+  '020404': 'M2284,494l7,32 5,8 8,4 19,21 9,2 2,4 9,3 9,1 4-3-1-10 8-18 5-3 2-9 4-3 2-10 2-4 10-1 14,2 2,11-3,4 6,19 16,11 0,8 3,4 5-1 5,7 10,4 2,4 5,2 4,0 26-15 14-4 33,10 10-10 17-3 4,2 9-6 9,1M2580,557l4-3 12,7 7,8 25,0',
+  '021601': 'M1725,587l-13,4-4-3-7-11-9-2-12,7 28,59-12,8-22,8-18,15-8,4-25-3-4,4-21-13-13,5-23-19-5,0 1-4-6-18-9-4-9,2-23-9-14-14-2-15 4-11-2-7 2-3-3-5 5-8-3-7',
+  'MITIS': 'M1360,846l-2-16-15-12-12-26 0-10-16-18 1-9-14-3-2-4 1-11-14-3-3,3-8-5 3-3-3-4 3-4-3-3 6-12-4-3 1-10-7-5 4-14',
+  '022003': 'M1201,1086l2-14 8-7 16-9 17,1 15-10 13,6 3-9-4-3 0-8-5-8-9-1-13-9-14-23-1-18-4-3-9-2-33,5-10-2-19-14 2-5 11-7 0-9-11-10-1-10 2-5-3-3-13,11-5-8-8,13-2-4 2-5-2-8 4-18-3-8-13-14 13-28-5-23 1-9-3-14 5-16',
+  '060704': 'M226,1167l4-9 3-17 7-12 0-9 2-4-2-13-4-3 5-8 0-5-3-9-8-10-8-35-2-4-9-2-4-8 4-23-1-8 5-18 6-7-7-12 0-5-6-8-4-2 4-8 2-9 4-9 10-3 9,4-11-27-1-20-4-2-1-5 22-8 11-9 9-2',
+  '070204': 'M593,605l3,19 5,14-2,9-5,3-5,14 5,7 11-3 4,3 9,17 5-1 3,3 5,0 3,9-2,4 1,5 10,15 9,32 4,2 5,0 4-2 5,2 0,5 4,3 8-4 8,5 13-4 15,2 9,8 2,4 30,16 7,24 10,1 9,15 5,1 2,5 11-5',
+  '060102': 'M494,1036l-3-3 5,0-2-5 3-5 9-3 10,0 2-13 4,1 5-1 2,5 9,2 10-2 9,2 1-15 4-13 7-6 10-16-1-5-4-3-2,4-4-2 1-5-2-4 3-4-3-3-3-9 2-4-1-5-9-17-9-8M490,1093l4-23-3-6',
+  '062803': 'M373,682l-5,0-4-2-8,5-11,14-3,9-6,7-15,11 1,5 4,4 31,22 4,2 5,0 17,9 14,4 5,2 2,4 14,3 8,6 4,1 5-2 17,9 13,1 12,7 4-1 14,5 5,3 9,3 20,13 13,3 14,6 3,4 10,1 9,5 10,2 13,9 9,11-5,9-11,8-3,5M394,631l2,4 0,5 4-1 7-5 15,6 5-1 16,5 1-7 4-2 8,5 15,0 5,1 1,5 4-1 4,2 5,9 10,0 3,3 3,9 16,18 0,5 4,3 10,1 4,3 1,4 14,6-1,5 13,6 3,4 4,2 3,4 0,10-2,14 4,3 9,3 5-2 6,1 13,15 1,4-1,5 3,3 6,1 2,4 0,5 18,13 1,5 7,12 0,5 3,4-15,8 0,4 3,4 0,5-4,2-3,5 3,9 0,4-3,4-9,0-13-5'
+};
+let raZ = 'g';   // carte affichée : g = Gaspésie et Bas-Saint-Laurent, s = Saguenay et Côte-Nord
+const raZone = s => s && s.region === 'autres' ? 's' : 'g';
 let radar = null, raTour = 0, raRiv = '', raT = null, raTm = 0;
 // Position d'une rivière dans l'image (le point météo : vers la tête de la rivière).
 const raXY = s => { const b = RA.bb, y = Math.log(Math.tan((90 + s.lat) * Math.PI / 360)) * 6378137;
@@ -8330,21 +8356,28 @@ async function raCharger(tour) {
   await Promise.all([suite(), suite(), suite(), suite(), suite(), couv]);
   R.fini = true; publier();
 }
-function raOuvrir(id) {
-  raArreter(); raRiv = id || ''; raT = null; jrVue = 'radar'; jrForm = null;
-  jrMontrer('Radar <b>météo</b><span>Pluie et neige</span>', `<div class="mont-bloc ra-bloc"><div class="ra-carte"><svg viewBox="40 70 700 450" aria-hidden="true"><path d="${RA_TERRE}"/></svg><canvas id="ra-img" width="${RA.l}" height="${RA.h}" role="img" aria-label="Carte du radar"></canvas><svg id="ra-pts" viewBox="0 0 ${RA.l} ${RA.h}" aria-hidden="true"></svg><div id="ra-att">Chargement du radar…</div></div>
+function raOuvrir(id, z) {
+  raArreter(); raRiv = id || ''; raZ = z || raZone(STATION_MAP[raRiv]); raT = null; jrVue = 'radar'; jrForm = null;
+  jrMontrer('Radar <b>météo</b><span>Pluie et neige</span>', `<div class="ra-reg" role="group" aria-label="Choisir la carte">${Object.keys(RA_Z).map(k => `<button type="button" data-z="${k}" onclick="raChoisir('${k}')">${RA_Z[k].nom}<i></i></button>`).join('')}</div><div class="mont-bloc ra-bloc"><div class="ra-carte"><svg id="ra-fond" aria-hidden="true"></svg><canvas id="ra-img" width="1120" height="720" role="img"></canvas><svg id="ra-pts" aria-hidden="true"></svg><div id="ra-att">Chargement du radar…</div></div>
     <div class="ra-bas"><div class="ra-h"><b id="ra-heure">–</b><span id="ra-quand"></span></div>
     <div class="ra-ligne"><button type="button" class="jr-btn" id="ra-jouer" onclick="raJouer()" aria-label="Animer" disabled>${RA_JOUER}</button><input type="range" id="ra-temps" min="0" max="0" value="0" step="1" aria-label="Heure du radar" oninput="raArreter(); raAller(+this.value)" disabled></div>
     <div class="ra-ech"><span>Faible</span><i></i><span>Fort</span></div></div></div><div id="ra-liste"></div>
-    <div class="ra-src">Chaque point est placé vers la tête de la rivière.<br>Données : Environnement et Changement climatique Canada</div>`);
-  document.getElementById('jr-ecran').scrollTop = 0; raPoints();
+    <div class="ra-src">Chaque point est placé vers la tête de la rivière.<br>Données : Environnement et Changement climatique Canada<br>Tracé des rivières : © OpenStreetMap</div>`);
+  document.getElementById('jr-ecran').scrollTop = 0; raFond();
   if (radar && radar.fini && Date.now() - radar.lu < RA.frais) { raMaj(); return; }
   const tour = ++raTour; radar = null;
   setTimeout(() => { const e = document.getElementById('ra-att'); if (tour === raTour && jrVue === 'radar' && !radar && e && e.textContent.startsWith('Chargement')) e.textContent = 'Environnement Canada tarde à répondre…'; }, 5000);
   raCharger(tour).catch(() => { if (tour !== raTour || jrVue !== 'radar') return; radar = null;
     document.getElementById('ra-att').textContent = 'Radar indisponible';
-    document.getElementById('ra-liste').innerHTML = `<div class="mont-bloc"><div class="ra-n" style="border:0;padding-top:0">${navigator.onLine === false ? 'Pas de réseau. Le radar a besoin d\'une connexion.' : 'Environnement Canada ne répond pas pour l\'instant.'}</div><button type="button" class="jr-btn" onclick="raOuvrir(raRiv)">Réessayer</button></div>`; });
+    document.getElementById('ra-liste').innerHTML = `<div class="mont-bloc"><div class="ra-n" style="border:0;padding-top:0">${navigator.onLine === false ? 'Pas de réseau. Le radar a besoin d\'une connexion.' : 'Environnement Canada ne répond pas pour l\'instant.'}</div><button type="button" class="jr-btn" onclick="raOuvrir(raRiv, raZ)">Réessayer</button></div>`; });
 }
+function raFond() {
+  const Z = RA_Z[raZ], v = Z.b.map(x => +(x * 5).toFixed(2)).join(' '), f = document.getElementById('ra-fond'); if (!f) return;
+  f.setAttribute('viewBox', v); f.innerHTML = `<path d="${Z.t}"/><path class="lac" d="${Z.l}"/>` + STATIONS.filter(s => raZone(s) === raZ).sort((a, b) => (a.id === raRiv) - (b.id === raRiv)).map(s => `<path class="riv${s.id === raRiv ? ' ici' : ''}" d="${RA_RIV[s.id] || ''}"/>`).join('');
+  document.getElementById('ra-img').setAttribute('aria-label', 'Carte du radar, ' + Z.nom); document.getElementById('ra-pts').setAttribute('viewBox', Z.b.join(' '));
+  document.querySelectorAll('.ra-reg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === raZ)); raPoints();
+}
+function raChoisir(z) { if (z === raZ) return; raZ = z; raFond(); if (radar) { raAller(radar.F.findIndex(f => f.t === raT)); if (radar.riv) raListe(); } }
 const RA_JOUER = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', RA_PAUSE = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>';
 function raMaj() {
   if (jrVue !== 'radar' || !radar || !document.getElementById('ra-img')) return;
@@ -8357,8 +8390,8 @@ function raMaj() {
 function raAller(i) {
   const f = radar && radar.F[i], c = document.getElementById('ra-temps'); if (!f || !c) return;
   raT = f.t; c.value = i;
-  const g = document.getElementById('ra-img').getContext('2d'); g.clearRect(0, 0, RA.l, RA.h);
-  if (radar.pan) { g.globalAlpha = 0.45; g.drawImage(radar.pan, 0, 0); g.globalAlpha = 1; } g.drawImage(f.im, 0, 0);
+  const m = document.getElementById('ra-img'), g = m.getContext('2d'), met = im => g.drawImage(im, ...RA_Z[raZ].b, 0, 0, m.width, m.height); g.clearRect(0, 0, m.width, m.height); g.imageSmoothingEnabled = false;   // les carrés du radar (1 km) restent nets
+  if (radar.pan) { g.globalAlpha = 0.45; met(radar.pan); g.globalAlpha = 1; } met(f.im);
   const h = raHeure(f.t), age = Date.now() - f.t, q = f.pr ? 'prévu' : f.t === radar.fin && age < 25 * 60000 ? 'dernière image' : 'il y a ' + raDuree(age);
   document.getElementById('ra-heure').textContent = h; const e = document.getElementById('ra-quand'); e.textContent = q; e.className = f.pr ? 'pr' : '';
   c.setAttribute('aria-valuetext', h + ', ' + q);
@@ -8378,25 +8411,35 @@ function raEtats() {
     if (raPart(m.im, s) >= 0.2) { radar.riv[s.id] = { t: m.t, ici: true }; return; } const f = P.find(x => raPart(x.im, s) >= 0.2); if (f) radar.riv[s.id] = { t: f.t }; });
 }
 function raPoints() {
-  const e = document.getElementById('ra-pts'); if (!e) return; const ech = RA.l / (e.getBoundingClientRect().width || 358), fs = 10.5 * ech, V = radar && radar.riv || {};
-  const pl = s => V[s.id] && !V[s.id].pan, L = STATIONS.map(s => ({ s, xy: raXY(s), o: s.id === raRiv ? 0 : pl(s) ? 1 : 2 })).sort((a, b) => a.o - b.o), pris = L.map(({ xy: [x, y] }) => [x - 4 * ech, y - 4 * ech, x + 4 * ech, y + 4 * ech]);
-  const txt = L.map(({ s, o, xy: [x, y] }) => { const w = s.name.length * fs * 0.61, h = fs, d = (o ? 6 : 9.5) * ech;
-    const P = [[x + d, y + h * 0.35, 'start'], [x - d, y + h * 0.35, 'end'], [x, y - d, 'middle'], [x, y + d + h * 0.75, 'middle']]; if (!o) P.push([Math.min(Math.max(x, w / 2 + 3), RA.l - w / 2 - 3), y - d, 'middle', true]);   // la rivière choisie a toujours son nom
-    for (const [a, b, anc, force] of P) {
-      const g = anc === 'start' ? a : anc === 'end' ? a - w : a - w / 2, r = [g, b - h * 0.85, g + w, b + h * 0.2];
-      if (!force && (r[0] < 2 || r[2] > RA.l - 2 || r[1] < 2 || r[3] > RA.h - 2 || pris.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1] && !(Math.abs(q[0] + 4 * ech - x) < 0.1 && Math.abs(q[1] + 4 * ech - y) < 0.1)))) continue;
-      pris.push(r); return `<text x="${a.toFixed(1)}" y="${b.toFixed(1)}" text-anchor="${anc}" font-size="${fs.toFixed(1)}" stroke-width="${(3 * ech).toFixed(1)}">${jrEsc(s.name)}</text>`; }
-    return ''; }).join('');
-  e.innerHTML = L.slice().reverse().map(({ s, o, xy: [x, y] }) => (o ? '' : `<circle class="ici" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(7 * ech).toFixed(1)}" stroke-width="${(1.6 * ech).toFixed(1)}"/>`) + `<circle class="${pl(s) ? 'pl' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3.4 * ech).toFixed(1)}" stroke-width="${ech.toFixed(1)}"/>`).join('') + txt;
+  const e = document.getElementById('ra-pts'); if (!e) return; const [x0, y0, l, ht] = RA_Z[raZ].b, x1 = x0 + l, y1 = y0 + ht, ech = l / (e.getBoundingClientRect().width || 358), fs = 11 * ech, V = radar && radar.riv || {};
+  const pl = s => V[s.id] && !V[s.id].pan, L = STATIONS.filter(s => raZone(s) === raZ).map(s => ({ s, xy: raXY(s), ici: s.id === raRiv }));
+  // Place des noms : la même qu'il pleuve ou non. La rivière choisie d'abord ; trop serré : le nom s'éloigne, avec un trait.
+  // Un nom qui n'a pas trouvé de place passe en premier, et on recommence ; le meilleur essai est gardé.
+  const placer = () => { const pris = L.map(({ xy: [x, y] }) => [x - 5 * ech, y - 5 * ech, x + 5 * ech, y + 5 * ech]), traits = [];
+  const touche = (r, q) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1];
+  const coupe = (r, [ax, ay, bx, by]) => { for (let k = 0; k <= 12; k++) { const x = ax + (bx - ax) * k / 12, y = ay + (by - ay) * k / 12; if (x > r[0] && x < r[2] && y > r[1] && y < r[3]) return true; } return false; };
+  L.forEach((o, n) => { o.t = o.txt = null; const [x, y] = o.xy, w = o.s.name.length * fs * 0.61, h = fs;
+    for (const d of [o.ici ? 10 : 7, 17, 25, 34, 44, 56, 70]) { let ok = false;
+      for (const [dx, dy, anc] of [[1, 0, 'start'], [-1, 0, 'end'], [0, -1, 'middle'], [0, 1, 'middle'], [0.7, -0.7, 'start'], [0.7, 0.7, 'start'], [-0.7, -0.7, 'end'], [-0.7, 0.7, 'end'], [0.3, 0.95, 'start'], [0.3, -0.95, 'start'], [-0.3, 0.95, 'end'], [-0.3, -0.95, 'end'], [0.92, 0.4, 'start'], [0.92, -0.4, 'start'], [-0.92, 0.4, 'end'], [-0.92, -0.4, 'end']]) {
+        const a = x + dx * d * ech, c = y + dy * d * ech, b = c + h * (dy > 0.5 ? 0.75 : dy < -0.5 ? 0 : 0.35), g = anc === 'start' ? a : anc === 'end' ? a - w : a - w / 2, r = [g - ech, b - h * 0.85, g + w + ech, b + h * 0.22], t = d > 12 ? [x, y, a, c] : null;
+        if (r[0] < x0 + 2 || r[2] > x1 - 2 || r[1] < y0 + 2 || r[3] > y1 - 2 || pris.some((q, k) => k !== n && touche(r, q)) || traits.some(z => coupe(r, z)) || (t && (pris.some((q, k) => k !== n && coupe(q, t))))) continue;
+        pris.push(r); if (t) traits.push(t); o.t = t; o.txt = `<text x="${a.toFixed(1)}" y="${b.toFixed(1)}" text-anchor="${anc}" font-size="${fs.toFixed(2)}" stroke-width="${(3 * ech).toFixed(2)}">${jrEsc(o.s.name)}</text>`; ok = true; break; }
+      if (ok) break; } }); return L.filter(o => !o.txt); };
+  L.sort((a, b) => b.ici - a.ici || a.xy[0] - b.xy[0]); let bon = null, min = 99;
+  for (let k = 0; k < 24 && min; k++) { const sans = placer(); if (sans.length < min) { min = sans.length; bon = L.map(o => ({ ...o })); } sans.forEach(o => { L.splice(L.indexOf(o), 1); L.unshift(o); }); }
+  L.splice(0, L.length, ...bon);
+  e.innerHTML = L.map(o => o.t ? `<line x1="${o.t[0].toFixed(1)}" y1="${o.t[1].toFixed(1)}" x2="${o.t[2].toFixed(1)}" y2="${o.t[3].toFixed(1)}" stroke-width="${ech.toFixed(2)}"/>` : '').join('') + L.map(({ s, ici, xy: [x, y] }) => (ici ? `<circle class="ici" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(7.5 * ech).toFixed(2)}" stroke-width="${(1.6 * ech).toFixed(2)}"/>` : '') + `<circle class="${pl(s) ? 'pl' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3.6 * ech).toFixed(2)}" stroke-width="${ech.toFixed(2)}"/>`).join('') + L.map(o => o.txt || '').join('');
 }
+// La liste suit la carte affichée ; un point bleu sur l'autre bouton dit qu'il y pleut ou que ça arrive.
 function raListe() {
-  const V = radar.riv, dit = s => { const v = V[s.id]; return !v ? 'rien en vue' : v.pan ? 'hors radar' : v.ici ? 'en ce moment' : 'vers ' + raHeure(v.t); }, r = STATION_MAP[raRiv];
-  const L = STATIONS.filter(s => V[s.id] && !V[s.id].pan && s !== r).sort((a, b) => V[a.id].t - V[b.id].t), hors = STATIONS.filter(s => V[s.id] && V[s.id].pan && s !== r); if (r) L.unshift(r); const reste = STATIONS.length - L.length - hors.length;
-  document.getElementById('ra-liste').innerHTML = `<div class="jr-annee" style="margin-top:18px">${radar.prevu ? 'D\'ici une heure' : 'En ce moment'}</div><div class="mont-bloc ra-l" style="margin-top:6px">${L.map(s => `<div><b>${jrEsc(s.name)}</b><span class="${V[s.id] && !V[s.id].pan ? 'pl' : ''}">${dit(s)}</span></div>`).join('')}
+  const V = radar.riv, mouille = s => V[s.id] && !V[s.id].pan, dit = s => { const v = V[s.id]; return !v ? 'rien en vue' : v.pan ? 'hors radar' : v.ici ? 'en ce moment' : 'vers ' + raHeure(v.t); }, Z = STATIONS.filter(s => raZone(s) === raZ), r = Z.find(s => s.id === raRiv);
+  const L = Z.filter(s => mouille(s) && s !== r).sort((a, b) => V[a.id].t - V[b.id].t), hors = Z.filter(s => V[s.id] && V[s.id].pan && s !== r); if (r) L.unshift(r); const reste = Z.length - L.length - hors.length;
+  document.querySelectorAll('.ra-reg button').forEach(b => { const p = b.dataset.z !== raZ && STATIONS.some(s => raZone(s) === b.dataset.z && mouille(s)); b.classList.toggle('pl', p); if (p) b.setAttribute('aria-label', RA_Z[b.dataset.z].nom + ', pluie ou neige en vue'); else b.removeAttribute('aria-label'); });
+  document.getElementById('ra-liste').innerHTML = `<div class="jr-annee" style="margin-top:18px">${radar.prevu ? 'D\'ici une heure' : 'En ce moment'}</div><div class="mont-bloc ra-l" style="margin-top:6px">${L.map(s => `<div><b>${jrEsc(s.name)}</b><span class="${mouille(s) ? 'pl' : ''}">${dit(s)}</span></div>`).join('')}
     ${reste ? `<div class="ra-n">${L.length ? `Rien en vue sur ${reste > 1 ? `les ${reste} autres rivières` : 'l\'autre rivière'}.` : `Rien en vue sur les ${reste} rivières.`}</div>` : ''}${hors.length ? `<div class="ra-n">Hors radar (zone grise) : ${hors.map(s => jrEsc(s.name)).join(', ')}.</div>` : ''}${radar.prevu ? '' : '<div class="ra-n">La prévision d\'une heure n\'est pas disponible.</div>'}</div>`;
 }
 // De retour dans l'app après un moment : images neuves.
-document.addEventListener('visibilitychange', () => { if (!document.hidden && jrVue === 'radar' && radar && Date.now() - radar.lu >= RA.frais) raOuvrir(raRiv); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && jrVue === 'radar' && radar && Date.now() - radar.lu >= RA.frais) raOuvrir(raRiv, raZ); });
 window.addEventListener('resize', () => { if (jrVue === 'radar') raPoints(); });
 
 // ─── Thème clair / sombre (v1.95) ────────────────────────────────────────────
