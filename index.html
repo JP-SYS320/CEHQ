@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.97">
+<meta name="currentrun-version" content="2.98">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -787,7 +787,7 @@
   .fv-pm .r .nuit span:last-child{color:var(--muted)}
   /* v2.93 : la journée en courbe */
   .fv-svg{display:block; width:100%; margin-top:8px}
-  /* v2.96 : « Tes prises ici » : un carré par saumon, au débit où il a été pris */
+  /* v2.96 : « Ta pêche ici » : un carré par saumon, au débit où il a été pris */
   .fp-g{display:flex; align-items:flex-end; margin-top:12px; border-bottom:1px solid var(--border)}
   .fp-c{flex:1 1 0; min-width:0; max-width:34px; display:flex; flex-direction:column; align-items:stretch; gap:2px; padding:3px 1px 4px; border-radius:6px 6px 0 0}
   .fp-c i{font-style:normal; font-weight:700; font-size:0.62rem; line-height:19px; text-align:center; border-radius:4px; background:rgba(var(--acc-rgb),0.24); color:var(--accent); overflow:hidden}
@@ -800,6 +800,9 @@
   .fp-t{font-size:0.62rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--accent); margin:14px 0 6px; padding-top:12px; border-top:1px solid rgba(var(--acc-rgb),0.18)}
   .fp-l{display:flex; justify-content:space-between; gap:10px; font-size:0.75rem; line-height:1.85; color:var(--text)}
   .fp-l span{min-width:0} .fp-l small{font-size:0.6875rem; color:var(--muted)} .fp-l b{white-space:nowrap; color:var(--accent)}
+  .fp .fp-3{display:grid; grid-template-columns:minmax(0,1fr) 38px 38px; gap:6px} .fp-3 span{overflow-wrap:anywhere} .fp-3 b{text-align:right} .fp-l b.e{color:var(--text); font-weight:400}
+  .fp-c i.e, .fp-c i.p.e, html.clair .fp-c i.e, html.clair .fp-c i.p.e{background:none; box-shadow:inset 0 0 0 1.5px currentColor}
+  .fp-leg i.pl{background:var(--muted)} .fp-leg i.e{background:none; box-shadow:inset 0 0 0 1.5px var(--muted)}
   .fp-n{font-size:0.75rem; line-height:1.65; color:var(--text); overflow-wrap:anywhere}
   .fp-m{display:block; width:auto; margin:8px 0 0}
   .fv-svg text{font-family:inherit}
@@ -924,6 +927,8 @@
   .jr-entree:first-child{padding-top:0}
   .jr-entree:last-child{border-bottom:none; padding-bottom:0}
   .jr-taille{flex-shrink:0; width:50px; text-align:center; border:1px solid rgba(var(--acc-rgb),0.35); border-radius:8px; padding:6px 0}
+  @media(max-width:379px){.jr-sep{display:block; height:0; overflow:hidden}} .jr-groupe .jr-g-n{text-align:right}
+  .jr-taille.ech{border-style:dashed} .jr-taille.ech span{letter-spacing:0} .jr-resume.q{grid-template-columns:repeat(4,1fr)}
   .jr-taille b{display:block; font-size:1.05rem; color:var(--text)}
   .jr-taille span{font-size:0.5rem; color:var(--muted); letter-spacing:0.1em}
   .jr-annee{font-size:0.55rem; color:var(--accent); letter-spacing:0.15em; margin:14px 16px 0}
@@ -1559,7 +1564,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.97<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.98<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1781,15 +1786,16 @@ const GUIDE = [
   ]],
   ['Journal de pêche', [
     '<b>Noter une prise</b> : dans la carte ouverte. Débit, marée, pluie et température s\'ajoutent tout seuls.',
+    '<b>Noter un échappé</b> : touche « Noter une prise », puis « Échappé » en haut. Pour un saumon manqué, décroché ou cassé. Il a son propre compte et ne change pas ton bilan.',
     '<b>Voir le journal</b> : touche le petit livre, à côté des régions. Tu peux filtrer par pêcheur et par saison.',
     '<b>Corriger une prise</b> : touche-la dans le journal. « Supprimer cette prise » est tout en bas.',
     '<b>Bilan</b> : touche le résumé de la saison.',
     '<b>Partager une prise</b> : ouvre la prise, puis envoie l\'image par texto, avec ta photo si tu veux.',
     '<b>Réservations</b> : note tes voyages à venir. Touches-en une pour sa fiche : chaque jour en courbe, avec la marée, le lever, le coucher et la lune, même sans réseau. Barre jaune : la run traverse le secteur. Elles s\'effacent une fois passées.',
-    '<b>Tes prises ici</b> : dans la fiche d\'un voyage, tes saumons de la rivière, au débit où tu les as pris, avec la grosseur de la mouche. À partir de 4 jours avant, tes prises les plus proches du débit du moment. Dessous, tes notes sur la rivière.',
+    '<b>Ta pêche ici</b> : dans la fiche d\'un voyage, tes saumons de la rivière, au débit du moment, avec la grosseur de la mouche. Carré plein : pris. Carré vide : échappé. À partir de 4 jours avant, tes saumons les plus proches du débit du moment. Dessous, tes notes sur la rivière.',
     '<b>Mon été</b> : dans le journal, un calendrier de la saison avec tes réservations et les lunes. Touche un voyage pour ouvrir sa fiche.',
     '<b>Exporter</b> : le journal est seulement sur ton téléphone. Garde ce fichier dans Fichiers ou envoie-le-toi par courriel.',
-    '<b>Importer</b> : remet dans le journal les prises, les réservations et les notes du fichier exporté, sans rien ajouter en double.'
+    '<b>Importer</b> : remet dans le journal les prises, les échappés, les réservations et les notes du fichier exporté, sans rien ajouter en double.'
   ]],
   ['L\'app', [
     '<b>Actualiser</b> : l\'app se met à jour quand tu y reviens ; le bouton sert à forcer. « MAJ » donne l\'heure des dernières données. « Sans réponse » : les sources sont en panne, pas ton téléphone.',
@@ -6547,14 +6553,18 @@ const jrMemeNom = (a, b) => !!a && !!b && a.toLocaleLowerCase('fr') === b.toLoca
 function jrPecheurs(liste) {
   const moi = jrMoi(), m = new Map();
   if (moi) m.set(moi.toLocaleLowerCase('fr'), { nom: moi, n: 0 });
-  (liste || jrLire().filter(jrValide)).forEach(p => {
+  (liste || jrLire().filter(jrOk)).forEach(p => {
     const nom = jrPecheur(p); if (!nom) return;
     const k = nom.toLocaleLowerCase('fr'), e = m.get(k) || { nom, n: 0 };
-    e.n++; m.set(k, e);
+    if (!p.res) e.n++; m.set(k, e);
   });
   return [...m.values()].sort((a, b) => jrMemeNom(b.nom, moi) - jrMemeNom(a.nom, moi) || b.n - a.n || a.nom.localeCompare(b.nom, 'fr')).map(e => e.nom);
 }
 const jrFiltrees = liste => jrFiltre ? liste.filter(p => jrMemeNom(jrPecheur(p), jrFiltre)) : liste;
+// v2.98 : saumon échappé (res:'ech'). Sans longueur, donc jamais « jrValide » : les prises, le bilan et les
+// records ne le voient pas. Le journal, les conditions, l'export et la fiche de voyage passent par jrOk.
+const jrEch = p => !!(p && p.id && p.res === 'ech' && STATION_MAP[p.st] && /^\d{4}-\d{2}-\d{2}$/.test(p.date) && /^\d{2}:\d{2}$/.test(p.heure) && typeof p.po !== 'number');
+const jrOk = p => jrValide(p) || jrEch(p), jrS = (n, m) => n + ' ' + m + (n > 1 ? 's' : '');
 const jrInstant = p => msQc(p.date, +p.heure.slice(0, 2), +p.heure.slice(3, 5));
 const jrTri = (a, b) => (b.date + b.heure).localeCompare(a.date + a.heure);
 
@@ -6565,7 +6575,7 @@ function jrSources(s) {
            maree: !!(s.iwls || s.iwlsCode), pluie: s.lat != null && s.lng != null, temp: !!s.licor };
 }
 function jrACompleter(p) {
-  if (!jrValide(p)) return false;
+  if (!jrOk(p)) return false;
   const s = STATION_MAP[p.st];
   const k = jrSources(s), c = p.cond || {};
   return (k.debit && c.debit === undefined) || (k.maree && c.maree === undefined)
@@ -6785,7 +6795,7 @@ async function jrCompleterTout() {
 }
 async function jrCompleterUne(id) {
   const p = jrLire().find(x => x.id === id);
-  if (!jrValide(p)) return;
+  if (!jrOk(p)) return;
   const s = STATION_MAP[p.st], k = jrSources(s), c = p.cond || {}, t = jrInstant(p), nv = {};
   if (k.debit && c.debit === undefined) {
     const d = await jrDebit(s, p, t);
@@ -6855,12 +6865,13 @@ function jrRafraichirVue(id) {
   if (!document.getElementById('jr-ecran').classList.contains('on')) return;
   if (jrVue === 'journal') {
     const e = document.getElementById('jr-ecran'), y = e.scrollTop, m = document.getElementById('jr-msg2'), t = m && m.textContent, c = m && m.className;
-    jrOuvrirJournal(); e.scrollTop = y;
+    const h = document.querySelector('#jr-corps > .jr-msg:not([id])');   // v2.98 : « Prise enregistrée » disparaissait aussi dès les premières conditions reçues
+    jrOuvrirJournal(h ? h.textContent : ''); e.scrollTop = y;
     // v2.96 : « 15 prises ajoutées » disparaissait après une seconde, dès la première marée reçue
     const n = document.getElementById('jr-msg2'); if (t && n) { n.textContent = t; n.className = c; }
   } else if (jrVue === 'form' && jrForm && jrForm.id === id) {
     const p = jrLire().find(x => x.id === id), b = document.getElementById('jr-condbloc');
-    if (jrValide(p) && b) b.innerHTML = jrCondDetail(p);
+    if (jrOk(p) && b) b.innerHTML = jrCondDetail(p);
   }
 }
 
@@ -6910,16 +6921,16 @@ function jrNouvelle(stId) {
   // Patapédia : la jauge du jour, si l'app l'a déjà ; modifiable.
   if (stId === 'PATAPEDIA' && state[stId] && state[stId].pata && !state[stId].pata._vieux && state[stId].pata.hauteur) jauge = String(state[stId].pata.hauteur);
   const dernier = jrNomPropre(lireStockage(JR_DERNIER));
-  jrForm = { id: null, st: stId, quand: 'auj', date: todayStr, heure: jrHeureMaintenant(), type: 'grand',
+  jrForm = { id: null, st: stId, quand: 'auj', date: todayStr, heure: jrHeureMaintenant(), type: 'grand', res: '',
              po: null, remis: true, fosse: '', mouche: '', rem: '', jauge, suppr: false,
              pecheur: jrPecheurs().find(n => jrMemeNom(n, dernier)) || jrMoi(), autre: false };
   jrRendreForm();
 }
 function jrModifier(id) {
-  const p = jrLire().find(x => x.id === id); if (!jrValide(p)) return;
+  const p = jrLire().find(x => x.id === id); if (!jrOk(p)) return;
   const quand = p.date === todayStr ? 'auj' : p.date === decalerJourQc(todayStr, -1) ? 'hier' : 'autre';
-  jrForm = { id, st: p.st, quand, date: p.date, heure: p.heure, type: p.type === 'mad' ? 'mad' : 'grand',
-             po: p.po, remis: p.remis !== false, fosse: p.fosse || '', mouche: p.mouche || '', rem: p.rem || '',
+  jrForm = { id, st: p.st, quand, date: p.date, heure: p.heure, type: p.type === 'mad' ? 'mad' : p.res && p.type === '?' ? '?' : 'grand', res: p.res || '',
+             po: p.res ? null : p.po, remis: p.remis !== false, fosse: p.fosse || '', mouche: p.mouche || '', rem: p.rem || '',
              jauge: p.jauge || '', suppr: false, pecheur: jrPecheur(p), autre: false };
   jrRendreForm();
 }
@@ -6941,11 +6952,13 @@ function jrRendreForm() {
   const champPecheur = `<div class="jr-champ"><div class="jr-lab">Pêcheur</div>
       ${noms.length ? `<div class="jr-puces" id="jr-puces">${puces}<button type="button" class="autre${f.autre ? ' on' : ''}" onclick="jrPuce(this)">+ Autre</button></div>` : ''}
       <input class="jr-input" id="jr-pecheur" aria-label="Nom du pêcheur" maxlength="30" autocomplete="off" placeholder="${noms.length ? 'Nom du pêcheur' : 'Ton nom (ex. JP)'}"
-        value="${libre ? jrEsc(f.autre ? '' : f.pecheur) : ''}" style="${libre ? '' : 'display:none;'}${noms.length ? 'margin-top:8px' : ''}" oninput="jrForm.pecheur=this.value">
+        value="${libre ? jrEsc(f.pecheur) : ''}" style="${libre ? '' : 'display:none;'}${noms.length ? 'margin-top:8px' : ''}" oninput="jrForm.pecheur=this.value">
       ${jrMoi() ? '' : `<div class="jr-aide">Le premier nom ${noms.length ? 'choisi' : 'entré'} est le tien : tes prises déjà notées y seront rattachées.</div>`}</div>`;
   jrVue = 'form';
-  jrMontrer(`${edit ? 'Modifier la' : 'Nouvelle'} <b>prise</b><span>${jrEsc(s.name)}</span>`, `
+  jrMontrer(`${f.res ? (edit ? 'Modifier l\'' : 'Nouvel ') + '<b>échappé' : (edit ? 'Modifier la' : 'Nouvelle') + ' <b>prise'}</b><span>${jrEsc(s.name)}</span>`, `
   <div class="mont-bloc">
+    <div class="jr-champ"><div class="jr-lab">Résultat</div>
+      <div class="jr-seg" id="jr-res">${seg('res', '', 'Pris', !f.res)}${seg('res', 'ech', 'Échappé', f.res)}</div></div>
     ${champPecheur}
     <div class="jr-champ"><div class="jr-lab">Quand</div>
       <div class="jr-seg">${seg('quand', 'auj', 'Aujourd\'hui', f.quand === 'auj')}${seg('quand', 'hier', 'Hier', f.quand === 'hier')}${seg('quand', 'autre', 'Autre date', f.quand === 'autre')}</div>
@@ -6953,14 +6966,14 @@ function jrRendreForm() {
         <input class="jr-input" type="date" id="jr-date" aria-label="Date de la prise" max="${todayStr}" value="${f.date}" onchange="jrForm.date=this.value">
         <input class="jr-input" type="time" id="jr-heure" aria-label="Heure de la prise" value="${f.heure}" onchange="jrForm.heure=this.value"></div></div>
     <div class="jr-champ"><div class="jr-lab">Saumon</div>
-      <div class="jr-seg">${seg('type', 'grand', 'Grand saumon', f.type === 'grand')}${seg('type', 'mad', 'Madeleineau', f.type === 'mad')}</div></div>
-    <div class="jr-champ"><div class="jr-lab">Longueur (po)</div>
+      <div class="jr-seg">${seg('type', 'grand', f.res ? 'Grand' : 'Grand saumon', f.type === 'grand')}${seg('type', 'mad', 'Madeleineau', f.type === 'mad')}${f.res ? seg('type', '?', 'Pas vu', f.type === '?') : ''}</div></div>
+    ${f.res ? '' : `<div class="jr-champ"><div class="jr-lab">Longueur (po)</div>
       <div class="jr-pas"><button type="button" onclick="jrPas(-0.5)" aria-label="moins">−</button>
         <input class="jr-input" id="jr-po" aria-label="Longueur en pouces" inputmode="decimal" placeholder="28" value="${f.po != null ? f.po : ''}" oninput="jrPoSaisi(this.value)">
         <button type="button" onclick="jrPas(0.5)" aria-label="plus">+</button></div>
       <div style="text-align:center;margin-top:7px" id="jr-lb">${jrLbHtml(f.po)}</div></div>
     <div class="jr-champ"><div class="jr-lab">Remis à l'eau</div>
-      <div class="jr-seg">${seg('remis', '1', 'Oui', f.remis)}${seg('remis', '0', 'Non', !f.remis)}</div></div>
+      <div class="jr-seg">${seg('remis', '1', 'Oui', f.remis)}${seg('remis', '0', 'Non', !f.remis)}</div></div>`}
     <div class="jr-champ"><div class="jr-lab">Fosse</div>
       <input class="jr-input" id="jr-fosse" aria-label="Fosse" maxlength="60" placeholder="ex. Fosse à Charles" value="${jrEsc(f.fosse)}" oninput="jrForm.fosse=this.value"></div>
     <div class="jr-champ"><div class="jr-lab">Mouche</div>
@@ -6971,9 +6984,9 @@ function jrRendreForm() {
   <div class="mont-bloc">${cond}</div>
   <div class="jr-msg err" id="jr-err"></div>
   <div style="margin:0 16px">
-    <button type="button" class="jr-btn or" onclick="jrEnregistrer()">${ICO.crochet}${edit ? 'Enregistrer les changements' : 'Enregistrer la prise'}</button>
-    ${edit ? `<button type="button" class="jr-btn" onclick="jrPartager('${jrEsc(f.id)}')">${ICO.partage}Partager cette prise</button>` : ''}
-    ${edit ? `<button type="button" class="jr-btn danger" id="jr-suppr" onclick="jrSupprimer()">Supprimer cette prise</button>` : ''}
+    <button type="button" class="jr-btn or" onclick="jrEnregistrer()">${ICO.crochet}${edit ? 'Enregistrer les changements' : f.res ? 'Enregistrer l\'échappé' : 'Enregistrer la prise'}</button>
+    ${edit && !f.res ? `<button type="button" class="jr-btn" onclick="jrPartager('${jrEsc(f.id)}')">${ICO.partage}Partager cette prise</button>` : ''}
+    ${edit ? `<button type="button" class="jr-btn danger" id="jr-suppr" onclick="jrSupprimer()">Supprimer ${f.res ? 'cet échappé' : 'cette prise'}</button>` : ''}
     <button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button>
   </div>`);
   document.getElementById('jr-ecran').scrollTop = 0;
@@ -7244,6 +7257,11 @@ function jrSeg(btn, champ, val) {
   btn.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
   if (champ === 'remis') { jrForm.remis = val === '1'; return; }
   if (champ === 'type') { jrForm.type = val; return; }
+  if (champ === 'res') {   // v2.98 : Pris / Échappé, en gardant tout ce qui est déjà entré
+    const e = document.getElementById('jr-ecran'), y = e.scrollTop; jrRelireForm(jrForm);
+    jrForm.res = val; jrForm.suppr = false; if (!val && jrForm.type === '?') jrForm.type = 'grand';
+    jrRendreForm(); e.scrollTop = y; const b = document.querySelector('#jr-res .on'); if (b) b.focus({ preventScroll: true }); return;
+  }
   jrForm.quand = val;
   const zone = document.getElementById('jr-quand'), d = document.getElementById('jr-date');
   if (val === 'autre') { zone.classList.remove('une'); return; }
@@ -7274,8 +7292,7 @@ function jrErreur(txt) {
   const e = document.getElementById('jr-err');
   if (e) { e.textContent = txt; e.scrollIntoView({ block: 'center' }); }
 }
-function jrEnregistrer() {
-  const f = jrForm; if (!f) return;
+function jrRelireForm(f) {
   // Relire les champs (le clavier iOS peut ne pas avoir déclenché oninput).
   const val = id => (document.getElementById(id) || {}).value;
   f.heure = val('jr-heure') || '';
@@ -7284,10 +7301,14 @@ function jrEnregistrer() {
   if (f.st === 'PATAPEDIA') f.jauge = val('jr-jauge') || '';
   const champP = document.getElementById('jr-pecheur');
   if (champP && champP.style.display !== 'none') f.pecheur = champP.value;
-  jrPoSaisi(val('jr-po') || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return jrErreur('Choisis la date de la prise.');
-  if (!/^\d{2}:\d{2}$/.test(f.heure)) return jrErreur('Choisis l\'heure de la prise.');
-  if (f.po == null || f.po < 10 || f.po > 60) return jrErreur('Indique la longueur, entre 10 et 60 po.');
+  if (document.getElementById('jr-po')) jrPoSaisi(val('jr-po') || '');
+}
+function jrEnregistrer() {
+  const f = jrForm; if (!f) return;
+  jrRelireForm(f);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return jrErreur(f.res ? 'Choisis la date.' : 'Choisis la date de la prise.');
+  if (!/^\d{2}:\d{2}$/.test(f.heure)) return jrErreur(f.res ? 'Choisis l\'heure.' : 'Choisis l\'heure de la prise.');
+  if (!f.res && (f.po == null || f.po < 10 || f.po > 60)) return jrErreur('Indique la longueur, entre 10 et 60 po.');
   if (msQc(f.date, +f.heure.slice(0, 2), +f.heure.slice(3, 5)) > Date.now() + 5 * 60000)
     return jrErreur('Cette date et cette heure sont dans le futur.');
   // Un nom déjà connu garde son écriture (« jp » → « JP »).
@@ -7309,8 +7330,8 @@ function jrEnregistrer() {
     if (Object.keys(av).length) p.condAv = av; else delete p.condAv;
     p.cond = {};   // autre moment = autres conditions, cherchées de nouveau
   }
-  Object.assign(p, { date: f.date, heure: f.heure, type: f.type, po: Math.round(f.po * 2) / 2,
-    remis: f.remis, fosse: f.fosse.trim().slice(0, 60), mouche: f.mouche.trim().slice(0, 60),
+  if (f.res) { p.res = f.res; delete p.po; delete p.remis; } else { delete p.res; p.po = Math.round(f.po * 2) / 2; p.remis = f.remis; }
+  Object.assign(p, { date: f.date, heure: f.heure, type: f.type, fosse: f.fosse.trim().slice(0, 60), mouche: f.mouche.trim().slice(0, 60),
     rem: f.rem.trim().slice(0, 300) });
   if (f.st === 'PATAPEDIA' && f.jauge.trim()) p.jauge = f.jauge.trim().slice(0, 10); else delete p.jauge;
   if (nom) p.pecheur = nom; else delete p.pecheur;
@@ -7325,7 +7346,7 @@ function jrEnregistrer() {
   if (jrFiltre && !jrMemeNom(jrPecheur(p), jrFiltre)) jrFiltre = null;
   jrSaison = p.date.slice(0, 4);   // v2.10 : on montre la saison de la prise enregistrée
   jrGroupeMontrer('p:' + p.date.slice(0, 4) + ':' + p.st);   // v2.79 : et sa rivière, ouverte
-  jrOuvrirJournal(f.id ? 'Prise modifiée.' : 'Prise enregistrée.');
+  jrOuvrirJournal((f.res ? 'Échappé ' : 'Prise ') + (f.id ? 'modifié' : 'enregistré') + (f.res ? '.' : 'e.'));
   jrPlanifier(300);
 }
 // ─── v2.73 : RÉSERVATIONS (dans le journal) ──────────────────────────────────
@@ -7572,7 +7593,7 @@ function fpAilleurs(st, sec) {   // fosses que la carte place dans un autre sect
   return ici.size ? n => { const k = fpNu(n).replace(/^fosse /, ''); return la.has(k) && !ici.has(k); } : null;
 }
 function fpBloc(r) {
-  const s = STATION_MAP[r.st], P = jrLire().filter(jrValide).filter(p => p.st === r.st), note = fpNotes()[r.st];
+  const s = STATION_MAP[r.st], P = jrLire().filter(jrOk).filter(p => p.st === r.st), nE = P.filter(p => p.res).length, note = fpNotes()[r.st];
   const N = `<div class="mont-bloc fp"><div class="fv-jour"><b>Mes notes</b><span>${jrEsc(s.name)}</span></div>` + (fpForm && fpForm.st === r.st
     ? `<textarea class="jr-input" id="fp-note" aria-label="Mes notes sur la rivière" rows="5" maxlength="${FP_MAX}" style="margin-top:10px" placeholder="ex. À 9 m³/s : les meilleures fosses" oninput="if(fpForm)fpForm.txt=this.value">${jrEsc(fpForm.txt)}</textarea><div class="jr-msg err" id="fp-err" style="margin:0"></div><div class="jr-duo" style="margin-top:8px"><button type="button" class="jr-btn or" onclick="fpNoter('${jrEsc(r.id)}','garde')">Enregistrer</button><button type="button" class="jr-btn" onclick="fpNoter('${jrEsc(r.id)}')">Annuler</button></div>`
     : (note ? `<div class="fp-n" style="margin-top:6px">${jrEsc(note).replace(/\n/g, '<br>')}</div>` : '') + `<button type="button" class="jr-btn fp-m" onclick="fpNoter('${jrEsc(r.id)}','ouvre')">${note ? 'Modifier mes notes' : '+ Ajouter une note'}</button>`) + '</div>';
@@ -7584,21 +7605,23 @@ function fpBloc(r) {
   if (D.length > 1) {
     const v = D.map(val).concat(auj === null ? [] : [auj]), a = Math.floor(Math.min(...v)), z = Math.floor(Math.max(...v)), max = Math.floor((Math.min(innerWidth, 620) - 66) / 19), pas = Math.max(1, Math.ceil((z - a + 1) / max)), nb = Math.floor((z - a) / pas) + 1;
     const C = Array.from({ length: nb }, () => []), rang = x => Math.floor((Math.floor(x) - a) / pas); D.forEach(p => C[rang(val(p))].push(p)); const ra = auj === null ? -1 : rang(auj);
-    C.forEach(c => c.sort((x, y) => (fpNo(y.mouche) || 0) - (fpNo(x.mouche) || 0)));
-    g = `<div class="fp-g">${C.map((c, i) => `<div class="fp-c${i === ra ? ' auj' : ''}">${c.length > 9 ? `<i>+${c.length - 8}</i>` : ''}${c.slice(0, c.length > 9 ? 8 : 9).map(p => { const n = fpNo(p.mouche); return `<i${n >= 7 ? ' class="p"' : ''}>${n && n < 100 ? n : '·'}</i>`; }).join('')}</div>`).join('')}</div>
+    const hx = nE ? 12 : 9; C.forEach(c => c.sort((x, y) => !!y.res - !!x.res || (fpNo(y.mouche) || 0) - (fpNo(x.mouche) || 0)));
+    g = `<div class="fp-g">${C.map((c, i) => `<div class="fp-c${i === ra ? ' auj' : ''}">${c.length > hx ? `<i>+${c.length - hx + 1}</i>` : ''}${c.slice(c.length > hx ? 1 - hx : 0).map(p => { const n = fpNo(p.mouche); const k = (n >= 7 ? 'p' : '') + (p.res ? ' e' : ''); return `<i${k ? ` class="${k.trim()}"` : ''}>${n && n < 100 ? n : '·'}</i>`; }).join('')}</div>`).join('')}</div>
       <div class="fp-x">${C.map((c, i) => `<span${i === ra ? ' class="auj"' : ''}>${c.length || i === ra ? a + i * pas : ''}</span>`).join('')}</div>
-      <div class="fp-leg"><span>${pata ? 'Jauge' : 'Débit'} en ${unite}${pas > 1 ? ', par ' + pas : ''}</span><span><i></i>Mouche #3 à #6</span><span><i class="p"></i>#7 et plus</span></div>`;
+      <div class="fp-leg"><span>${pata ? 'Jauge' : 'Débit'} en ${unite}${pas > 1 ? ', par ' + pas : ''}</span><span><i></i>Mouche #3 à #6</span><span><i class="p"></i>#7 et plus</span></div>${nE ? '<div class="fp-leg" style="margin-top:4px"><span><i class="pl"></i>Pris</span><span><i class="e"></i>Échappé</span></div>' : ''}`;
   }
   let pres = '';
   if (auj !== null && D.length) {
     const L = [...D].sort((x, y) => Math.abs(val(x) - auj) - Math.abs(val(y) - auj) || y.date.localeCompare(x.date)).slice(0, 5);
-    pres = `<div class="fp-t" style="color:var(--up)">Débit maintenant : ${jrNb(auj, 1)} m³/s · tes prises les plus proches</div>` + L.map(p => `<div class="fp-l"><span>${jrEsc(fpFosse(p.fosse))} <small>${jrEsc(p.mouche)}</small></span><b>${jrPo(p.po)} po · ${jrNb(val(p), val(p) % 1 ? 1 : 0)}</b></div>`).join('');
+    pres = `<div class="fp-t" style="color:var(--up)">Débit maintenant : ${jrNb(auj, 1)} m³/s · tes ${nE ? 'saumons' : 'prises'} les plus proches</div>` + L.map(p => `<div class="fp-l"><span>${jrEsc(fpFosse(p.fosse))} <small>${jrEsc(p.mouche)}</small></span><b${p.res ? ' class="e"' : ''}>${p.res ? 'échappé' : jrPo(p.po) + ' po'} · ${jrNb(val(p), val(p) % 1 ? 1 : 0)}</b></div>`).join('');
   }
   const ail = fpAilleurs(r.st, r.sec), F = fpGroupe(P, p => fpFosse(p.fosse)), ici = ail ? F.filter(x => !ail(x.n)) : F, la = ail ? F.filter(x => ail(x.n)) : [];
   const fois = n => n > 1 ? ' ×' + n : '', M = fpGroupe(P, p => fpMouche(p.mouche)), nos = L => [...new Set(L.map(p => fpNo(p.mouche)).filter(Boolean))].sort((a, b) => a - b).map(n => '#' + n).join(' ');
-  return `<div class="mont-bloc fp"><div class="fv-jour"><b>Tes prises ici</b><span>${P.length} saumon${P.length > 1 ? 's' : ''} · ${an[0] === an[an.length - 1] ? an[0] : an[0] + ' à ' + an[an.length - 1]}</span></div>${g}${pres}
-    <div class="fp-t">Mouches</div>${M.slice(0, 4).map(x => `<div class="fp-l"><span>${jrEsc(x.n)} <small>${nos(x.L)}</small></span><b>${x.L.length}</b></div>`).join('')}
-    <div class="fp-t">${ail ? 'Fosses de ton secteur' : 'Fosses'}</div><div class="fp-n">${ici.map(x => jrEsc(x.n) + (x.L.length > 1 ? ' <b style="color:var(--accent)">×' + x.L.length + '</b>' : '')).join(' · ') || 'Aucune prise encore.'}</div>${la.length ? `<div class="fv-note">Autres secteurs : ${la.map(x => jrEsc(x.n) + fois(x.L.length)).join(' · ')}</div>` : ''}
+  // v2.98 : dès qu'un échappé est noté ici, deux colonnes : pris et échappés
+  const T3 = (t, L, plus) => `<div class="fp-t fp-3"><span>${t}</span><b>Pris</b><b>Éch.</b></div>` + (L.slice(0, 6).map(x => { const e = x.L.filter(p => p.res).length; return `<div class="fp-l fp-3"><span>${jrEsc(x.n)}${plus(x)}</span><b>${x.L.length - e || '–'}</b><b class="e">${e || '–'}</b></div>`; }).join('') || '<div class="fp-n">Rien encore.</div>') + (L.length > 6 ? `<div class="fv-note">Aussi : ${L.slice(6).map(x => jrEsc(x.n)).join(' · ')}</div>` : '');
+  return `<div class="mont-bloc fp"><div class="fv-jour"><b>Ta pêche ici</b><span>${nE ? `${P.length - nE} pris · ${jrS(nE, 'échappé')}` : `${jrS(P.length, 'saumon')} · ${an[0] === an[an.length - 1] ? an[0] : an[0] + ' à ' + an[an.length - 1]}`}</span></div>${g}${pres}
+    ${nE ? T3('Mouches', M, x => ` <small>${nos(x.L)}</small>`) + T3(ail ? 'Fosses de ton secteur' : 'Fosses', ici, () => '') : `<div class="fp-t">Mouches</div>${M.slice(0, 4).map(x => `<div class="fp-l"><span>${jrEsc(x.n)} <small>${nos(x.L)}</small></span><b>${x.L.length}</b></div>`).join('')}
+    <div class="fp-t">${ail ? 'Fosses de ton secteur' : 'Fosses'}</div><div class="fp-n">${ici.map(x => jrEsc(x.n) + (x.L.length > 1 ? ' <b style="color:var(--accent)">×' + x.L.length + '</b>' : '')).join(' · ') || 'Aucune prise encore.'}</div>`}${la.length ? `<div class="fv-note">Autres secteurs : ${la.map(x => jrEsc(x.n) + fois(x.L.length)).join(' · ')}</div>` : ''}
     </div>` + N;
 }
 function rsNouvelle() { jrForm = { resa: true, id: null, st: '', sec: '', du: '', au: '', note: '' }; rsRendreForm(); }
@@ -7669,7 +7692,7 @@ function jrSupprimer() {
   }
   const liste = jrLire().filter(x => x.id !== f.id);
   if (!jrEcrire(liste)) return jrErreur('Impossible de supprimer : le stockage de l\'iPhone est bloqué.');
-  jrOuvrirJournal('Prise supprimée.');
+  jrOuvrirJournal(f.res ? 'Échappé supprimé.' : 'Prise supprimée.');
 }
 
 // ─── Liste ───────────────────────────────────────────────────────────────────
@@ -7678,11 +7701,12 @@ function jrFiltrer(btn) { jrFiltre = btn.dataset.nom || null; jrOuvrirJournal();
 // déroulant (roulette de l'iPhone) ; la plus récente par défaut.
 // v2.79 : prises d'une saison groupées par rivière (ordre : la dernière prise d'abord ;
 // z.prises est déjà trié de la plus récente à la plus ancienne).
+const jrEchTxt = p => p.type === '?' ? 'Échappé, pas vu' : p.type === 'mad' ? 'Madeleineau échappé' : 'Grand saumon échappé';   // v2.98
 function jrParRiviere(z, entree) {
   const riv = [];
   z.prises.forEach(p => { let g = riv.find(x => x.st === p.st); if (!g) riv.push(g = { st: p.st, L: [] }); g.L.push(p); });
   return riv.map(g => { const cle = 'p:' + z.a + ':' + g.st;
-    return jrGroupeHtml(cle, jrGroupeOuvert(cle, riv.length === 1), jrEsc(STATION_MAP[g.st].name), g.L.length + (g.L.length > 1 ? ' prises' : ' prise'), g.L.map(entree).join('')); }).join('');
+    return jrGroupeHtml(cle, jrGroupeOuvert(cle, riv.length === 1), jrEsc(STATION_MAP[g.st].name), ((n, e) => !e ? jrS(n, 'prise') : n ? jrS(n, 'prise') + '<span class=jr-sep> · </span>' + e + ' éch.' : jrS(e, 'échappé'))(g.L.filter(p => !p.res).length, g.L.filter(p => p.res).length), g.L.map(entree).join('')); }).join('');
 }
 function jrChoisirSaison(sel) { jrSaison = sel.value; jrOuvrirJournal(); }
 // ─── v2.36 : rappel de sauvegarde du journal (piste 2) ──────────────────────
@@ -7695,17 +7719,17 @@ function jrNonExportees(tout) {
   return { t, n: tout.filter(p => !(p.cree <= t)).length };
 }
 function jrRappelHtml(tout) {
-  const { t, n } = jrNonExportees(tout); if (!n) return '';
+  const { t, n } = jrNonExportees(tout), mot = tout.some(p => p.res) ? 'entrée' : 'prise'; if (!n) return '';
   const tard = +(lireStockage(JR_RAPPEL) || 0); if (tard && Date.now() - tard < 3 * 86400000) return '';   // « Plus tard » : de retour après 3 jours (JP)
   if (n < 5 && t && Date.now() - t < 30 * 86400000) return '';
   return `<div class="jr-rappel"><div class="t">SAUVEGARDE</div>
-    <p>${n > 1 ? `${n === tout.length ? 'Tes ' : ''}${n} prises ne sont` : n === tout.length ? 'Ta prise n\'est' : '1 prise n\'est'} que sur ce téléphone. Si l'app est supprimée ou si tu changes de téléphone, ${n > 1 ? 'elles seraient perdues' : 'elle serait perdue'}. « Exporter » en garde une copie dans Fichiers ou iCloud.</p>
+    <p>${n > 1 ? `${n === tout.length ? 'Tes ' : ''}${n} ${mot}s ne sont` : n === tout.length ? (mot === 'prise' ? 'Ta prise n\'est' : 'Ton entrée n\'est') : `1 ${mot} n'est`} que sur ce téléphone. Si l'app est supprimée ou si tu changes de téléphone, ${n > 1 ? 'elles seraient perdues' : 'elle serait perdue'}. « Exporter » en garde une copie dans Fichiers ou iCloud.</p>
     <div><button type="button" class="jr-btn" onclick="jrExporter()">Exporter</button><button type="button" class="jr-btn" onclick="jrRappelTard()">Plus tard</button></div></div>`;
 }
 function jrRappelTard() { safeSetItem(JR_RAPPEL, String(Date.now())); jrOuvrirJournal(); }
 function jrOuvrirJournal(msg) {
   setTimeout(rsMareesCompleter, 400);   // v2.89 : marées des voyages, une seule fois par voyage
-  const tout = jrLire().filter(jrValide).sort(jrTri), noms = jrPecheurs(tout);
+  const tout = jrLire().filter(jrOk).sort(jrTri), noms = jrPecheurs(tout);
   // Filtre : seulement s'il y a au moins deux pêcheurs ; un nom disparu revient à « Tous ».
   if (noms.length < 2 || (jrFiltre && !noms.some(n => jrMemeNom(n, jrFiltre)))) jrFiltre = null;
   const liste = jrFiltrees(tout), famille = noms.length > 1 && !jrFiltre;
@@ -7719,9 +7743,9 @@ function jrOuvrirJournal(msg) {
   const entree = p => {
     const s = STATION_MAP[p.st], lb = jrLivres(p.po);
     const det = [p.fosse, p.mouche].filter(Boolean).map(jrEsc).join(' · ');
-    return `<div class="jr-entree" role="button" tabindex="0" onclick="jrModifier('${jrEsc(p.id)}')"><div class="jr-taille"><b>${jrPo(p.po)}</b><span>PO</span></div><div style="flex:1;min-width:0">
+    return `<div class="jr-entree" role="button" tabindex="0" onclick="jrModifier('${jrEsc(p.id)}')"><div class="jr-taille${p.res ? ' ech' : ''}">${p.res ? '<b aria-hidden="true">~</b><span>ÉCHAPPÉ</span>' : `<b>${jrPo(p.po)}</b><span>PO</span>`}</div><div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(s.name)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${jrQuandTxt(p)}</div></div>
-      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${famille && jrPecheur(p) ? `<b>${jrEsc(jrPecheur(p))}</b> · ` : ''}${p.type === 'mad' ? 'Madeleineau' : 'Grand saumon'}${lb != null ? ` · ≈ ${jrNb(lb, 1)} lb` : ''} · ${p.remis === false ? 'gardé' : 'remis'}</div>
+      <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${famille && jrPecheur(p) ? `<b>${jrEsc(jrPecheur(p))}</b> · ` : ''}${p.res ? jrEchTxt(p) : `${p.type === 'mad' ? 'Madeleineau' : 'Grand saumon'}${lb != null ? ` · ≈ ${jrNb(lb, 1)} lb` : ''} · ${p.remis === false ? 'gardé' : 'remis'}`}</div>
       ${det ? `<div style="font-size:0.65rem;color:var(--text);margin-top:2px;overflow-wrap:anywhere">${det}</div>` : ''}
       ${p.rem ? `<div style="font-size:0.6rem;color:var(--muted);margin-top:2px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${jrEsc(p.rem)}</div>` : ''}
       <div class="jr-cond" style="line-height:1.6">${jrCondCourt(p)}</div></div></div>`;
@@ -7740,16 +7764,16 @@ function jrOuvrirJournal(msg) {
       + saisons.map(x => `<option value="${x.a}"${x.a === z.a ? ' selected' : ''}>${x.a}</option>`).join('') + '</select></label>';
   html += !saisons.length
     ? `<div class="mont-bloc"><div class="jr-vide">Aucune prise notée pour l'instant.<br>Pour en noter une, déplie la carte de la rivière et touche « Noter une prise ».</div></div>`
-    : saisons.filter(z => z.a === jrSaison).map(z => `${titreSaison(z)}
-        <div class="mont-bloc jr-resume-bloc" style="margin-top:6px" role="button" tabindex="0" onclick="jrBilan('${z.a}')"><div class="jr-resume">${tuile('Prises', z.prises.length)}${tuile('Grands', z.prises.filter(p => p.type !== 'mad').length)}${tuile('Mad.', z.prises.filter(p => p.type === 'mad').length)}</div>
-          <div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div></div>
+    : saisons.filter(z => z.a === jrSaison).map(z => ({ ...z, P: z.prises.filter(p => !p.res), E: z.prises.filter(p => p.res).length })).map(z => `${titreSaison(z)}
+        <div class="mont-bloc${z.P.length ? ` jr-resume-bloc" role="button" tabindex="0" onclick="jrBilan('${z.a}')` : ''}" style="margin-top:6px"><div class="jr-resume${z.E ? ' q' : ''}">${tuile('Prises', z.P.length)}${tuile('Grands', z.P.filter(p => p.type !== 'mad').length)}${tuile('Mad.', z.P.filter(p => p.type === 'mad').length)}${z.E ? tuile('Échappés', z.E) : ''}</div>
+          ${z.P.length ? `<div class="bl-acces"><span>VOIR LE BILAN ${z.a}</span><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>` : ''}</div>
         ${jrParRiviere(z, entree)}`).join('');
   html += `<div style="margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <button type="button" class="jr-btn" onclick="jrExporter()" ${tout.length || runObsLire().length || rsLire().length || Object.keys(fpNotes()).length ? '' : 'disabled style="opacity:0.4"'}>Exporter</button>
       <button type="button" class="jr-btn" onclick="document.getElementById('jr-fichier').click()">Importer</button></div>
     <input type="file" id="jr-fichier" accept=".csv,text/csv,text/plain" style="display:none" onchange="jrImporter(this)">
     <div class="jr-msg" id="jr-msg2"></div>
-    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier (prises, réservations et notes) à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
+    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier (prises, échappés, réservations et notes) à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
   jrMontrer(`Mon <b>journal</b><span>${jrFiltre ? 'Prises de ' + jrEsc(jrFiltre) : 'Prises notées sur cet iPhone'}</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
@@ -7885,10 +7909,10 @@ function jrCsv(liste, obs = [], resa = [], notes = {}) {
   };
   const lignes = [JR_COLS.join(',')];
   liste.forEach(p => {
-    const c = p.cond || {}, lb = jrLivres(p.po);
+    const c = p.cond || {}, lb = p.res ? null : jrLivres(p.po);
     const n = x => (typeof x === 'number' ? x : '');
-    lignes.push([p.id, p.date, p.heure, p.st, STATION_MAP[p.st].name, p.type === 'mad' ? 'Madeleineau' : 'Grand saumon',
-      p.po, lb != null ? jrNb(lb, 1) : '', p.remis === false ? 'non' : 'oui', p.fosse, p.mouche, p.rem, p.jauge || '',
+    lignes.push([p.id, p.date, p.heure, p.st, STATION_MAP[p.st].name, p.res ? 'Échappé ' + (p.type === '?' ? 'pas vu' : p.type === 'mad' ? 'madeleineau' : 'grand') : p.type === 'mad' ? 'Madeleineau' : 'Grand saumon',
+      p.res ? '' : p.po, lb != null ? jrNb(lb, 1) : '', p.res ? '' : p.remis === false ? 'non' : 'oui', p.fosse, p.mouche, p.rem, p.jauge || '',
       n(c.debit), c.debitMoy ? 'oui' : '', JR_TEND[c.tend] || '', n(c.maree), n(c.pluie), n(c.eau), n(c.air),
       jrLuneNom(jrInstant(p)), jrACompleter(p) ? 'oui' : 'non', jrPecheur(p), ''].map(q).join(','));
   });
@@ -7908,7 +7932,7 @@ function jrCsv(liste, obs = [], resa = [], notes = {}) {
   return '\uFEFF' + lignes.join('\r\n') + '\r\n';
 }
 async function jrExporter() {
-  const liste = jrLire().filter(jrValide).sort(jrTri), obs = runObsLire(), resa = rsLire().filter(x => x.au >= todayStr), notes = fpNotes(), nn = Object.keys(notes).length;
+  const liste = jrLire().filter(jrOk).sort(jrTri), ne = liste.filter(p => p.res).length, obs = runObsLire(), resa = rsLire().filter(x => x.au >= todayStr), notes = fpNotes(), nn = Object.keys(notes).length;
   if (!liste.length && !obs.length && !resa.length && !nn) return;
   const nom = `journal-currentrun-${todayStr}.csv`;
   const blob = new Blob([jrCsv(liste, obs, resa, notes)], { type: 'text/csv' });
@@ -7918,7 +7942,7 @@ async function jrExporter() {
       await navigator.share({ files: [fichier], title: nom });
       safeSetItem(JR_EXPORT, JSON.stringify({ t: Date.now() }));   // v2.36
       if (document.querySelector('#jr-ecran .jr-rappel')) jrOuvrirJournal();
-      return jrMsg(`${liste.length} prise${liste.length > 1 ? 's' : ''} exportée${liste.length > 1 ? 's' : ''}`
+      return jrMsg(`${jrS(liste.length - ne, 'prise')} exportée${liste.length - ne > 1 ? 's' : ''}` + (ne ? ' · ' + jrS(ne, 'échappé') : '')
         + (obs.length ? ` · ${obs.length} observation${obs.length > 1 ? 's' : ''} de passage` : '')
           + (resa.length ? ` · ${resa.length} réservation${resa.length > 1 ? 's' : ''}` : '') + (nn ? ` · ${nn} note${nn > 1 ? 's' : ''}` : '') + '.');
     }
@@ -7974,7 +7998,7 @@ async function jrImporter(input) {
   const liste = jrLire(), ids = new Set(liste.map(p => p.id));
   const obsL = runObsLire(), obsIds = new Set(obsL.map(o => o.id));   // v2.54
   const rsL = rsLire(), rsIds = new Set(rsL.map(x => x.id));   // v2.81
-  let ajout = 0, deja = 0, rejet = 0, obsAjout = 0, rsAjout = 0, rsPasse = 0, ntAjout = 0;
+  let ajout = 0, echAjout = 0, deja = 0, rejet = 0, obsAjout = 0, rsAjout = 0, rsPasse = 0, ntAjout = 0;
   const notes = fpNotes();   // v2.96
   const num = x => { const v = parseFloat(String(x ?? '').replace(',', '.')); return Number.isFinite(v) ? v : undefined; };
   L.slice(1).forEach(r => {
@@ -8001,8 +8025,9 @@ async function jrImporter(input) {
       if (!Number.isFinite(o.t)) { rejet++; return; }
       obsL.push(o); obsIds.add(o.id); obsAjout++; return;
     }
+    const ech = /^[ée]chapp/i.test(g('type'));   // v2.98
     if (!STATION_MAP[st] || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(heure)
-        || po == null || po < 10 || po > 60) { rejet++; return; }
+        || (!ech && (po == null || po < 10 || po > 60))) { rejet++; return; }
     let id = g('id').replace(/[^a-z0-9]/gi, '').slice(0, 20);
     if (id && ids.has(id)) { deja++; return; }
     if (!id) id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -8021,24 +8046,25 @@ async function jrImporter(input) {
     const p = { id, st, date, heure, po: Math.round(po * 2) / 2, cree: Date.now(), cond,
       type: /^mad/i.test(g('type')) ? 'mad' : 'grand', remis: g('remis').toLowerCase() !== 'non',
       fosse: g('fosse').slice(0, 60), mouche: g('mouche').slice(0, 60), rem: g('remarque').slice(0, 300) };
+    if (ech) { p.res = 'ech'; p.type = /mad/i.test(g('type')) ? 'mad' : /grand/i.test(g('type')) ? 'grand' : '?'; delete p.po; delete p.remis; }
     if (st === 'PATAPEDIA' && g('jauge_po')) p.jauge = g('jauge_po').slice(0, 10);
     const nomP = jrNomPropre(g('pecheur'));
-    if (nomP) p.pecheur = jrPecheurs(liste.filter(jrValide)).find(n => jrMemeNom(n, nomP)) || nomP;
-    liste.push(p); ids.add(id); ajout++;
+    if (nomP) p.pecheur = jrPecheurs(liste.filter(jrOk)).find(n => jrMemeNom(n, nomP)) || nomP;
+    liste.push(p); ids.add(id); ech ? echAjout++ : ajout++;
   });
-  if (ajout && !jrEcrire(liste)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
+  if (ajout + echAjout && !jrEcrire(liste)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   if (obsAjout && !runObsEcrire(obsL)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   if (ntAjout && !safeSetItem(FP_NOTES, JSON.stringify(notes))) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   if (rsAjout && !rsEcrire(rsL)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   jrOuvrirJournal();
-  jrMsg(`${ajout} prise${ajout > 1 ? 's' : ''} ajoutée${ajout > 1 ? 's' : ''}`
+  jrMsg((ajout || !echAjout ? `${jrS(ajout, 'prise')} ajoutée${ajout > 1 ? 's' : ''}` + (echAjout ? ' · ' + jrS(echAjout, 'échappé') : '') : `${jrS(echAjout, 'échappé')} ajouté${echAjout > 1 ? 's' : ''}`)
     + (obsAjout ? ` · ${obsAjout} observation${obsAjout > 1 ? 's' : ''} de passage` : '')
     + (rsAjout ? ` · ${rsAjout} réservation${rsAjout > 1 ? 's' : ''}` : '') + (rsPasse ? ` · ${rsPasse} réservation${rsPasse > 1 ? 's passées ignorées' : ' passée ignorée'}` : '')
     + (ntAjout ? ` · ${ntAjout} note${ntAjout > 1 ? 's' : ''}` : '')
     + (deja ? ` · ${deja} déjà présente${deja > 1 ? 's' : ''}` : '')
-    + (rejet ? ` · ${rejet} ligne${rejet > 1 ? 's' : ''} ignorée${rejet > 1 ? 's' : ''}` : '') + '.', !ajout && !deja && !obsAjout && !rsAjout && !rsPasse && !ntAjout);
+    + (rejet ? ` · ${rejet} ligne${rejet > 1 ? 's' : ''} ignorée${rejet > 1 ? 's' : ''}` : '') + '.', !ajout && !echAjout && !deja && !obsAjout && !rsAjout && !rsPasse && !ntAjout);
   if (obsAjout) runObsCompleter();
-  if (ajout) jrPlanifier(1000);
+  if (ajout + echAjout) jrPlanifier(1000);
 }
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
@@ -8157,10 +8183,11 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.96 : réunie avec la 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
+  // v2.98 : réunie avec les 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
-  '2.96': [
-    '<b>Tes prises ici</b> : dans la fiche d\'un voyage, tes saumons pris sur cette rivière sont placés au débit du moment de la prise, avec la grosseur de la mouche. À partir de 4 jours avant le voyage, l\'app montre tes prises faites au débit le plus proche de celui du jour.',
+  '2.98': [
+    '<b>Noter un échappé</b> : touche « Noter une prise », puis « Échappé » en haut, pour un saumon manqué, décroché ou cassé. Fosse, mouche et débit sont gardés. Tes prises et ton bilan ne changent pas.',
+    '<b>Ta pêche ici</b> : dans la fiche d\'un voyage, tes saumons de cette rivière sont placés au débit du moment, avec la grosseur de la mouche : carré plein pour un saumon pris, vide pour un échappé. À partir de 4 jours avant le voyage, l\'app montre ceux notés au débit le plus proche de celui du jour.',
     '<b>Mes notes</b> : dans la même fiche, écris ce que tu veux retenir d\'une rivière. « Exporter » les garde avec ton journal.',
     '<b>La journée en courbe</b> : dans la fiche d\'un voyage, chaque jour devient un dessin : la nuit, le lever, le coucher et la marée. À la Sainte-Anne et à la Petite Cascapédia, la barre jaune montre quand la run traverse le secteur ; elle pâlit hors des heures de pêche.'
   ],
