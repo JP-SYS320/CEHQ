@@ -2,13 +2,13 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="2.99">
+<meta name="currentrun-version" content="3.00">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
      Nouvelle source directe = l'ajouter dans connect-src (les autres passent par le worker).
      Placée APRÈS le numéro de version : la vérification de version ne lit que le premier Ko. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://currentrun-proxy.jptremblay18-cc2.workers.dev https://geoegl.msp.gouv.qc.ca https://api-iwls.dfo-mpo.gc.ca https://api.open-meteo.com https://archive-api.open-meteo.com https://www.licor.cloud; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://currentrun-proxy.jptremblay18-cc2.workers.dev https://geoegl.msp.gouv.qc.ca https://api-iwls.dfo-mpo.gc.ca https://api.open-meteo.com https://archive-api.open-meteo.com https://www.licor.cloud https://geo.weather.gc.ca; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -803,6 +803,23 @@
   .fp .fp-3{display:grid; grid-template-columns:minmax(0,1fr) 38px 38px; gap:6px} .fp-3 span{overflow-wrap:anywhere} .fp-3 b{text-align:right} .fp-l b.e{color:var(--text); font-weight:400}
   .fp-c i.e, .fp-c i.p.e, html.clair .fp-c i.e, html.clair .fp-c i.p.e{background:none; box-shadow:inset 0 0 0 1.5px currentColor}
   .fp-leg i.pl{background:var(--muted)} .fp-leg i.e{background:none; box-shadow:inset 0 0 0 1.5px var(--muted)}
+  /* v3.00 : radar. La carte reste sombre même en plein soleil : la pluie faible est bleu pâle. */
+  .ra-btn{margin:-7px 0 -3px auto; height:26px; min-height:0; padding:0 11px; border:1px solid rgba(var(--acc-rgb),0.5); border-radius:9px; background:none; color:var(--accent); font:inherit; font-size:0.72rem; letter-spacing:0.06em; position:relative}
+  .ra-btn::after{content:""; position:absolute; inset:-9px -8px}
+  .mont-bloc.ra-bloc{padding:0; overflow:hidden}
+  .ra-carte{position:relative; aspect-ratio:14/9; background:#0a1016} .ra-carte > svg, .ra-carte > canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+  .ra-carte path{fill:#17212b; stroke:#546a7c; stroke-width:1.4}
+  #ra-pts circle{fill:#ffcf4a; stroke:#000} #ra-pts circle.pl{fill:#8cc4ff} #ra-pts circle.ici{fill:none; stroke:#fff} #ra-pts text{fill:#fff; stroke:#0a1016; paint-order:stroke; stroke-linejoin:round}
+  #ra-att{position:absolute; left:0; right:0; bottom:12px; text-align:center; font-size:0.75rem; color:#fff} #ra-att[hidden]{display:none}
+  .ra-bas{padding:12px 14px 14px} .ra-h{display:flex; justify-content:space-between; align-items:baseline; gap:10px} .ra-h b{font-size:1.25rem} .ra-h span{font-size:0.75rem; color:var(--muted)} .ra-h span.pr{color:var(--pluie-fort)}
+  .ra-ligne{display:flex; align-items:center; gap:12px; margin-top:8px} .ra-ligne .jr-btn{width:54px; flex:none; min-height:44px; padding:0; margin:0} .ra-ligne .jr-btn svg{margin:0} .ra-ligne :disabled{opacity:0.45}
+  #ra-temps{-webkit-appearance:none; appearance:none; flex:1; min-width:0; height:44px; margin:0; background:none; --fin:100%}
+  #ra-temps::-webkit-slider-runnable-track{height:5px; border-radius:3px; background:linear-gradient(90deg,var(--accent) var(--fin),var(--pluie-fort) var(--fin))}
+  #ra-temps::-webkit-slider-thumb{-webkit-appearance:none; width:24px; height:24px; margin-top:-9.5px; border-radius:50%; background:var(--accent); border:2px solid var(--surface)}
+  #ra-temps::-moz-range-track{height:5px; border-radius:3px; background:linear-gradient(90deg,var(--accent) var(--fin),var(--pluie-fort) var(--fin))} #ra-temps::-moz-range-thumb{width:22px; height:22px; border-radius:50%; background:var(--accent); border:2px solid var(--surface)}
+  .ra-ech{display:flex; align-items:center; gap:8px; margin-top:8px; font-size:0.6875rem; color:var(--muted)} .ra-ech i{flex:1; height:7px; border-radius:4px; background:linear-gradient(90deg,#97cbff,#0098ff,#00ff66,#009800,#ffff00,#ff9900,#ff0000,#ff0098)}
+  .ra-l > div{display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px solid var(--border)} .ra-l > div:first-child{border-top:0; padding-top:0} .ra-l > div:last-child{padding-bottom:0} .ra-l b{min-width:0; overflow-wrap:anywhere} .ra-l span{white-space:nowrap; color:var(--muted)} .ra-l span.pl{color:var(--pluie-fort)}
+  .ra-n{font-size:0.8rem; line-height:1.5; color:var(--muted)} .ra-src{text-align:center; font-size:0.6875rem; line-height:1.6; color:var(--muted); margin:14px 16px 20px}
   .fp-n{font-size:0.75rem; line-height:1.65; color:var(--text); overflow-wrap:anywhere}
   .fp-m{display:block; width:auto; margin:8px 0 0}
   .fv-svg text{font-family:inherit}
@@ -1551,6 +1568,7 @@ if (CR_CLE && crEnAttente) {
     Débits — Centre d'expertise hydrique du Québec (CEHQ), via Vigilance — ministère de la Sécurité intérieure (CC BY 4.0)<br>
     Marées — Pêches et Océans Canada (IWLS / MPO)<br>
     Météo — Open-Meteo &amp; Environnement Canada (GEM)<br>
+    Radar — Environnement et Changement climatique Canada<br>
     Pêcheurs — Manisoft / Zecs participantes / CGRMP<br>
     Hauteur d'eau Patapédia — CGRMP<br>
     Température de l'eau — GINU / RivTemp<br>
@@ -1564,7 +1582,7 @@ if (CR_CLE && crEnAttente) {
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
   <div style="display:flex;justify-content:center;margin-top:14px"><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v2.99<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v3.00<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1771,6 +1789,7 @@ const GUIDE = [
     '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
+    '<b>Radar</b> : dans la carte ouverte, à côté de « Météo du jour ». La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive. Il faut du réseau.',
     '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
     '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
   ]],
@@ -6249,6 +6268,7 @@ function buildCards() {
           <div class="d-section-head">
             <div class="d-icon">${ICO.meteo}</div>
             <div class="d-section-title">Météo du jour</div>
+            <button type="button" class="ra-btn" onclick="event.stopPropagation(); raOuvrir('${s.id}')">Radar</button>
           </div>
           <div class="d-row">
             <div class="d-col">
@@ -8199,9 +8219,10 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v2.99 : réunie avec les 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
+  // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
-  '2.99': [
+  '3.00': [
+    '<b>Radar météo</b> : dans la carte ouverte, touche « Radar ». Fais glisser le curseur pour voir la pluie passer. En dessous, l\'app dit sur quelles rivières elle arrive, et vers quelle heure.',
     '<b>Noter une prise</b> : le bouton est maintenant aussi en haut du journal ; choisis la rivière dans la liste. Dans le journal, chaque prise porte le nom de sa fosse.',
     '<b>Noter un échappé</b> : touche « Noter une prise », puis « Échappé » en haut, pour un saumon manqué, décroché ou cassé. Fosse, mouche et débit sont gardés. Tes prises et ton bilan ne changent pas.',
     '<b>Ta pêche ici</b> : dans la fiche d\'un voyage, tes saumons de cette rivière sont placés au débit du moment, avec la grosseur de la mouche : carré plein pour un saumon pris, vide pour un échappé. À partir de 4 jours avant le voyage, l\'app montre ceux notés au débit le plus proche de celui du jour.',
@@ -8263,6 +8284,121 @@ const NOUVEAUTES = {
 const majCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
 let majDernierCheck = 0, majEnCours = false, majSecoursVu = false, majPremierCheck = true;
+// ─── Radar météo (v3.00) ──────────────────────────────────────────────────────
+// Images d'Environnement Canada (GeoMet : sans clé, accès direct) : les 3 dernières heures et l'heure
+// prévue (extrapolation), aux 12 minutes. Rien n'est demandé avant d'ouvrir la page. Même cadre que le
+// fond de carte (Natural Earth, domaine public) : Web Mercator, 1 point d'image ≈ 1 km, comme le radar.
+const RA = { url: 'https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=', bb: [-7967050, 5875054, -7127876, 6414483], l: 560, h: 360, pas: 12 * 60000, frais: 5 * 60000 };
+const RA_TERRE = 'M859,-1l-8,3-11,0-4-4-5,3-10,0-2,2 0,4-2,1-5,1-7-2-8,5-6-7-11,2-2-3-6,0-3-5-5,1-2-2-18,1-4,2-6,0-3,3-21-2-6-5-20,5-22,2-3-2-12,0-8-2-5,1-8-4-45,9-9,0-5-4-7-1-7,10-3,0 0-3-2,0 0,6-6,1-8-3-10,2-4-2-1-6-2-2-3,1-6,5-2,5 4,5 3-2 3,0 1,2-2,2-4,0-9-2-2-3-2,1 1,3-7,7-4,8-16,6-5,6 0,6-5,12-2,2-4-3-4,3-5,11 2,8-5,9-3,10 2,3-1,9-3,7-10,13-2,2-31,2-4,1-3,4-10-2-13,0-2,5-4-2-4,9-11,2 3,4 4-1 3,7-14,4-8,5-3,0 6-6 1-5-3-4 0-3-3-1 3,10-20,12-2,10-5,3 5,4-13,1-3,4-13,8-2,5-6,2-3,3-4,18-3,4-7,0-6,12 0,7-11,14-2,6-4,5-10,6-9,13-2,1-10-2-7-9-10-8-15,1-6-6-7-3-7-6-3,0-2,2-20-5-4,1-7-5-22-5-6,2 7,0 16,6 1,2-2,3-7,1 4,6 9-5 26,0 13,5 1,3 15,8 6,1 6-3 7,3 3,2 7,11 10,2 0,3-4,7-1,9-11,22-2,8-15,15-2-1-3,2 1,2-6,7 0,7-3,6-6,4-19,5-1,7-5,12-17,28-19,9-22,22-4,9-6,5-4,2-16,2-19,8-5,0-8-3-14,11-19,7-4,12-12,7-7,2-13,14-4,2-12,0-6,3-2-644 940,0zM-78,580l16-10 0-4 16-15 24-11 4-12 19-7 1-3 10-9 10,5 5,0 40-16 7-5 4-7 4-2 13-1 7-6 5,1 4-3 2,1 4-5 13-7 6-1 14-15 18-27 11-7 4-14 21-21 22-29 1-6 10-16 10-4 8-10 10-8 9-12 21-18 7-1 10-9 7-2 4-3 5-8 4-3 7-1 13-12 7-1 5-5 9-2 41-23 11-2 12-7 16-5 22-12 25-11 8-1 29-11 31-2 29-6 16,0 11,3 29,3 13,5 13,8 7,1 28,23 10,13-1,6 6,7-2,2-12-10-24-7 7,6-5,1 1,2 12,0 2,3-5,3 5,0 4,3 15,16-2,3-6,0-2,4 0,3 7,6 0,2-10,6-2,7-11,2-24,9 0,5-7,14-12,4-4-1-3,8-18,12-9,4-14,1-4-2-3-5-7-1-8-5-11-2-10-8 0-8-1,3-5,1-10,14-19-3-3,2 4,1-1,4-2,0-8-6-9-1-4,2-1,5-5,1-1,3-5-2-5,4-14,4 11,1 32-12 3,1 1,7 8,2 1,2 7,1 19,8 14,2 7,9 5,17 5,7-3,2 3,5 6-8 7,0 6-4 6-7 8-3 7-5 17-5 4,2-9,8 20-5 6,1 1,5-2,2-5,0 7,3 0,3 2,1 0-5 3-3 5,3-1,3-10,6-2,4 2,1-9,11-2,6 4,0-5,9 5-4-4,18 1-6-2,0-3,7 0,7-8,2-7,10-23,15 8,2 7-2-1,6 6,0 11-6 3,4 3,1 3-4 3-1 10,2-3,3 2,10-4,3-4,7-1,7 5,13 5,5-4,2-1,5 2-3 7,4-1-3 3-1 2,2-1,17 4,5-2,7 6,2 2,5-1,9-8,3 4,1 7-2 3-4 3,6-4,6 1,7 2-2 12,0 2,2 12-1 7,3 2,2 0,3 3,0 2-2 1,3 11-3 17,7 2,3-2,2-6,1-4,4-15,0-3,4 4,4 17,5 0,3 4,2 2,5 7,2-2,3 6,0 1,2 2-1-1-3 2-1 19,0 3,3-7-1 4,3-1,2-7,0 3,2 16,0 6-2 2,2-6,4-8,1 8,6 4-5 0,2 6-4-1,5 9-4 2,1 0-4-4-2 2-1 31,6 3,90-940,0zM107,460l3,1 0,3-4,7-16,12-4,0-4,0-1-2 22-20 4-1zM696,342l2-8-2,14-8,11-5,5-5-4 4-3 0-3-2,1-1-2 2-2-2,1-1-3 2-3 7-3 3,0-1,3 7-4zM152,406l2,0-3,6-5,1 2-6 4-1zM291,270l2-1 0,3-3,1 0-3zM692,331l3-9 3,2 1,8-1,3-10,5 1-5 3-4zM859,605l-9-3-4-4 2-1-5-2-1-3 4,0-2-3-8,2-3-1 11-5 4-4-1-3-5,3-2-1 0-3 3-2-2-2-3-1-1,2-4,0-7-3-1-2 14-13-12,6-3,4-7-4 2,5-4,4-5,1 8,1 1-3 3,1 0,3-10,6-20-8-1-3-14,0-6-4-1-5-9-5 0-6 8,3-4-4 2-1-2-2-7,1-3-2-2,1-4-3-5,3-13-2 2-8-1-5 1-4 3-1 0-5 0-7-5,6-9-5-13,1-4-2-1-6 4-10 8-7 5-13 22-22 0,13 2,9-5,11-4,2-2,4 6,5 6,0-1,4 9,10 0,3-2,0-1-2 1,4 3,0 1-3 2,1 0,4-4,9-6,3 1,3 1-2 8-4 2,3-2,2 2,4 8,2 2-1-2-7 3-3-2-1 1-4 6-1 14,5-1,4 4,4 3-2-1-3-2,0 2-1 10,2 2,6 6,6 5-3 22,1 10-2 1,3 7-4zM713,74l-1-4-3-1-2,1 1,3-2,0-5-4-2-4-4-2 6-7 14-3 3,1 3-3 10,0 17,7 53,10 41,14 3,4 12,5zM847,158l-20-5-11-5-6-6-10-5-19-6 1-2-2-4-2-9-13-15-15-11-24-9-13-7z';
+let radar = null, raTour = 0, raRiv = '', raT = null, raTm = 0;
+// Position d'une rivière dans l'image (le point météo : vers la tête de la rivière).
+const raXY = s => { const b = RA.bb, y = Math.log(Math.tan((90 + s.lat) * Math.PI / 360)) * 6378137;
+  return [(s.lng * 111319.4908 - b[0]) / (b[2] - b[0]) * RA.l, (b[3] - y) / (b[3] - b[1]) * RA.h]; };
+const raHeure = t => { const p = new Intl.DateTimeFormat('fr-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)), g = k => (p.find(x => x.type === k) || {}).value; return `${+g('hour')}\u00a0h\u00a0${g('minute')}`; };
+const raDuree = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h\u00a0${String(m % 60).padStart(2, '0')}`; };
+async function raDemander(suite) {
+  const ctrl = new AbortController(), tm = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const r = await fetch(RA.url + suite, { signal: ctrl.signal }); if (!r.ok) throw new Error('radar ' + r.status);
+    return (r.headers.get('content-type') || '').startsWith('image/') ? await r.blob() : await r.text();
+  } finally { clearTimeout(tm); }
+}
+async function raImage(couche, style, t) {
+  const b = await raDemander(`GetMap&format=image/png&transparent=true&crs=EPSG:3857&layers=${couche}&styles=${style}&bbox=${RA.bb.join(',')}&width=${RA.l}&height=${RA.h}${t ? '&time=' + new Date(t).toISOString().slice(0, 19) + 'Z' : ''}`);
+  if (typeof b === 'string') throw new Error('radar : pas d\'image');   // heure absente : réponse en texte
+  const u = URL.createObjectURL(b);
+  try {
+    const im = new Image(); await new Promise((ok, ko) => { im.onload = ok; im.onerror = () => ko(new Error('radar : image illisible')); im.src = u; });
+    const c = document.createElement('canvas'); c.width = RA.l; c.height = RA.h; c.getContext('2d').drawImage(im, 0, 0, RA.l, RA.h); return c;
+  } finally { URL.revokeObjectURL(u); }
+}
+// Part (0 à 1) des points colorés à 5 km ou moins de la rivière.
+function raPart(c, s) {
+  const r = 5, n = 11, [x, y] = raXY(s).map(Math.round), d = c.getContext('2d').getImageData(x - r, y - r, n, n).data; let a = 0, tot = 0;
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) { tot++; if (d[((j + r) * n + i + r) * 4 + 3] > 20) a++; }
+  return a / tot;
+}
+async function raCharger(tour) {
+  const m = /<Dimension name="time"[^>]*>[^<]*?([^<\/,]+)\/PT/.exec(await raDemander('GetCapabilities&layer=RADAR_1KM_RRAI')), fin = m ? Date.parse(m[1]) : NaN;
+  if (!isFinite(fin)) throw new Error('radar : heure inconnue');
+  const R = { fin, lu: Date.now(), F: [], pan: null, prevu: false, fini: false }, file = [1, 2, 3, 4, 5]; for (let k = 1; k <= 15; k++) file.push(-k);
+  const une = async k => { const t = fin + k * RA.pas; R.F.push({ t, pr: k > 0, im: await raImage(k > 0 ? 'Radar_1km_RainPrecipRate-Extrapolation' : 'RADAR_1KM_RRAI', 'Radar-Rain_14colors', t) }); R.F.sort((a, b) => a.t - b.t); };
+  const publier = () => { if (tour !== raTour) return; radar = R; R.prevu = R.F.some(f => f.pr); raMaj(); };
+  const couv = raImage('RADAR_COVERAGE_RRAI.INV', 'Radar-Coverage_Inv-DarkGray').then(c => { R.pan = c; }, () => {});
+  await une(0); publier();   // la dernière image d'abord ; sans elle, pas de radar
+  const suite = async () => { while (file.length && tour === raTour) { const k = file.shift(); try { await une(k); } catch (e) {} if (file.length === 10) publier(); } };
+  await Promise.all([suite(), suite(), suite(), suite(), suite(), couv]);
+  R.fini = true; publier();
+}
+function raOuvrir(id) {
+  raArreter(); raRiv = id || ''; raT = null; jrVue = 'radar'; jrForm = null;
+  jrMontrer('Radar <b>météo</b><span>Pluie et neige</span>', `<div class="mont-bloc ra-bloc"><div class="ra-carte"><svg viewBox="40 70 700 450" aria-hidden="true"><path d="${RA_TERRE}"/></svg><canvas id="ra-img" width="${RA.l}" height="${RA.h}" role="img" aria-label="Carte du radar"></canvas><svg id="ra-pts" viewBox="0 0 ${RA.l} ${RA.h}" aria-hidden="true"></svg><div id="ra-att">Chargement du radar…</div></div>
+    <div class="ra-bas"><div class="ra-h"><b id="ra-heure">–</b><span id="ra-quand"></span></div>
+    <div class="ra-ligne"><button type="button" class="jr-btn" id="ra-jouer" onclick="raJouer()" aria-label="Animer" disabled>${RA_JOUER}</button><input type="range" id="ra-temps" min="0" max="0" value="0" step="1" aria-label="Heure du radar" oninput="raArreter(); raAller(+this.value)" disabled></div>
+    <div class="ra-ech"><span>Faible</span><i></i><span>Fort</span></div></div></div><div id="ra-liste"></div>
+    <div class="ra-src">Chaque point est placé vers la tête de la rivière.<br>Données : Environnement et Changement climatique Canada</div>`);
+  document.getElementById('jr-ecran').scrollTop = 0; raPoints();
+  if (radar && radar.fini && Date.now() - radar.lu < RA.frais) { raMaj(); return; }
+  const tour = ++raTour; radar = null;
+  setTimeout(() => { const e = document.getElementById('ra-att'); if (tour === raTour && jrVue === 'radar' && !radar && e && e.textContent.startsWith('Chargement')) e.textContent = 'Environnement Canada tarde à répondre…'; }, 5000);
+  raCharger(tour).catch(() => { if (tour !== raTour || jrVue !== 'radar') return; radar = null;
+    document.getElementById('ra-att').textContent = 'Radar indisponible';
+    document.getElementById('ra-liste').innerHTML = `<div class="mont-bloc"><div class="ra-n" style="border:0;padding-top:0">${navigator.onLine === false ? 'Pas de réseau. Le radar a besoin d\'une connexion.' : 'Environnement Canada ne répond pas pour l\'instant.'}</div><button type="button" class="jr-btn" onclick="raOuvrir(raRiv)">Réessayer</button></div>`; });
+}
+const RA_JOUER = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', RA_PAUSE = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>';
+function raMaj() {
+  if (jrVue !== 'radar' || !radar || !document.getElementById('ra-img')) return;
+  const F = radar.F, c = document.getElementById('ra-temps'); let i = F.findIndex(f => f.t === (raT == null ? radar.fin : raT)); if (i < 0) i = F.findIndex(f => f.t === radar.fin);
+  document.getElementById('ra-att').hidden = true; c.max = F.length - 1; c.disabled = document.getElementById('ra-jouer').disabled = F.length < 2;
+  const x = F.findIndex(f => f.pr); c.style.setProperty('--fin', (x > 0 ? (x - 1) / (F.length - 1) * 100 : 100) + '%');
+  raAller(i);
+  if (radar.prevu || radar.fini) { raEtats(); raPoints(); raListe(); }
+}
+function raAller(i) {
+  const f = radar && radar.F[i], c = document.getElementById('ra-temps'); if (!f || !c) return;
+  raT = f.t; c.value = i;
+  const g = document.getElementById('ra-img').getContext('2d'); g.clearRect(0, 0, RA.l, RA.h);
+  if (radar.pan) { g.globalAlpha = 0.45; g.drawImage(radar.pan, 0, 0); g.globalAlpha = 1; } g.drawImage(f.im, 0, 0);
+  const h = raHeure(f.t), age = Date.now() - f.t, q = f.pr ? 'prévu' : f.t === radar.fin && age < 25 * 60000 ? 'dernière image' : 'il y a ' + raDuree(age);
+  document.getElementById('ra-heure').textContent = h; const e = document.getElementById('ra-quand'); e.textContent = q; e.className = f.pr ? 'pr' : '';
+  c.setAttribute('aria-valuetext', h + ', ' + q);
+}
+function raArreter() { clearTimeout(raTm); raTm = 0; const b = document.getElementById('ra-jouer'); if (b) { b.innerHTML = RA_JOUER; b.setAttribute('aria-label', 'Animer'); } }
+function raJouer() {
+  if (raTm) { raArreter(); return; }
+  const b = document.getElementById('ra-jouer'); b.innerHTML = RA_PAUSE; b.setAttribute('aria-label', 'Arrêter');
+  const pas = () => { if (jrVue !== 'radar' || !radar || document.hidden) { raArreter(); return; }
+    const n = radar.F.length, i = radar.F.findIndex(f => f.t === raT), k = i + 1 >= n ? 0 : i + 1; raAller(k); raTm = setTimeout(pas, k === n - 1 ? 1200 : 280); };
+  pas();
+}
+// Pluie sur une rivière : au moins le cinquième des points à 5 km ou moins.
+function raEtats() {
+  const F = radar.F, m = F.find(f => f.t === radar.fin), P = F.filter(f => f.pr); radar.riv = {};
+  STATIONS.forEach(s => { if (radar.pan && raPart(radar.pan, s) > 0.5) { radar.riv[s.id] = { pan: true }; return; }
+    if (raPart(m.im, s) >= 0.2) { radar.riv[s.id] = { t: m.t, ici: true }; return; } const f = P.find(x => raPart(x.im, s) >= 0.2); if (f) radar.riv[s.id] = { t: f.t }; });
+}
+function raPoints() {
+  const e = document.getElementById('ra-pts'); if (!e) return; const ech = RA.l / (e.getBoundingClientRect().width || 358), fs = 10.5 * ech, V = radar && radar.riv || {};
+  const pl = s => V[s.id] && !V[s.id].pan, L = STATIONS.map(s => ({ s, xy: raXY(s), o: s.id === raRiv ? 0 : pl(s) ? 1 : 2 })).sort((a, b) => a.o - b.o), pris = L.map(({ xy: [x, y] }) => [x - 4 * ech, y - 4 * ech, x + 4 * ech, y + 4 * ech]);
+  const txt = L.map(({ s, o, xy: [x, y] }) => { const w = s.name.length * fs * 0.61, h = fs, d = (o ? 6 : 9.5) * ech;
+    const P = [[x + d, y + h * 0.35, 'start'], [x - d, y + h * 0.35, 'end'], [x, y - d, 'middle'], [x, y + d + h * 0.75, 'middle']]; if (!o) P.push([Math.min(Math.max(x, w / 2 + 3), RA.l - w / 2 - 3), y - d, 'middle', true]);   // la rivière choisie a toujours son nom
+    for (const [a, b, anc, force] of P) {
+      const g = anc === 'start' ? a : anc === 'end' ? a - w : a - w / 2, r = [g, b - h * 0.85, g + w, b + h * 0.2];
+      if (!force && (r[0] < 2 || r[2] > RA.l - 2 || r[1] < 2 || r[3] > RA.h - 2 || pris.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1] && !(Math.abs(q[0] + 4 * ech - x) < 0.1 && Math.abs(q[1] + 4 * ech - y) < 0.1)))) continue;
+      pris.push(r); return `<text x="${a.toFixed(1)}" y="${b.toFixed(1)}" text-anchor="${anc}" font-size="${fs.toFixed(1)}" stroke-width="${(3 * ech).toFixed(1)}">${jrEsc(s.name)}</text>`; }
+    return ''; }).join('');
+  e.innerHTML = L.slice().reverse().map(({ s, o, xy: [x, y] }) => (o ? '' : `<circle class="ici" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(7 * ech).toFixed(1)}" stroke-width="${(1.6 * ech).toFixed(1)}"/>`) + `<circle class="${pl(s) ? 'pl' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3.4 * ech).toFixed(1)}" stroke-width="${ech.toFixed(1)}"/>`).join('') + txt;
+}
+function raListe() {
+  const V = radar.riv, dit = s => { const v = V[s.id]; return !v ? 'rien en vue' : v.pan ? 'hors radar' : v.ici ? 'en ce moment' : 'vers ' + raHeure(v.t); }, r = STATION_MAP[raRiv];
+  const L = STATIONS.filter(s => V[s.id] && !V[s.id].pan && s !== r).sort((a, b) => V[a.id].t - V[b.id].t), hors = STATIONS.filter(s => V[s.id] && V[s.id].pan && s !== r); if (r) L.unshift(r); const reste = STATIONS.length - L.length - hors.length;
+  document.getElementById('ra-liste').innerHTML = `<div class="jr-annee" style="margin-top:18px">${radar.prevu ? 'D\'ici une heure' : 'En ce moment'}</div><div class="mont-bloc ra-l" style="margin-top:6px">${L.map(s => `<div><b>${jrEsc(s.name)}</b><span class="${V[s.id] && !V[s.id].pan ? 'pl' : ''}">${dit(s)}</span></div>`).join('')}
+    ${reste ? `<div class="ra-n">${L.length ? `Rien en vue sur ${reste > 1 ? `les ${reste} autres rivières` : 'l\'autre rivière'}.` : `Rien en vue sur les ${reste} rivières.`}</div>` : ''}${hors.length ? `<div class="ra-n">Hors radar (zone grise) : ${hors.map(s => jrEsc(s.name)).join(', ')}.</div>` : ''}${radar.prevu ? '' : '<div class="ra-n">La prévision d\'une heure n\'est pas disponible.</div>'}</div>`;
+}
+// De retour dans l'app après un moment : images neuves.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && jrVue === 'radar' && radar && Date.now() - radar.lu >= RA.frais) raOuvrir(raRiv); });
+window.addEventListener('resize', () => { if (jrVue === 'radar') raPoints(); });
+
 // ─── Thème clair / sombre (v1.95) ────────────────────────────────────────────
 // Décisions de JP : le sombre contrasté est le thème de l'app ; le bouton
 // soleil passe au clair (plus lisible en plein soleil), la lune revient au
