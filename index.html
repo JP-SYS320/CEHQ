@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.05">
+<meta name="currentrun-version" content="3.06">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1588,7 +1588,7 @@ if (CR_CLE && crEnAttente) {
     © 2026 Jean-Philippe Tremblay — Code et interface<br>
     Les données affichées demeurent la propriété de leurs fournisseurs respectifs
   </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v3.05<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v3.06<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
   <div id="crAdminZone"></div>
 </footer>
 
@@ -1795,7 +1795,7 @@ const GUIDE = [
     '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
-    '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue. D\'où il vient et sa force la plus élevée, pour les 3 prochains jours, vers le bas de la rivière. SO : sud-ouest. En jaune à partir de 30 km/h.',
+    '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue. D\'où il vient et sa force la plus élevée, pour les 3 prochains jours, vers le bas de la rivière. SO : sud-ouest. En jaune à partir de 20 km/h.',
     '<b>Radar</b> : touche « Radar météo », sous les rivières. La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive, et si c\'est en haut, au milieu ou en bas. Une carte pour la Gaspésie, une pour le Saguenay. Il faut du réseau.',
     '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
     '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
@@ -5307,7 +5307,7 @@ function renderCard(stationId) {
   }
   const ventEl = card.querySelector('.dv-vent-prevu');   // v3.05 : nombres vérifiés dans ventCharger et ventJours
   if (ventEl) { const V = ventJours(stationId); ventEl.innerHTML = V ? V.map(([j, km, d]) => { const r = Number.isFinite(d) ? VENT_ROSE[Math.round(d / 45) % 8] : null, [y, m, q] = j.split('-').map(Number);
-    return `<span role="img" aria-label="${new Date(Date.UTC(y, m - 1, q)).toLocaleDateString('fr-CA', { weekday: 'long', timeZone: 'UTC' })}, vent ${r ? r[1] + ', ' : ''}jusqu'à ${Math.round(km)} km/h"><b${km >= 30 ? ' class="fort"' : ''}>${r ? r[0] + ' ' : ''}${Math.round(km)}</b></span>`; }).join('') : '<span>—</span>'; }
+    return `<span role="img" aria-label="${new Date(Date.UTC(y, m - 1, q)).toLocaleDateString('fr-CA', { weekday: 'long', timeZone: 'UTC' })}, vent ${r ? r[1] + ', ' : ''}jusqu'à ${Math.round(km)} km/h"><b${km >= 20 ? ' class="fort"' : ''}>${r ? r[0] + ' ' : ''}${Math.round(km)}</b></span>`; }).join('') : '<span>—</span>'; }
 
   // Patapédia — pêcheurs (rivière entière) et captures/RAE par secteur.
   // La CGRMP ne ventile PAS les pêcheurs par secteur : un seul chiffre pour la
