@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.08">
+<meta name="currentrun-version" content="3.09">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -809,7 +809,7 @@
   /* v3.00 : radar. La carte reste sombre même en plein soleil : la pluie faible est bleu pâle. */
   .mont-bloc.ra-bloc{padding:0; overflow:hidden}
   .ra-carte{position:relative; aspect-ratio:14/9; background:#0a1016} .ra-carte > svg, .ra-carte > canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
-  .ra-carte path{fill:#17212b; stroke:#546a7c; stroke-width:1.2; vector-effect:non-scaling-stroke} .ra-carte .lac{fill:#0a1016} .ra-carte .riv{fill:none; stroke:#4f8fc4; stroke-width:1.3; stroke-linejoin:round} .ra-carte .riv.ici{stroke:#a9d8ff; stroke-width:2.2} #ra-pts line{stroke:#cfd8df}
+  .ra-carte path{fill:#17212b; stroke:#546a7c; stroke-width:1.2; vector-effect:non-scaling-stroke} .ra-carte .lac{fill:#0a1016} .ra-carte .riv{fill:none; stroke:#4f8fc4; stroke-width:1.3; stroke-linejoin:round} .ra-carte .riv.ici{stroke:#a9d8ff; stroke-width:2.2} #ra-mou path{fill:none; stroke:#fff; stroke-width:3; stroke-linecap:round; stroke-linejoin:round} #ra-mou path.b{stroke:#00142b; stroke-width:6} #ra-pts line{stroke:#cfd8df}
   .ra-reg{display:flex; gap:10px; margin:12px 16px 0} .ra-reg button{flex:1; min-width:0; min-height:44px; padding:0 6px; border:1px solid var(--border); border-radius:10px; background:none; color:var(--muted); font:inherit; font-size:0.8rem; letter-spacing:0.04em} .ra-reg button[aria-pressed=true]{border-color:var(--accent); color:var(--accent); background:rgba(var(--acc-rgb),0.1)}
   .ra-reg i{display:none; width:8px; height:8px; margin-left:8px; border-radius:50%; background:var(--pluie-fort)} .ra-reg .pl i{display:inline-block}
   #ra-pts circle{fill:#ffcf4a; stroke:#000} #ra-pts circle.pl{fill:#8cc4ff} #ra-pts circle.ici{fill:none; stroke:#fff} #ra-pts text{fill:#fff; stroke:#0a1016; paint-order:stroke; stroke-linejoin:round}
@@ -1590,7 +1590,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.08<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.09<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1799,7 +1799,7 @@ const GUIDE = [
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
     '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue. D\'où il vient et sa force la plus élevée, pour les 3 prochains jours, vers le bas de la rivière. SO : sud-ouest. En jaune à partir de 20 km/h.',
-    '<b>Radar</b> : touche « Radar météo », sous les rivières. La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive, et si c\'est en haut, au milieu ou en bas. Une carte pour la Gaspésie, une pour le Saguenay. Il faut du réseau.',
+    '<b>Radar</b> : touche « Radar météo », sous les rivières. La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive, et si c\'est en haut, au milieu ou en bas. Sur la carte, le bout de rivière touché s\'allume en blanc. Une carte pour la Gaspésie, une pour le Saguenay. Il faut du réseau.',
     '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
     '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
   ]],
@@ -8265,7 +8265,7 @@ const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
   '3.07': [
-    '<b>Radar météo</b> : touche « Radar météo », sous les rivières. Une carte pour la Gaspésie, une pour le Saguenay, avec le tracé de tes rivières. Fais glisser le curseur pour voir la pluie passer. En dessous, l\'app dit sur quelles rivières elle arrive, vers quelle heure, et si c\'est en haut, au milieu ou en bas.',
+    '<b>Radar météo</b> : touche « Radar météo », sous les rivières. Une carte pour la Gaspésie, une pour le Saguenay, avec le tracé de tes rivières. Fais glisser le curseur pour voir la pluie passer : le bout de rivière touché s\'allume en blanc. En dessous, l\'app dit sur quelles rivières elle arrive, vers quelle heure, et si c\'est en haut, au milieu ou en bas.',
     '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue, pour les 3 prochains jours. « SO 18 » : vent du sud-ouest, jusqu\'à 18 km/h. Il est pris vers le bas de la rivière.',
     '<b>Cartes plus courtes</b> : une rivière dépliée prend moins de place, avec les mêmes informations et la même grandeur de texte. Le temps avant la prochaine marée est maintenant à droite du titre « Marées ».',
     '<b>Noter une prise</b> : le bouton est maintenant aussi en haut du journal ; choisis la rivière dans la liste. Dans le journal, chaque prise porte le nom de sa fosse.',
@@ -8381,7 +8381,7 @@ async function raImage(couche, style, t) {
     const c = document.createElement('canvas'); c.width = RA.l; c.height = RA.h; c.getContext('2d').drawImage(im, 0, 0, RA.l, RA.h); return c;
   } finally { URL.revokeObjectURL(u); }
 }
-// v3.04 : la rivière au complet, de la tête (0) à l'embouchure (1), un point aux 2 km environ. Les affluents n'y sont pas.
+// v3.04 : la rivière au complet, de la tête (0) à l'embouchure (1), un point aux 2 km environ : [x, y, 0 à 1, tracé, distances du tracé, distance du point]. Les affluents n'y sont pas.
 const raLignes = {};
 function raLigne(id) {
   if (raLignes[id]) return raLignes[id];
@@ -8389,7 +8389,7 @@ function raLigne(id) {
   const suit = (A, C) => { const z = A[A.length - 1]; return Math.hypot(z[0] - C[0][0], z[1] - C[0][1]) < 25; };   // deux morceaux à la suite (moins de 8 km) : une seule rivière
   if (B.length === 2) { if (suit(B[0], B[1])) B = [B[0].concat(B[1])]; else if (suit(B[1], B[0])) B = [B[1].concat(B[0])]; }
   return raLignes[id] = B.flatMap(P => { const L = [0]; for (let k = 1; k < P.length; k++) L.push(L[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]));
-    const tot = L[L.length - 1], n = Math.max(2, Math.round(tot / 10)), R = []; for (let q = 0, k = 1; q <= n; q++) { const d = tot * q / n; while (k < P.length - 1 && L[k] < d) k++; const f = (d - L[k - 1]) / ((L[k] - L[k - 1]) || 1); R.push([(P[k - 1][0] + (P[k][0] - P[k - 1][0]) * f) / 5, (P[k - 1][1] + (P[k][1] - P[k - 1][1]) * f) / 5, q / n]); } return R; });
+    const tot = L[L.length - 1], n = Math.max(2, Math.round(tot / 10)), R = []; for (let q = 0, k = 1; q <= n; q++) { const d = tot * q / n; while (k < P.length - 1 && L[k] < d) k++; const f = (d - L[k - 1]) / ((L[k] - L[k - 1]) || 1); R.push([(P[k - 1][0] + (P[k][0] - P[k - 1][0]) * f) / 5, (P[k - 1][1] + (P[k][1] - P[k - 1][1]) * f) / 5, q / n, P, L, d]); } return R; });
 }
 const raPixels = c => c.d || (c.d = c.getContext('2d').getImageData(0, 0, RA.l, RA.h).data);
 // Part (0 à 1) des points colorés à r km ou moins.
@@ -8404,6 +8404,24 @@ function raOu(c, s) {
   const n = [0, 0, 0], tot = [0, 0, 0]; raLigne(s.id).forEach(([x, y, t]) => { const k = Math.min(2, Math.floor(t * 3)); tot[k]++; if (raPart(c, x, y, 3) >= 0.2) n[k]++; });
   const tete = raPart(c, ...raXY(s), 5) >= 0.2; if (!tete && n[0] + n[1] + n[2] < 2) return null;
   const T = [0, 1, 2].filter(k => n[k] >= tot[k] / 3 || (tete && !k)); return T.length ? T : [n.indexOf(Math.max(...n))];
+}
+// v3.09 : bouts de rivière où il pleut, dessinés en blanc par-dessus la pluie, qui les cachait. Même mesure que la liste : une rivière
+// sans pluie pour la liste n'a rien d'allumé, une rivière avec pluie a toujours un bout. Un seul point sec est comblé ; un bout
+// de moins de trois points n'est montré que s'il est seul. Le bout suit les courbes du tracé. Gardé avec l'image (f.mou).
+function raBouts(c, s) {
+  const ou = raOu(c, s); if (!ou) return '';
+  const Q = raLigne(s.id), m = Q.map(q => raPart(c, q[0], q[1], 3) >= 0.2); let B = [];
+  Q.forEach((q, k) => { if (!m[k]) return; const z = B[B.length - 1]; if (z && k - z[1] <= 2 && Q[z[1]][3] === q[3]) z[1] = k; else B.push([k, k]); });
+  if (!B.length) B = [[0, 1]];   // la tête seulement
+  const G = B.filter(([a, b]) => b - a >= 2); B = G.length ? G : [B.reduce((x, y) => y[1] - y[0] > x[1] - x[0] ? y : x)];
+  return B.map(([a, b]) => { if (a === b) { if (Q[a + 1] && Q[a + 1][3] === Q[a][3]) b++; else a--; }
+    const [P, L, d] = Q[a].slice(3), f = Q[b][5], xy = q => Math.round(q[0] * 5) + ' ' + Math.round(q[1] * 5);
+    return 'M' + [xy(Q[a]), ...P.filter((_, k) => L[k] > d && L[k] < f).map(q => q[0] + ' ' + q[1]), xy(Q[b])].join('L'); }).join('');
+}
+function raMouille(f) {
+  const e = document.getElementById('ra-mou'); if (!e) return; if (!f) { e.innerHTML = ''; return; }
+  f.mou = f.mou || {}; if (f.mou[raZ] == null) { const neuf = !f.im.d; f.mou[raZ] = STATIONS.filter(s => raZone(s) === raZ).map(s => raBouts(f.im, s)).join(''); if (neuf) f.im.d = null; }
+  const d = f.mou[raZ]; e.innerHTML = d ? `<path class="b" d="${d}"/><path d="${d}"/>` : '';
 }
 const RA_OU = { '0': 'en haut', '1': 'au milieu', '2': 'en bas', '01': 'en haut et au milieu', '12': 'au milieu et en bas', '02': 'en haut et en bas', '012': 'presque partout' };
 // v3.08 : la liste attend toutes les images prévues et la couverture (R.pret), pour ne jamais dire « rien en vue » trop vite ;
@@ -8430,11 +8448,11 @@ function raDici() {
 }
 function raOuvrir(id, z) {
   raArreter(); raRiv = id || ''; raZ = z || raZone(STATION_MAP[raRiv]); raT = null; jrVue = 'radar'; jrForm = null;
-  jrMontrer('Radar <b>météo</b><span>Pluie et neige</span>', `<div class="ra-reg" role="group" aria-label="Choisir la carte">${Object.keys(RA_Z).map(k => `<button type="button" data-z="${k}" onclick="raChoisir('${k}')">${RA_Z[k].nom}<i></i></button>`).join('')}</div><div class="mont-bloc ra-bloc"><div class="ra-carte"><svg id="ra-fond" aria-hidden="true"></svg><canvas id="ra-img" width="1120" height="720" role="img"></canvas><svg id="ra-pts" aria-hidden="true"></svg><div id="ra-att" role="status">Chargement du radar…</div></div>
+  jrMontrer('Radar <b>météo</b><span>Pluie et neige</span>', `<div class="ra-reg" role="group" aria-label="Choisir la carte">${Object.keys(RA_Z).map(k => `<button type="button" data-z="${k}" onclick="raChoisir('${k}')">${RA_Z[k].nom}<i></i></button>`).join('')}</div><div class="mont-bloc ra-bloc"><div class="ra-carte"><svg id="ra-fond" aria-hidden="true"></svg><canvas id="ra-img" width="1120" height="720" role="img"></canvas><svg id="ra-mou" aria-hidden="true"></svg><svg id="ra-pts" aria-hidden="true"></svg><div id="ra-att" role="status">Chargement du radar…</div></div>
     <div class="ra-bas"><div class="ra-h"><b id="ra-heure">–</b><span id="ra-quand"></span></div>
     <div class="ra-ligne"><button type="button" class="jr-btn" id="ra-jouer" onclick="raJouer()" aria-label="Animer" disabled>${RA_JOUER}</button><input type="range" id="ra-temps" min="0" max="0" value="0" step="1" aria-label="Heure du radar" oninput="raArreter(); raAller(+this.value)" disabled></div>
     <div class="ra-ech"><span>Faible</span><i></i><span>Fort</span></div></div></div><div id="ra-liste"></div>
-    <div class="ra-src">La liste surveille toute la rivière, mais pas ses affluents. Chaque point marque la tête de la rivière.<br>Données : Environnement et Changement climatique Canada<br>Tracé des rivières : © OpenStreetMap</div>`);
+    <div class="ra-src">En blanc sur la carte : là où il pleut ou neige sur la rivière.<br>La liste surveille toute la rivière, mais pas ses affluents. Chaque point marque la tête de la rivière.<br>Données : Environnement et Changement climatique Canada<br>Tracé des rivières : © OpenStreetMap</div>`);
   document.getElementById('jr-ecran').scrollTop = 0; raFond();
   if (radar && radar.fini && Date.now() - radar.lu < RA.frais) { raMaj(); return; }
   raLancer();
@@ -8459,6 +8477,7 @@ setInterval(() => {
 function raFond() {
   const Z = RA_Z[raZ], v = Z.b.map(x => +(x * 5).toFixed(2)).join(' '), f = document.getElementById('ra-fond'); if (!f) return;
   f.setAttribute('viewBox', v); f.innerHTML = `<path d="${Z.t}"/><path class="lac" d="${Z.l}"/>` + STATIONS.filter(s => raZone(s) === raZ).sort((a, b) => (a.id === raRiv) - (b.id === raRiv)).map(s => `<path class="riv${s.id === raRiv ? ' ici' : ''}" d="${RA_RIV[s.id] || ''}"/>`).join('');
+  document.getElementById('ra-mou').setAttribute('viewBox', v); raMouille(null);
   document.getElementById('ra-img').setAttribute('aria-label', 'Carte du radar, ' + Z.nom); document.getElementById('ra-pts').setAttribute('viewBox', Z.b.join(' '));
   document.querySelectorAll('.ra-reg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === raZ)); raPoints();
 }
@@ -8477,7 +8496,7 @@ function raAller(i) {
   const f = radar && radar.F[i], c = document.getElementById('ra-temps'); if (!f || !c) return;
   raT = f.t; c.value = i;
   const m = document.getElementById('ra-img'), g = m.getContext('2d'), met = im => g.drawImage(im, ...RA_Z[raZ].b, 0, 0, m.width, m.height); g.clearRect(0, 0, m.width, m.height); g.imageSmoothingEnabled = false;   // les carrés du radar (1 km) restent nets
-  if (radar.pan) { g.globalAlpha = 0.45; met(radar.pan); g.globalAlpha = 1; } met(f.im);
+  if (radar.pan) { g.globalAlpha = 0.45; met(radar.pan); g.globalAlpha = 1; } met(f.im); raMouille(f);
   const h = raHeure(f.t), age = Date.now() - f.t, q = f.pr ? 'prévu' : f.t === radar.fin && age < 25 * 60000 ? 'dernière image' : 'il y a ' + raDuree(age);
   document.getElementById('ra-heure').textContent = h; const e = document.getElementById('ra-quand'); e.textContent = q; e.className = f.pr ? 'pr' : '';
   c.setAttribute('aria-valuetext', h + ', ' + q);
