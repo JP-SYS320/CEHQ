@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.12">
+<meta name="currentrun-version" content="3.13">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1604,7 +1604,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.12<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.13<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1819,7 +1819,7 @@ const GUIDE = [
   ]],
   ['Marées et lunes', [
     '<b>Marées</b> : dans la carte ouverte. HM = pleine mer, BM = basse mer. La prochaine est surlignée.',
-    '<b>Passage de la run</b> : sur la Sainte-Anne et la Petite Cascapédia, un saumon montre où serait la run en ce moment et à quelle heure elle arriverait à chaque fosse. C\'est une estimation d\'après la marée. Touche une autre pleine mer, même celle de demain, pour voir ses heures. « Détails par fosse » donne les distances. Tu peux aussi y noter tes observations.',
+    '<b>Passage de la run</b> : sur la Sainte-Anne et la Petite Cascapédia, un saumon montre où serait la run en ce moment, sur le vrai tracé de la rivière, et à quelle heure elle arriverait à chaque fosse. C\'est une estimation d\'après la marée. Touche une autre pleine mer, même celle de demain, pour voir ses heures. « Détails par fosse » donne les distances. Tu peux aussi y noter tes observations.',
     '<b>Lunes</b> : touche la barre NL et PL en haut pour les dates de juin à septembre.'
   ]],
   ['Fosses et droits', [
@@ -5817,14 +5817,13 @@ function filterStations(filter, btn, anime) {
 // fosses sont calculées en remontant la chaîne à partir de cet ancrage, à une
 // vitesse encadrée par une borne haute et une borne basse.
 //
-// Les distances sont cumulées DE FOSSE EN FOSSE (chaîne), ce qui suit le tracé
-// réel du cours d'eau. Certains points servent uniquement à dessiner la chaîne
-// quand deux fosses pêchées sont éloignées : ils portent `trace: true` et
-// n'apparaissent pas dans le tableau.
+// v3.13 : distances (km) mesurées LE LONG DU TRACÉ de la rivière (OpenStreetMap), depuis la mer. « cours » : ce tracé,
+// en cent-millièmes de degré (premier point, puis écarts), pour la carte. « pos » : place du nom autour de la fosse,
+// en pixels ([x, y], 1 = aligné à droite). Les points « trace: true » (fosses non pêchées) servent aux observations.
 const MONT_RIVIERES = {
   // ── SAINTE-ANNE — secteur aval ──────────────────────────────────────────
   // Deux observations : la fosse aux Fers à PM+1h (JP, grandes marées) et la
-  // Grande-Fosse (26,4 km au-dessus de l'ancrage, soit 37,3 km de l'embouchure)
+  // Grande-Fosse (26,6 km au-dessus de l'ancrage par la rivière, soit 40,4 km de l'embouchure)
   // rejointe en ~24 h (guides). Croisées avec les vitesses de montaison
   // réellement OBSERVÉES par télémétrie sur saumon atlantique adulte en
   // rivière basse (Penobscot, Maine : 0,04 à 2,4 km/h, médiane 1,0), elles
@@ -5834,101 +5833,72 @@ const MONT_RIVIERES = {
   '021407': {
     nom: 'Sainte-Anne', secteur: 'Secteur aval',
     mareeNom: 'Ste-Anne-des-Monts',
-    ancrageKm: 10.9, ancrageH: 1, vRapide: 1.16, vLente: 1.05,
-    // v2.53 : la vitesse est en km DE RIVIÈRE (Fers → Grande-Fosse : 26,50 km
-    // mesurés par JP dans Avenza en suivant la rivière, = les 26,4 km des guides).
-    // Les distances entre fosses, en ligne droite, sont donc allongées pour
-    // suivre la rivière : Fers → Wilson = 8,99 km dans Avenza contre 8,23 km
-    // en ligne droite de fosse en fosse, soit × 1,092.
-    facteurRiviere: 1.092,
+    ancrageKm: 13.87, ancrageH: 1, vRapide: 1.16, vLente: 1.05,
+    cours: '4903284,-6647349 -67,-127 -294,-215 -50,-11 -130,87 -171,145 -99,29 -303,-5 -189,-91 -213,-74 -54,3 -39,41 -12,169 -154,242 -51,423 -143,233 -52,147 -17,244 -30,67 -77,49 -66,-13 -103,-102 -49,0 -132,178 -66,165 -45,36 -94,28 -25,0 -202,-114 -54,-12 -88,64 -77,117 -55,178 -322,604 -74,68 -404,144 -231,-24 -41,26 -33,150 -5,569 -12,69 -22,35 -380,241 -139,70 -64,164 -8,87 8,58 17,60 80,134 16,64 -2,60 -125,228 -113,148 -17,83 21,480 126,518 -3,63 -26,64 -157,174 -9,60 17,217',
     fosses: [
-      {num:'24', nom:'Fosse aux Fers', lat:49.029769, lng:-66.476689, el:31, ancre:true},
-      {num:'25', nom:'Bouleaux',       lat:49.022138, lng:-66.473829, el:32},
-      {num:'28', nom:'Pierre blanche', lat:49.015433, lng:-66.471760, el:34},
-      {num:'29', nom:'Patate',         lat:49.014763, lng:-66.468213, el:35},
-      {num:'31', nom:'Castor',         lat:49.011682, lng:-66.459676, el:38},
-      {num:'33', nom:'Low',            lat:49.006420, lng:-66.456998, el:42},
-      {num:'35', nom:'Beaumont',       lat:48.997853, lng:-66.449102, el:52},
-      {num:'37', nom:'La Roche',       lat:48.990699, lng:-66.446718, el:57},
-      {num:'38', nom:'Petit Islet',    lat:48.989644, lng:-66.438669, el:61},
-      {num:'39', nom:'Jean',           lat:48.985163, lng:-66.435659, el:62},
-      {num:'40', nom:'Cran Rapide',    lat:48.983428, lng:-66.432768, el:65},
-      {num:'41', nom:'Rets',           lat:48.984751, lng:-66.429393, el:68},
-      {num:'44', nom:'Pins',           lat:48.983517, lng:-66.414712, el:76},
-      {num:'45', nom:'Wilson',         lat:48.982076, lng:-66.411654, el:77},
+      {num:'24', nom:'Fosse aux Fers', lat:49.029769, lng:-66.476689, el:31, ancre:true, km:13.87, pos:[15,4]},
+      {num:'25', nom:'Bouleaux',       lat:49.022138, lng:-66.473829, el:32, km:14.77, pos:[14,-9]},
+      {num:'28', nom:'Pierre blanche', lat:49.015433, lng:-66.471760, el:34, km:15.72, pos:[7,-18]},
+      {num:'29', nom:'Patate',         lat:49.014763, lng:-66.468213, el:35, km:16.01, pos:[-44,31]},
+      {num:'31', nom:'Castor',         lat:49.011682, lng:-66.459676, el:38, km:16.74, pos:[15,2]},
+      {num:'33', nom:'Low',            lat:49.006420, lng:-66.456998, el:42, km:17.46, pos:[16,6]},
+      {num:'35', nom:'Beaumont',       lat:48.997853, lng:-66.449102, el:52, km:18.75, pos:[15,1]},
+      {num:'37', nom:'La Roche',       lat:48.990699, lng:-66.446718, el:57, km:19.59, pos:[-13,3,1]},
+      {num:'38', nom:'Petit Islet',    lat:48.989644, lng:-66.438669, el:61, km:20.24, pos:[13,-14]},
+      {num:'39', nom:'Jean',           lat:48.985163, lng:-66.435659, el:62, km:20.79, pos:[-13,7,1]},
+      {num:'40', nom:'Cran Rapide',    lat:48.983428, lng:-66.432768, el:65, km:21.10, pos:[-8,26,1]},
+      {num:'41', nom:'Rets',           lat:48.984751, lng:-66.429393, el:68, km:21.38, pos:[3,-15]},
+      {num:'44', nom:'Pins',           lat:48.983517, lng:-66.414712, el:76, km:22.59, pos:[-62,26]},
+      {num:'45', nom:'Wilson',         lat:48.982076, lng:-66.411654, el:77, km:22.90, pos:[14,46,1]},
     ],
     note: 'Ancrage : la run atteint la <b>fosse aux Fers à PM+1h</b>, observé sur '
         + 'les grandes marées. Au-dessus, elle progresse à <b>1,05 à 1,16 km/h</b> — '
         + 'plage déduite des 24 h que mettent les saumons à rejoindre la Grande-Fosse '
-        + '(26 km au-dessus de l\'ancrage, 37 km de l\'embouchure), et recoupée avec les vitesses de montaison observées par télémétrie (Penobscot : 0,04 à 2,4 km/h, médiane 1,0).'
+        + '(26,6 km plus haut par la rivière, 40 km de l\'embouchure), et recoupée avec les vitesses de montaison observées par télémétrie (Penobscot : 0,04 à 2,4 km/h, médiane 1,0).'
   },
 
   // ── PETITE CASCAPÉDIA — secteur B ───────────────────────────────────────
   // UNE SEULE observation : la fosse Home à PM+1h. La vitesse s'en déduit
-  // directement — si la run part à PM+dep, elle vaut 9,95/(1−dep) — et elle
+  // directement — si la run part à PM+dep, elle vaut 14,29/(1−dep) — et elle
   // se prolonge au-dessus, la pente ne changeant pas dans le secteur B
   // (3,2 m/km, comparable au tronçon BAS de la Sainte-Anne, pas au haut).
-  // L'incertitude ne vient donc pas de la vitesse mais de l'heure de départ,
-  // bornée par les vitesses de montaison OBSERVÉES en télémétrie sur saumon
-  // adulte en rivière basse (Penobscot, Maine : 0,04 à 2,4 km/h, médiane 1,0) :
-  // départ entre PM−4h51 et PM−3h09, soit 1,70 à 2,40 km/h.
-  // Distances mesurées depuis la Pointe Taylor, entrée de la baie de New
-  // Richmond : la rivière débouche dans un large delta que les saumons doivent
-  // traverser avant d'atteindre le cours d'eau.
+  // L'incertitude vient de l'heure de départ : au plus tôt à la basse mer (PM−6h12 ;
+  // JP, 28 déc. 2026 : la run entre seulement à la marée montante), au plus tard à PM−4h57,
+  // pour ne pas dépasser les vitesses OBSERVÉES en télémétrie sur saumon adulte en rivière
+  // basse (Penobscot, Maine : 0,04 à 2,4 km/h, médiane 1,0) : 1,98 à 2,40 km/h.
+  // v3.13 : 14,29 km par la rivière depuis la pointe Taylor. Les 9,95 km d'avant étaient en
+  // ligne droite ; à 1,70 km/h, la run serait partie AVANT la basse mer.
   '010902': {
     nom: 'Petite Cascapédia', secteur: 'Secteur B',
     mareeNom: 'Carleton',
-    ancrageKm: 9.95, ancrageH: 1, vRapide: 2.40, vLente: 1.70,
-    // v2.53 : vitesses en km DE RIVIÈRE (télémétrie). Home → Big Eddy = 18,93 km
-    // mesurés par JP dans Avenza en suivant la rivière, contre 16,18 km en ligne
-    // droite par les points ci-dessous : × 1,170. (Marées : JP lisait bien la
-    // table de Carleton pour son observation « Home à PM+1h ».)
-    facteurRiviere: 1.170,
+    ancrageKm: 14.29, ancrageH: 1, vRapide: 2.40, vLente: 1.98, px: 32,
+    cours: '4821833,-6576143 390,-309 103,-9 88,43 58,178 -108,832 6,307 108,304 40,334 145,352 166,250 364,512 138,16 80,101 173,450 53,78 117,95 308,468 126,98 67,-2 48,-155 99,-148 113,-49 155,70 36,65 -37,235 40,208 125,215 228,184 59,-13 301,-300 193,-29 215,89 234,164 106,290 157,117 386,150 260,5 451,-164 74,-101 134,-305 141,-138 145,-80 201,-30 205,-430 195,-93 326,-20 63,23 207,195 347,97 215,-85 153,-110 -14,-199 27,-69 246,15 109,-51 18,-92 131,-147 86,-139 24,-106 -50,-224 -96,-103 -2,-138 24,-93 73,-41 204,83 60,78 64,25 582,-102 206,-49 142,-131 178,-246 92,-21 225,324 125,64 210,10 239,-47 67,-242 -18,-159 -129,-39 -31,-52 18,-117 93,-83 157,60 123,225 98,92 301,129 158,34 359,-83 62,-74 144,-458 300,-608 134,235',
     fosses: [
-      {num:'B12', nom:'Mélançon',   lat:48.221508, lng:-65.764032, el:19},
-      {num:'B13', nom:'Home',       lat:48.222861, lng:-65.764666, el:20, ancre:true},
-      {num:'B18', nom:'Gagné',      lat:48.236204, lng:-65.727420, el:27},
-      {num:'B19', nom:'Mill Brook', lat:48.240406, lng:-65.721736, el:30},
-      {num:'B20', nom:'Dan',        lat:48.242584, lng:-65.720508, el:30},
-      {num:'B22', nom:'Edgar Cyr',  lat:48.246839, lng:-65.722928, el:32},
-      {num:'B23', nom:'Salmon',     lat:48.249832, lng:-65.714885, el:36},
+      {num:'B12', nom:'Mélançon',   lat:48.221508, lng:-65.764032, el:19, km:14.13, pos:[14,9]},
+      {num:'B13', nom:'Home',       lat:48.222861, lng:-65.764666, el:20, ancre:true, km:14.29, pos:[-8,-27]},
+      {num:'B18', nom:'Gagné',      lat:48.236204, lng:-65.727420, el:27, km:17.78, pos:[14,11]},
+      {num:'B19', nom:'Mill Brook', lat:48.240406, lng:-65.721736, el:30, km:18.42, pos:[-22,5,1]},
+      {num:'B20', nom:'Dan',        lat:48.242584, lng:-65.720508, el:30, km:18.69, pos:[14,-3]},
+      {num:'B22', nom:'Edgar Cyr',  lat:48.246839, lng:-65.722928, el:32, km:19.30, pos:[-13,-12,1]},
+      {num:'B23', nom:'Salmon',     lat:48.249832, lng:-65.714885, el:36, km:20.08, pos:[14,-12]},
       // Points de tracé (secteur F) — invisibles, servent à suivre le cours
       // d'eau entre Salmon et Big Eddy, séparées par 15 fosses non pêchées.
-      {num:'F29', lat:48.291866, lng:-65.720787, el:47, trace:true},
-      {num:'F31', lat:48.303361, lng:-65.732780, el:50, trace:true},
-      {num:'F34', lat:48.322889, lng:-65.735637, el:56, trace:true},
-      {num:'B39', nom:'Big Eddy',   lat:48.343908, lng:-65.748921, el:60},
+      {num:'F29', lat:48.291866, lng:-65.720787, el:47, trace:true, km:25.46},
+      {num:'F31', lat:48.303361, lng:-65.732780, el:50, trace:true, km:27.58},
+      {num:'F34', lat:48.322889, lng:-65.735637, el:56, trace:true, km:30.22},
+      {num:'B39', nom:'Big Eddy',   lat:48.343908, lng:-65.748921, el:60, km:33.84, pos:[16,-4]},
     ],
     note: 'Ancrage : la run atteint la fosse <b>Home à PM+1h</b>, observé sur les '
         + 'grandes marées. Cette observation donne directement la vitesse, qui se '
         + 'prolonge au-dessus puisque la pente ne change pas dans le secteur '
         + '(3,2 m/km — comparable au tronçon <i>bas</i> de la Sainte-Anne, pas au '
-        + 'haut). L\'écart affiché vient de l\'heure de départ, inconnue, bornée par '
-        + 'les vitesses de montaison observées par télémétrie (Penobscot : 0,04 à 2,4 km/h, '
-        + 'médiane 1,0) : <b>1,70 à 2,40 km/h</b>.<br><br>Marées de <b>Carleton</b>, à ~30 km à l\'ouest : la '
+        + 'haut). L\'écart affiché vient de l\'heure de départ, inconnue : au plus tôt à la basse mer, '
+        + 'parce que la run entre à la marée montante, et assez tôt pour ne pas dépasser les vitesses de montaison '
+        + 'observées par télémétrie (Penobscot : 0,04 à 2,4 km/h, médiane 1,0) : <b>1,98 à 2,40 km/h</b>.<br><br>Marées de <b>Carleton</b>, à ~30 km à l\'ouest : la '
         + 'pleine mer y arrive une quinzaine de minutes après New Richmond. '
-        + 'Distances mesurées depuis la Pointe Taylor, entrée de la baie.'
+        + 'Distances mesurées depuis la pointe Taylor, à l\'embouchure.'
   },
 };
-
-// Distance entre deux points (km)
-function montEntre(la1, ln1, la2, ln2) {
-  const R = 6371, rad = x => x * Math.PI / 180;
-  const dLa = rad(la2 - la1), dLn = rad(ln2 - ln1);
-  const a = Math.sin(dLa/2)**2 + Math.cos(rad(la1)) * Math.cos(rad(la2)) * Math.sin(dLn/2)**2;
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
-// Distances cumulées le long de la chaîne, ancrées sur la fosse de référence.
-// Calculé une seule fois au chargement.
-Object.values(MONT_RIVIERES).forEach(riv => {
-  const f = riv.fosses, iA = f.findIndex(x => x.ancre);
-  f[iA].km = riv.ancrageKm;
-  const k = riv.facteurRiviere || 1;   // v2.53 : ligne droite → distance par la rivière
-  for (let i = iA + 1; i < f.length; i++)
-    f[i].km = f[i-1].km + k * montEntre(f[i-1].lat, f[i-1].lng, f[i].lat, f[i].lng);
-  for (let i = iA - 1; i >= 0; i--)
-    f[i].km = f[i+1].km - k * montEntre(f[i].lat, f[i].lng, f[i+1].lat, f[i+1].lng);
-});
 
 let montStation = null;    // id de la rivière ouverte
 
@@ -5944,9 +5914,22 @@ function montPleines() {
     .sort((a, b) => a - b);
 }
 const RV_SAUMON = '<svg viewBox="0 0 120 34" aria-hidden="true"><g fill="var(--accent)"><path d="M2 17C10 8 28 3 50 3c22 0 40 6 52 11l14-8c-3 7-3 15 0 22l-14-8C90 25 72 31 50 31 28 31 10 26 2 17z"/><path d="M48 4l9-4 9 6zM80 9l5-3 2 5zM46 30l6 4 5-5zM78 26l6 4 2-6z" opacity=".8"/></g><path d="M21 8c4 5 4 13 0 18" fill="none" stroke="var(--surface)" stroke-width="1.6" opacity=".7"/><circle cx="12" cy="14.5" r="1.9" fill="var(--surface)"/></svg>';
-// v2.87 : où est la run en ce moment. SCHÉMA : la mer en haut, courbes d'après la vraie
-// position des fosses, hauteur étirée pour que chaque nom se lise. Même calcul que la liste
-// (montEcarts) : entre la vitesse lente et la vitesse rapide = la zone possible (jaune).
+// v2.87 : où est la run en ce moment. v3.13 : sur le VRAI tracé de la rivière, nord en haut, à l'échelle. Même calcul que
+// la liste (montEcarts) : entre la vitesse lente et la vitesse rapide = la zone possible (jaune).
+// Carte : points du tracé en pixels, avec la distance parcourue ; fosses posées dessus ; de km de rivière à pixels.
+function montCarte(riv, W) {
+  const F = riv.fosses, lat = F.map(f => f.lat), lng = F.map(f => f.lng), n = Math.max(...lat), o = Math.min(...lng), kx = Math.cos(n * Math.PI / 180) * 111.32;
+  const lx = (Math.max(...lng) - o) * kx, S = Math.min((W - (riv.px ? 110 : 28)) / lx, riv.px || 99), mg = riv.px ? 24 + (W - 110 - lx * S) / 2 : 14, X = v => mg + (v - o) * kx * S, Y = v => (riv.px ? 24 : 34) + (n - v) * 111.2 * S;
+  let a = 0, b = 0, d = 0; const P = riv.cours.split(' ').map(q => { const [u, v] = q.split(',').map(Number); a += u; b += v; return { x: X(b / 1e5), y: Y(a / 1e5) }; });
+  P.forEach((q, i) => { q.d = i ? d += Math.hypot(q.x - P[i - 1].x, q.y - P[i - 1].y) : 0; });
+  const au = v => { const i = Math.max(1, P.findIndex(q => q.d >= v) < 0 ? P.length - 1 : P.findIndex(q => q.d >= v)), A = P[i - 1], B = P[i], t = (v - A.d) / ((B.d - A.d) || 1); return { x: A.x + (B.x - A.x) * t, y: A.y + (B.y - A.y) * t }; };
+  const L = F.map(f => { const x = X(f.lng), y = Y(f.lat); let m = 1e9, r;
+    for (let i = 1; i < P.length; i++) { const A = P[i - 1], B = P[i], ux = B.x - A.x, uy = B.y - A.y, t = Math.max(0, Math.min(1, ((x - A.x) * ux + (y - A.y) * uy) / ((ux * ux + uy * uy) || 1))), e = Math.hypot(A.x + ux * t - x, A.y + uy * t - y); if (e < m) { m = e; r = { x: A.x + ux * t, y: A.y + uy * t, d: A.d + (B.d - A.d) * t }; } }
+    return { ...f, ...r }; });
+  const kd = km => { let i = L.findIndex(f => f.km >= km); i = Math.max(1, i < 0 ? L.length - 1 : i); const A = L[i - 1], B = L[i]; return Math.max(0, Math.min(d, A.d + (B.d - A.d) * (km - A.km) / (B.km - A.km))); };
+  const trait = (u, v) => 'M' + [au(u), ...P.filter(q => q.d > u && q.d < v), au(v)].map(q => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('L');
+  return { S, L, au, kd, trait, fin: d, HT: Math.round(Y(Math.min(...lat)) + (riv.px ? 24 : 62)) };
+}
 // v2.88 : la marée affichée, pour la carte ET la liste : celle touchée (montSel), sinon celle
 // dont la run est dans le secteur, sinon la prochaine, sinon la dernière connue.
 function montChoix(maint = Date.now()) {
@@ -5964,34 +5947,20 @@ function montVue(maint = Date.now()) {
   if (!montPleines().length) return titre + '<div class="mont-fenetre">Marées non disponibles. Reviens à la carte et actualise.</div>';
   const { deb, fin, enc, proch, auto, choix, pm, qd } = montChoix(maint), ajd = dateQc(maint), dedans = pm !== undefined && pm === enc;
   const puces = '<div class="mont-marees rv-choix">' + choix.map(p => `<button type="button" class="${p === pm ? 'sel' : ''}${p + fin * H1 < maint ? ' finie' : ''}" onclick="montChoisir(${p === auto ? null : p})">${montMs(p)}<small>${qd(p)}</small></button>`).join('') + '</div>';
-  const W = Math.max(240, Math.min(420, Math.min(innerWidth, 484) - 64)), xNom = Math.min(138, W - 188), ampl = Math.min(78, xNom - 32);
-  const ln = F.map(f => f.lng), mn = Math.min(...ln), et = (Math.max(...ln) - mn) || 1;
-  let y = 30;
-  const P = F.map((f, i) => {
-    const [a, z] = montEcarts(riv, f);
-    if (i) { const d = f.km - F[i - 1].km; y += f.trace || F[i - 1].trace ? Math.min(34, Math.max(12, d * 7)) : Math.min(60, Math.max(25, d * 14)); }
-    const h = pm === undefined ? '' : Math.abs(a - z) < 0.02 ? montMs(pm + a * H1) : montMs(pm + a * H1) + ' – ' + montMs(pm + z * H1);
-    return { nom: f.nom, trace: f.trace, km: f.km, a, z, h, i, x: 14 + (f.lng - mn) / et * ampl, y };
-  });
-  const HT = y + 16, C = [];   // tracé lissé, un point tous les 1/14 entre deux fosses
-  for (let i = 0; i < P.length - 1; i++) {
-    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2, g = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-    for (let n = 0; n < 14; n++) { const t = n / 14; C.push({ x: g(p0.x, p1.x, p2.x, p3.x, t), y: g(p0.y, p1.y, p2.y, p3.y, t), km: p1.km + (p2.km - p1.km) * t }); }
-  }
-  C.push(P[P.length - 1]);
-  const auKm = km => { let k = C.findIndex(c => c.km >= km); if (k < 0) k = C.length - 1; k = Math.max(1, k); return k; };
-  const trait = L => 'M' + L.map(q => q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join('L'), L = P.filter(q => !q.trace);
+  const W = Math.max(240, Math.min(420, Math.min(innerWidth, 484) - 64)), K = montCarte(riv, W);
+  const L = K.L.filter(f => !f.trace).map(f => { const [a, z] = montEcarts(riv, f); return { ...f, a, z, h: pm === undefined ? '' : Math.abs(a - z) < 0.02 ? montMs(pm + a * H1) : montMs(pm + a * H1) + '–' + montMs(pm + z * H1) }; });
   let phrase, riviere = '', poisson = '';
   const ici = dedans ? L.find(q => maint < enc + q.a * H1) : pm !== undefined && pm + fin * H1 < maint ? null : L[0];   // prochaine fosse
   if (dedans) {
     const dt = (maint - enc) / H1 - riv.ancrageH, km = v => riv.ancrageKm + dt * v, moy = km((riv.vLente + riv.vRapide) / 2);
-    const kA = km(riv.vLente), kB = km(riv.vRapide), lo = auKm(Math.min(kA, kB)), hi = auKm(Math.max(kA, kB)), mi = auKm(moy), c = C[mi], A = C[Math.max(0, mi - 3)], B = C[Math.min(C.length - 1, mi + 3)];
+    const kA = km(riv.vLente), kB = km(riv.vRapide), lo = K.kd(Math.min(kA, kB)), hi = K.kd(Math.max(kA, kB)), mi = K.kd(moy), c = K.au(mi), A = K.au(Math.max(0, mi - 9)), B = K.au(Math.min(K.fin, mi + 9)), an = Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI;
     const av = L.filter(q => q.km <= moy).pop() || L[0], ap = L.find(q => q.km > moy);   // avant la première : « près de »
     phrase = `La run serait ${ap && ap !== av ? `entre <b>${av.nom}</b> et <b>${ap.nom}</b>` : `près de <b>${av.nom}</b>`}.<br><span>Pleine mer${dateQc(enc) < dateQc(maint) ? ' d\'hier' : ''} : ${montMs(enc)}${haut(enc)}</span>`;
-    riviere = `<path d="${trait(C.slice(0, lo + 1))}" stroke="var(--debit-color)" stroke-width="5"/><path d="${trait(C.slice(lo - 1, hi + 1))}" stroke="var(--accent)" stroke-width="12" opacity=".4"/>`;
-    poisson = `<div class="rv-poisson" style="left:${(c.x / W * 100).toFixed(2)}%;top:${(c.y / HT * 100).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${(Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI).toFixed(1)}deg) scaleX(-1)">${RV_SAUMON}</div>`;
+    riviere = `<path d="${K.trait(0, lo)}" stroke="var(--debit-color)" stroke-width="7"/><path d="${K.trait(lo, hi)}" stroke="var(--accent)" stroke-width="15" opacity=".45"/>`;
+    poisson = `<div class="rv-poisson" style="left:${(c.x / W * 100).toFixed(2)}%;top:${(c.y / K.HT * 100).toFixed(2)}%;transform:translate(-50%,-50%) rotate(${an.toFixed(1)}deg) ${Math.abs(an) > 90 ? 'scale(-1,-1)' : 'scaleX(-1)'}">${RV_SAUMON}</div>`;   // tête vers l'amont, jamais sur le dos
   } else if (pm !== undefined && pm !== auto) {   // autre marée choisie
     const D = L[L.length - 1], dj = t => dateQc(t) !== ajd && qd(t) !== qd(pm) ? ' le lendemain' : '';
+    if (pm + fin * H1 < maint) riviere = `<path d="${K.trait(0, K.fin)}" stroke="var(--debit-color)" stroke-width="7"/>`;
     phrase = pm + fin * H1 < maint ? `Cette run est passée.<br><span>${D.nom} : ${D.h}</span>`
       : `${qd(pm) === 'demain' ? 'Demain, la run' : 'La run'} arriverait à <b>${L[0].nom} vers ${montMs(pm + deb * H1)}</b><br>et à <b>${D.nom} vers ${montMs(pm + D.a * H1)}</b>${dj(pm + D.a * H1)}.`;
     phrase += `<br><span>Pleine mer : ${montMs(pm)}${haut(pm)}</span>`;
@@ -6001,13 +5970,15 @@ function montVue(maint = Date.now()) {
   }
   const fen = montFenetre();
   if (fen) phrase += `<br><span>Pêche permise de ${montHhmm(fen.debut)} à ${montHhmm(fen.fin)}</span>`;
+  // Trait fin de la fosse à son nom quand il est plus loin ; largeur du texte estimée (6,6 px par lettre).
   const fosses = L.map(q => {
-    const e = pm === undefined ? 0 : maint > pm + q.z * H1 ? 1 : maint >= pm + q.a * H1 ? 2 : 0, vert = e === 2 || (!e && q === ici);
-    return `<path d="M${(q.x + 8).toFixed(1)} ${q.y}H${xNom - 6}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="1 4" opacity=".45"/><circle cx="${q.x.toFixed(1)}" cy="${q.y}" r="4" fill="${e ? 'var(--debit-color)' : 'var(--surface)'}" stroke="${e === 1 ? 'var(--debit-color)' : 'var(--accent)'}" stroke-width="1.5"/>`
-      + `<text x="${xNom}" y="${q.y + 4}" class="rv-nom${e === 1 ? ' rv-passe' : ''}">${q.nom}</text><text x="${W}" y="${q.y + 4}" text-anchor="end" class="rv-h${e === 1 ? ' rv-passe' : vert ? ' rv-ici' : ''}">${q.h}</text>`;
-  }).join('');
-  return titre + puces + `<div class="rv-phr">${phrase}</div><div class="rv-dessin"><svg viewBox="0 0 ${W} ${HT}"><text x="${Math.max(0, P[0].x - 12).toFixed(1)}" y="${P[0].y - 14}" class="rv-mer">↑ MER</text>`
-    + `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${trait(C)}" stroke="rgba(var(--muted-rgb),0.2)" stroke-width="12"/>${riviere}</g>${fosses}</svg>${poisson}</div>`
+    const e = pm === undefined ? 0 : maint > pm + q.z * H1 ? 1 : maint >= pm + q.a * H1 ? 2 : 0, vert = e === 2 || (!e && q === ici), [dx, dy, dr] = q.pos, x = q.x + dx, y = q.y + dy, l = Math.max(q.nom.length, q.h.length) * 6.6, x0 = dr ? x - l : x;
+    return (Math.hypot(dx, dy) > 22 ? `<path d="M${q.x.toFixed(1)} ${q.y.toFixed(1)}L${Math.max(x0 + 4, Math.min(x0 + l - 4, q.x)).toFixed(1)} ${(dy > 0 ? y - 11 : y + 16).toFixed(1)}" stroke="var(--muted)" opacity=".55"/>` : '')
+      + `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="4.5" fill="${e ? 'var(--text)' : 'var(--surface)'}" stroke="${e ? 'var(--text)' : 'var(--accent)'}" stroke-width="1.6"/>`
+      + `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}"${dr ? ' text-anchor="end"' : ''} class="rv-nom${e === 1 ? ' rv-passe' : ''}">${q.nom}</text><text x="${x.toFixed(1)}" y="${(y + 12).toFixed(1)}"${dr ? ' text-anchor="end"' : ''} class="rv-h${e === 1 ? ' rv-passe' : vert ? ' rv-ici' : ''}">${q.h}</text>`;
+  }).join(''), m0 = K.au(0), ey = riv.px ? 26 : K.HT - 8;
+  return titre + puces + `<div class="rv-phr">${phrase}</div><div class="rv-dessin"><svg viewBox="0 0 ${W} ${K.HT}"><text x="${(m0.x + (riv.px ? -11 : 12)).toFixed(1)}" y="${(m0.y + 4).toFixed(1)}" class="rv-mer"${riv.px ? ' text-anchor="end"' : ''}>MER ${riv.px ? '↓' : '↑'}</text>`
+    + `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${K.trait(0, K.fin)}" stroke="var(--debit-color)" stroke-width="7" opacity=".35"/>${riviere}<path d="M2 ${ey}h${K.S.toFixed(1)}M2 ${ey - 3}v6M${(2 + K.S).toFixed(1)} ${ey - 3}v6" stroke="var(--muted)" stroke-width="1.4"/></g><text x="1" y="${ey - 7}" class="rv-mer">1 km · N ↑</text>${fosses}</svg>${poisson}</div>`
     + `<div class="rv-pied">Estimé d'après la marée, pas détecté.${dedans ? ' En jaune : la zone possible.' : ''}</div>`;
 }
 const montMs = t => { const q = partiesQc(Math.round(t / 60000) * 60000); return pad2(q.h) + ':' + pad2(q.mi); };
@@ -6118,7 +6089,7 @@ function rendreMontaison() {
   html += runObsBloc(riv);   // v2.54
   html += `<div class="mont-bloc"><div class="detail-label" style="margin-top:0">Comment c'est calculé</div>
     <div class="mont-note" style="margin-top:6px">${riv.note}<br><br>
-      Distances par la rivière : de fosse en fosse, allongées du facteur mesuré dans Avenza (v2.53).
+      Distances le long du tracé de la rivière (© OpenStreetMap), depuis la mer. Chaque fosse est à 50 m ou moins du tracé.
       Élévations au modèle de terrain (±3 m).
       Le symbole ± signale une fenêtre de plus de 3 h, trop large pour être fiable.<br><br>
       <b>Calibré sur les marées de vive-eau.</b> Note tes passages observés dans « Mes
@@ -8277,7 +8248,8 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
-  '3.10': [
+  '3.13': [
+    '<b>Passage de la run</b> : le saumon remonte maintenant le vrai tracé de la rivière, à l\'échelle. Les distances sont mesurées le long de la rivière. À la Petite Cascapédia, les heures changent et la zone possible est plus étroite.',
     '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend, avec le courant qui avance. Touche une rivière pour ouvrir sa carte.',
     '<b>Actualiser</b> : le bouton est maintenant une flèche ronde, en haut. Il fait la même chose.',
     '<b>Radar météo</b> : touche « Radar météo », sous les rivières. Une carte pour la Gaspésie, une pour le Saguenay, avec le tracé de tes rivières. Fais glisser le curseur pour voir la pluie passer : le bout de rivière touché s\'allume en blanc. En dessous, l\'app dit sur quelles rivières elle arrive, vers quelle heure, et si c\'est en haut, au milieu ou en bas.',
