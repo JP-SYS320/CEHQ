@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.10">
+<meta name="currentrun-version" content="3.11">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -812,13 +812,13 @@
   .mont-bloc.ra-bloc{padding:0; overflow:hidden}
   .ra-carte{position:relative; aspect-ratio:14/9; background:#0a1016} .ra-carte > svg, .ra-carte > canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
   .ra-carte path{fill:#17212b; stroke:#546a7c; stroke-width:1.2; vector-effect:non-scaling-stroke} .ra-carte .lac{fill:#0a1016} .ra-carte .riv{fill:none; stroke:#4f8fc4; stroke-width:1.3; stroke-linejoin:round} .ra-carte .riv.ici{stroke:#a9d8ff; stroke-width:2.2} #ra-mou path{fill:none; stroke:#fff; stroke-width:3; stroke-linecap:round; stroke-linejoin:round} #ra-mou path.b{stroke:#00142b; stroke-width:6} #ra-pts line{stroke:#cfd8df}
-  /* v3.10 : carte des rivières. Couleurs fixes sur la carte, toujours sombre. Le courant est un pointillé qui avance d'un motif (16 px). */
-  #cv-riv path{fill:none; stroke-linecap:round; stroke-linejoin:round} #cv-riv .o{stroke:#0a1016} #cv-riv .up{stroke:#5cf5a8} #cv-riv .down{stroke:#ff4d4a} #cv-riv .nd{stroke:#7b8a97; opacity:0.8}
-  #cv-riv .cou{stroke:#fff; opacity:0.85; stroke-dasharray:5 11; animation:cvCoule 1s linear infinite} @keyframes cvCoule{to{stroke-dashoffset:-16px}}
+  /* v3.10 : carte des rivières. Couleurs fixes sur la carte, toujours sombre ; v3.11 : plus foncées, pour que le blanc du courant se voie (3 fois plus de contraste ou mieux). Le courant est un pointillé qui avance d'un motif (16 px). */
+  #cv-riv path{fill:none; stroke-linecap:round; stroke-linejoin:round} #cv-riv .o{stroke:#0a1016} #cv-riv .up{stroke:#0fa35f} #cv-riv .down{stroke:#e2332f} #cv-riv .nd{stroke:#7b8a97; opacity:0.8}
+  #cv-riv .cou{stroke:#fff; opacity:0.95; stroke-dasharray:5 11; animation:cvCoule 1s linear infinite} @keyframes cvCoule{to{stroke-dashoffset:-16px}}
   @media (prefers-reduced-motion: reduce){ #cv-riv .cou{display:none} }
   #cv-noms{cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation} #cv-noms text{fill:#fff; stroke:#0a1016; paint-order:stroke; stroke-linejoin:round} #cv-noms line{stroke:#cfd8df}
   .card{scroll-margin-top:calc(env(safe-area-inset-top, 0px) + 12px)}
-  .cv-leg{display:flex; justify-content:center; flex-wrap:wrap; gap:4px 14px; padding:12px 8px; font-size:0.6875rem; color:var(--muted)} .cv-leg i{display:inline-block; width:14px; height:4px; margin-right:5px; border-radius:2px; vertical-align:middle; background:#7b8a97} .cv-leg .up{background:var(--up)} .cv-leg .down{background:var(--down)}
+  .cv-leg{display:flex; justify-content:center; flex-wrap:wrap; gap:4px 14px; padding:12px 8px; font-size:0.6875rem; color:var(--muted)} .cv-leg i{display:inline-block; width:14px; height:4px; margin-right:5px; border-radius:2px; vertical-align:middle; background:#7b8a97} .cv-leg .up{background:#0fa35f} .cv-leg .down{background:#e2332f}
   .cv-l{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 10px; margin:12px 16px 0} .cv-l button{display:flex; align-items:center; gap:5px; min-width:0; min-height:44px; padding:4px 1px; border:0; border-bottom:1px solid var(--border); border-radius:0; background:none; color:var(--text); font:inherit; font-size:0.8rem; line-height:1.2; text-align:left; -webkit-tap-highlight-color:transparent; touch-action:manipulation}
   .cv-l span{min-width:0} .cv-l small{display:block; font-size:0.6875rem; color:var(--muted)} .cv-l b{margin-left:auto; white-space:nowrap; color:var(--muted)} .cv-l i{flex:none; width:9px; font-style:normal; font-size:0.6rem; color:var(--muted)} .cv-l .up b, .cv-l .up i{color:var(--up)} .cv-l .down b, .cv-l .down i{color:var(--down)}
   .ra-reg{display:flex; gap:10px; margin:12px 16px 0} .ra-reg button{flex:1; min-width:0; min-height:44px; padding:0 6px; border:1px solid var(--border); border-radius:10px; background:none; color:var(--muted); font:inherit; font-size:0.8rem; letter-spacing:0.04em} .ra-reg button[aria-pressed=true]{border-color:var(--accent); color:var(--accent); background:rgba(var(--acc-rgb),0.1)}
@@ -1603,7 +1603,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.10<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.11<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -8594,7 +8594,7 @@ function cvNoms() {
 }
 // Largeur (2 à 6,5 px) et vitesse selon le débit ; au-delà de 50 m³/s (crue), l'augmentation ralentit sans s'arrêter.
 const cvLarg = q => q == null ? 2.4 : 2 + 3 * Math.min(1, Math.sqrt(q / 50)) + (q > 50 ? Math.min(1.5, Math.log2(q / 50) / 2) : 0);
-const cvDuree = q => 4 / (q == null ? 3 : q <= 50 ? 2 + q / 10 : 7 + Math.min(5, Math.log2(q / 50) * 1.7));
+const cvDuree = q => 16 / (5 + 13 * Math.min(1, Math.sqrt((q == null ? 10 : q) / 400)));   // v3.11 : 5 à 18 px par seconde (c'était 8 à 48, trop vite pour JP pendant une crue)
 function cvMaj() {
   const e = document.getElementById('cv-riv'); if (jrVue !== 'carte' || !e) return;
   const Z = STATIONS.filter(s => raZone(s) === cvZ).map(s => ({ s, ...cvEtat(s) })), cle = cvZ + JSON.stringify(Z.map(o => [o.t, o.v, o.dit])); if (cle === cvAv) return; cvAv = cle;   // rien de neuf : le courant n'est pas interrompu
