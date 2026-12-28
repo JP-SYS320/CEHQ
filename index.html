@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.07">
+<meta name="currentrun-version" content="3.08">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -696,7 +696,7 @@
   .detail-link.off { color: var(--muted); border-color: rgba(var(--muted-rgb),0.25); cursor: default; }
   .detail-link:active { opacity: 0.65; }
 
-  footer { padding: 16px; text-align: center; font-size: 0.52rem; color: var(--muted); letter-spacing: 0.08em; border-top: 1px solid var(--border); margin-top: 8px; }
+  footer { padding: 18px 16px 24px; font-size: 0.6875rem; color: var(--muted); border-top: 1px solid var(--border); margin-top: 8px; }
 
   /* ─── Écran Montaison (v1.50) — plein écran par-dessus l'app ─── */
   #mont-ecran{
@@ -994,8 +994,18 @@
   html.clair #jr-part .jr-btn:not(.or){color:#ffcf4a; border-color:rgba(255,207,74,0.5)}
   /* v2.84 : guide de l'app */
   .gu-btn{position:relative; width:auto; display:inline-flex; margin-top:0; padding:8px 16px; font-size:0.7rem}   /* jumeau de « Appareils » et « Diagnostic » */
-  .bas-bts{display:flex; justify-content:center; gap:20px; margin:6px 0 22px} .bas-bts .gu-btn{flex:1; max-width:180px; min-width:0; justify-content:center; padding:11px 6px; font-size:0.75rem; white-space:nowrap}
+  /* v3.08 : bas de page ordonné, texte à 11 px */
+  .pied{max-width:520px; margin:0 auto}
+  .bas-bts{display:flex; gap:10px} .bas-bts .gu-btn{flex:1; min-width:0; justify-content:center; padding:11px 6px; font-size:0.75rem; white-space:nowrap}
+  #crAdminZone .bas-bts{margin-top:16px}
+  .pd-src{margin-top:16px; border:1px solid var(--border); border-radius:10px; background:var(--surface); padding:0 14px}
+  .pd-src summary{display:flex; align-items:center; justify-content:space-between; min-height:44px; font-size:0.75rem; color:var(--text); letter-spacing:0.04em; list-style:none; cursor:pointer} .pd-src summary::-webkit-details-marker{display:none}
+  .pd-src svg{width:18px; height:18px; flex:none; fill:none; stroke:var(--muted); stroke-width:1.8; transition:transform .2s} .pd-src[open] svg{transform:rotate(90deg)}
+  .pd-src dl{display:grid; grid-template-columns:auto minmax(0,1fr); gap:0 12px; margin:0; padding:0 0 6px} .pd-src dt, .pd-src dd{margin:0; padding:7px 0; border-top:1px solid rgba(var(--acc-rgb),0.14); line-height:1.45} .pd-src dt{color:var(--text)}
+  .pd-c{margin-top:20px; text-align:center; line-height:1.6} .pd-c b{display:block; margin-bottom:2px; font-family:Georgia,serif; font-size:0.85rem; font-weight:400; color:var(--text)}
+  .pd-v{margin-top:14px; text-align:center; letter-spacing:0.04em}
   .gu-btn::after{content:''; position:absolute; inset:-8px -9px}   /* zone à toucher : 44 px de haut */
+  .bas-bts .gu-btn::after{inset:-4px}
   .gu-l{font-size:0.75rem; line-height:1.55; color:var(--muted); padding:7px 0}
   .gu-l + .gu-l{border-top:1px solid rgba(var(--acc-rgb),0.12)}
   .gu-l b{color:var(--text)}
@@ -1567,27 +1577,22 @@ if (CR_CLE && crEnAttente) {
 </div>
 
 <footer>
-  <div class="bas-bts"><button type="button" class="jr-btn gu-btn" onclick="raDici()">Radar météo</button><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
-  <div style="margin-bottom:10px">SOURCES DE DONNÉES</div>
-  <div style="font-size:0.5rem;line-height:1.7;color:var(--muted);letter-spacing:0.04em;text-transform:none">
-    Débits — Centre d'expertise hydrique du Québec (CEHQ), via Vigilance — ministère de la Sécurité intérieure (CC BY 4.0)<br>
-    Marées — Pêches et Océans Canada (IWLS / MPO)<br>
-    Météo — Open-Meteo &amp; Environnement Canada (GEM)<br>
-    Radar — Environnement et Changement climatique Canada ; tracé des rivières © OpenStreetMap<br>
-    Pêcheurs — Manisoft / Zecs participantes / CGRMP<br>
-    Hauteur d'eau Patapédia — CGRMP<br>
-    Température de l'eau — GINU / RivTemp<br>
-    Statistiques sportives — MFFP, gouvernement du Québec
+  <div class="pied">
+    <div class="bas-bts"><button type="button" class="jr-btn gu-btn" onclick="raDici()">Radar météo</button><button type="button" class="jr-btn gu-btn" onclick="guideOuvrir()">Guide de l'app</button></div>
+    <details class="pd-src"><summary>Sources de données<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><dl>
+      <dt>Débits</dt><dd>Centre d'expertise hydrique du Québec (CEHQ), via Vigilance, ministère de la Sécurité intérieure (CC BY 4.0)</dd>
+      <dt>Marées</dt><dd>Pêches et Océans Canada (IWLS / MPO)</dd>
+      <dt>Météo</dt><dd>Open-Meteo et Environnement Canada (GEM)</dd>
+      <dt>Radar</dt><dd>Environnement et Changement climatique Canada ; tracé des rivières © OpenStreetMap</dd>
+      <dt>Pêcheurs</dt><dd>Manisoft, zecs participantes, CGRMP</dd>
+      <dt>Patapédia</dt><dd>Hauteur d'eau : CGRMP</dd>
+      <dt>Temp. de l'eau</dt><dd>GINU / RivTemp</dd>
+      <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
+    </dl></details>
+    <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
+    <div class="pd-v">v3.08<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div id="crAdminZone"></div>
   </div>
-  <br>
-  <span style="font-family:Georgia,serif;font-style:italic;font-size:0.6rem;color:var(--muted);letter-spacing:0.04em">
-    Conçu et développé par Jean-Philippe Tremblay<br>
-    Développement assisté par Claude (Anthropic)<br>
-    © 2026 Jean-Philippe Tremblay — Code et interface<br>
-    Les données affichées demeurent la propriété de leurs fournisseurs respectifs
-  </span>
-  <div style="margin-top:14px;font-size:0.5rem;color:var(--muted);letter-spacing:0.1em">v3.07<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
-  <div id="crAdminZone"></div>
 </footer>
 
 <script>
@@ -3107,7 +3112,7 @@ function ventCharger() {
   return ventP = (async () => {
     try {
       const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ids.map(i => VENT_PTS[i][0]).join(',')}&longitude=${ids.map(i => VENT_PTS[i][1]).join(',')}&timezone=America%2FToronto&forecast_days=5&daily=wind_speed_10m_max,wind_direction_10m_dominant`, { cache: 'no-store', signal: ctrl.signal });
-      const j = r.ok ? await r.json() : null; if (!Array.isArray(j) || j.length !== ids.length) return;
+      const j = r.ok ? await r.json() : null; if (!Array.isArray(j) || j.length !== ids.length || !(((j[0] || {}).daily || {}).time || []).slice(0, 1).includes(todayStr)) return;   // v3.08 : sans réseau, le service worker peut rendre la copie de la veille
       const v = {}; ids.forEach((id, n) => { const d = (j[n] || {}).daily || {}, L = (Array.isArray(d.time) ? d.time : []).map((t, k) => { const a = (d.wind_speed_10m_max || [])[k], b = (d.wind_direction_10m_dominant || [])[k]; return [t, typeof a === 'number' && a >= 0 && a < 300 ? Math.round(a) : null, typeof b === 'number' && b >= 0 && b <= 360 ? Math.round(b) : null]; }).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x[0]) && x[1] !== null); if (L.length) v[id] = L; });
       if (!Object.keys(v).length) return;
       ventD = { t: Date.now(), v }; safeSetItem('vent_prevu', JSON.stringify(ventD)); STATIONS.forEach(s => scheduleRender(s.id));
@@ -8393,25 +8398,28 @@ function raPart(c, x, y, r) {
   for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r && x + i >= 0 && x + i < RA.l && y + j >= 0 && y + j < RA.h) { tot++; if (d[((y + j) * RA.l + x + i) * 4 + 3] > 20) a++; }
   return tot ? a / tot : 0;
 }
-// Tiers de la rivière où il pleut : 0 en haut, 1 au milieu, 2 en bas ; null s'il ne pleut pas. Au moins 4 km de suite ou presque,
-// pour ne pas compter un point isolé ; la tête (5 km autour du point météo) compte à elle seule.
+// Tiers de la rivière où il pleut : 0 en haut, 1 au milieu, 2 en bas ; null s'il ne pleut pas. Au moins deux points touchés sur la rivière,
+// pour ne pas compter un point isolé du radar ; la tête (5 km autour du point météo) compte à elle seule.
 function raOu(c, s) {
   const n = [0, 0, 0], tot = [0, 0, 0]; raLigne(s.id).forEach(([x, y, t]) => { const k = Math.min(2, Math.floor(t * 3)); tot[k]++; if (raPart(c, x, y, 3) >= 0.2) n[k]++; });
   const tete = raPart(c, ...raXY(s), 5) >= 0.2; if (!tete && n[0] + n[1] + n[2] < 2) return null;
   const T = [0, 1, 2].filter(k => n[k] >= tot[k] / 3 || (tete && !k)); return T.length ? T : [n.indexOf(Math.max(...n))];
 }
 const RA_OU = { '0': 'en haut', '1': 'au milieu', '2': 'en bas', '01': 'en haut et au milieu', '12': 'au milieu et en bas', '02': 'en haut et en bas', '012': 'presque partout' };
-async function raCharger(tour) {
+// v3.08 : la liste attend toutes les images prévues et la couverture (R.pret), pour ne jamais dire « rien en vue » trop vite ;
+// une image prévue qui manque est redemandée une fois. discret : mise à jour d'une page restée ouverte, montrée une fois finie.
+async function raCharger(tour, discret) {
   const m = /<Dimension name="time"[^>]*>[^<]*?([^<\/,]+)\/PT/.exec(await raDemander('GetCapabilities&layer=RADAR_1KM_RRAI')), fin = m ? Date.parse(m[1]) : NaN;
   if (!isFinite(fin)) throw new Error('radar : heure inconnue');
-  const R = { fin, lu: Date.now(), F: [], pan: null, prevu: false, fini: false }, file = [1, 2, 3, 4, 5]; for (let k = 1; k <= 15; k++) file.push(-k);
+  const R = { fin, lu: Date.now(), F: [], pan: null, prevu: false, pret: false, fini: false }, file = [1, 2, 3, 4, 5], redem = {}; let reste = 5; for (let k = 1; k <= 15; k++) file.push(-k);
   const une = async k => { const t = fin + k * RA.pas; R.F.push({ t, pr: k > 0, im: await raImage(k > 0 ? 'Radar_1km_RainPrecipRate-Extrapolation' : 'RADAR_1KM_RRAI', 'Radar-Rain_14colors', t) }); R.F.sort((a, b) => a.t - b.t); };
-  const publier = () => { if (tour !== raTour) return; radar = R; R.prevu = R.F.some(f => f.pr); raMaj(); };
+  const publier = () => { if (tour !== raTour || (discret && !R.fini)) return; if (radar && radar !== R && raT === radar.fin) raT = null; radar = R; R.prevu = R.F.some(f => f.pr); raMaj(); };
   const couv = raImage('RADAR_COVERAGE_RRAI.INV', 'Radar-Coverage_Inv-DarkGray').then(c => { R.pan = c; }, () => {});
   await une(0); publier();   // la dernière image d'abord ; sans elle, pas de radar
-  const suite = async () => { while (file.length && tour === raTour) { const k = file.shift(); try { await une(k); } catch (e) {} if (file.length === 10) publier(); } };
+  const suite = async () => { while (file.length && tour === raTour) { const k = file.shift(); try { await une(k); } catch (e) { if (k > 0 && !redem[k]) { redem[k] = 1; file.unshift(k); continue; } }
+    if (k > 0 && !--reste) { await couv; R.pret = true; publier(); } } };
   await Promise.all([suite(), suite(), suite(), suite(), suite(), couv]);
-  R.fini = true; publier();
+  R.pret = R.fini = true; publier();
 }
 // v3.02 : ouvert du bas de la page. Une rivière dépliée dans la région affichée (la dernière) est encerclée ; sinon, la région seulement.
 let carteVue = '';
@@ -8422,19 +8430,32 @@ function raDici() {
 }
 function raOuvrir(id, z) {
   raArreter(); raRiv = id || ''; raZ = z || raZone(STATION_MAP[raRiv]); raT = null; jrVue = 'radar'; jrForm = null;
-  jrMontrer('Radar <b>météo</b><span>Pluie et neige</span>', `<div class="ra-reg" role="group" aria-label="Choisir la carte">${Object.keys(RA_Z).map(k => `<button type="button" data-z="${k}" onclick="raChoisir('${k}')">${RA_Z[k].nom}<i></i></button>`).join('')}</div><div class="mont-bloc ra-bloc"><div class="ra-carte"><svg id="ra-fond" aria-hidden="true"></svg><canvas id="ra-img" width="1120" height="720" role="img"></canvas><svg id="ra-pts" aria-hidden="true"></svg><div id="ra-att">Chargement du radar…</div></div>
+  jrMontrer('Radar <b>météo</b><span>Pluie et neige</span>', `<div class="ra-reg" role="group" aria-label="Choisir la carte">${Object.keys(RA_Z).map(k => `<button type="button" data-z="${k}" onclick="raChoisir('${k}')">${RA_Z[k].nom}<i></i></button>`).join('')}</div><div class="mont-bloc ra-bloc"><div class="ra-carte"><svg id="ra-fond" aria-hidden="true"></svg><canvas id="ra-img" width="1120" height="720" role="img"></canvas><svg id="ra-pts" aria-hidden="true"></svg><div id="ra-att" role="status">Chargement du radar…</div></div>
     <div class="ra-bas"><div class="ra-h"><b id="ra-heure">–</b><span id="ra-quand"></span></div>
     <div class="ra-ligne"><button type="button" class="jr-btn" id="ra-jouer" onclick="raJouer()" aria-label="Animer" disabled>${RA_JOUER}</button><input type="range" id="ra-temps" min="0" max="0" value="0" step="1" aria-label="Heure du radar" oninput="raArreter(); raAller(+this.value)" disabled></div>
     <div class="ra-ech"><span>Faible</span><i></i><span>Fort</span></div></div></div><div id="ra-liste"></div>
     <div class="ra-src">La liste surveille toute la rivière, mais pas ses affluents. Chaque point marque la tête de la rivière.<br>Données : Environnement et Changement climatique Canada<br>Tracé des rivières : © OpenStreetMap</div>`);
   document.getElementById('jr-ecran').scrollTop = 0; raFond();
   if (radar && radar.fini && Date.now() - radar.lu < RA.frais) { raMaj(); return; }
-  const tour = ++raTour; radar = null;
-  setTimeout(() => { const e = document.getElementById('ra-att'); if (tour === raTour && jrVue === 'radar' && !radar && e && e.textContent.startsWith('Chargement')) e.textContent = 'Environnement Canada tarde à répondre…'; }, 5000);
-  raCharger(tour).catch(() => { if (tour !== raTour || jrVue !== 'radar') return; radar = null;
-    document.getElementById('ra-att').textContent = 'Radar indisponible';
-    document.getElementById('ra-liste').innerHTML = `<div class="mont-bloc"><div class="ra-n" style="border:0;padding-top:0">${navigator.onLine === false ? 'Pas de réseau. Le radar a besoin d\'une connexion.' : 'Environnement Canada ne répond pas pour l\'instant.'}</div><button type="button" class="jr-btn" onclick="raOuvrir(raRiv, raZ)">Réessayer</button></div>`; });
+  raLancer();
 }
+// v3.08 : fermé puis rouvert pendant le chargement : on continue la même charge, rien n'est redemandé.
+let raCours = null;
+function raLancer(discret) {
+  if (raCours && Date.now() - raCours.t < RA.frais) { if (radar) raMaj(); return; }
+  const tour = ++raTour, cours = raCours = { t: Date.now() }; if (!discret) radar = null;
+  if (!discret) setTimeout(() => { const e = document.getElementById('ra-att'); if (tour === raTour && jrVue === 'radar' && !radar && e && e.textContent.startsWith('Chargement')) e.textContent = 'Environnement Canada tarde à répondre…'; }, 5000);
+  raCharger(tour, discret).catch(() => { if (discret || tour !== raTour) return; radar = null; if (jrVue !== 'radar' || !document.getElementById('ra-att')) return;
+    document.getElementById('ra-att').textContent = 'Radar indisponible';
+    document.getElementById('ra-liste').innerHTML = `<div class="mont-bloc"><div class="ra-n" role="alert" style="border:0;padding-top:0">${navigator.onLine === false ? 'Pas de réseau. Le radar a besoin d\'une connexion.' : 'Environnement Canada ne répond pas pour l\'instant.'}</div><button type="button" class="jr-btn" onclick="raOuvrir(raRiv, raZ)">Réessayer</button></div>`; }).finally(() => { if (raCours === cours) raCours = null; });
+}
+// v3.08 : à la minute. Page ouverte : l'âge de l'image suit l'heure, et le radar se met à jour aux 10 minutes (jamais pendant
+// l'animation). Page fermée : les images (environ 18 Mo) sont libérées après 5 minutes.
+setInterval(() => {
+  if (!radar || document.hidden) return; const age = Date.now() - radar.lu;
+  if (jrVue !== 'radar') { if (radar.fini && age >= RA.frais) radar = null; return; }
+  if (raTm || !radar.fini) return; raMaj(); if (age >= 2 * RA.frais || age < 0) raLancer(true);
+}, 60000);
 function raFond() {
   const Z = RA_Z[raZ], v = Z.b.map(x => +(x * 5).toFixed(2)).join(' '), f = document.getElementById('ra-fond'); if (!f) return;
   f.setAttribute('viewBox', v); f.innerHTML = `<path d="${Z.t}"/><path class="lac" d="${Z.l}"/>` + STATIONS.filter(s => raZone(s) === raZ).sort((a, b) => (a.id === raRiv) - (b.id === raRiv)).map(s => `<path class="riv${s.id === raRiv ? ' ici' : ''}" d="${RA_RIV[s.id] || ''}"/>`).join('');
@@ -8445,11 +8466,12 @@ function raChoisir(z) { if (z === raZ) return; raZ = z; raFond(); if (radar) { r
 const RA_JOUER = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', RA_PAUSE = '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>';
 function raMaj() {
   if (jrVue !== 'radar' || !radar || !document.getElementById('ra-img')) return;
-  const F = radar.F, c = document.getElementById('ra-temps'); let i = F.findIndex(f => f.t === (raT == null ? radar.fin : raT)); if (i < 0) i = F.findIndex(f => f.t === radar.fin);
+  const F = radar.F, c = document.getElementById('ra-temps'); let i = F.findIndex(f => f.t === (raT == null ? radar.fin : raT)); if (i < 0) i = F.reduce((m, f, k) => Math.abs(f.t - raT) < Math.abs(F[m].t - raT) ? k : m, 0);   // images décalées de 6 minutes : la plus proche
   document.getElementById('ra-att').hidden = true; c.max = F.length - 1; c.disabled = document.getElementById('ra-jouer').disabled = F.length < 2;
   const x = F.findIndex(f => f.pr); c.style.setProperty('--fin', (x > 0 ? (x - 1) / (F.length - 1) * 100 : 100) + '%');
   raAller(i);
-  if (radar.prevu || radar.fini) { raEtats(); raPoints(); raListe(); }
+  if (radar.pret) { if (!radar.riv) raEtats(); raPoints(); raListe(); }
+  else { const e = document.getElementById('ra-liste'); if (!e.innerHTML) e.innerHTML = '<div class="mont-bloc"><div class="ra-n">Chargement de la prévision…</div></div>'; }
 }
 function raAller(i) {
   const f = radar && radar.F[i], c = document.getElementById('ra-temps'); if (!f || !c) return;
@@ -8473,10 +8495,12 @@ function raEtats() {
   STATIONS.forEach(s => { let ou = raOu(m.im, s); if (ou) { radar.riv[s.id] = { t: m.t, ici: true, ou }; return; }
     const f = P.find(x => (ou = raOu(x.im, s))); if (f) { radar.riv[s.id] = { t: f.t, ou }; return; }
     const L = raLigne(s.id); if (radar.pan && L.filter(([x, y]) => raPart(radar.pan, x, y, 2) > 0.5).length >= L.length / 4) radar.riv[s.id] = { pan: true }; });   // le quart de la rivière caché : on ne dit pas « rien en vue »
+  F.concat({ im: radar.pan }).forEach(f => { if (f.im) f.im.d = null; });   // copies de pixels : plus utiles
 }
+const raVieux = () => !!radar && Date.now() - radar.fin >= 25 * 60000;
 function raPoints() {
   const e = document.getElementById('ra-pts'); if (!e) return; const [x0, y0, l, ht] = RA_Z[raZ].b, x1 = x0 + l, y1 = y0 + ht, ech = l / (e.getBoundingClientRect().width || 358), fs = 11 * ech, V = radar && radar.riv || {};
-  const pl = s => V[s.id] && !V[s.id].pan, L = STATIONS.filter(s => raZone(s) === raZ).map(s => ({ s, xy: raXY(s), ici: s.id === raRiv }));
+  const pl = s => V[s.id] && !V[s.id].pan && (V[s.id].ici || !raVieux()), L = STATIONS.filter(s => raZone(s) === raZ).map(s => ({ s, xy: raXY(s), ici: s.id === raRiv }));
   // Place des noms : la même qu'il pleuve ou non. La rivière choisie d'abord ; trop serré : le nom s'éloigne, avec un trait.
   // Un nom qui n'a pas trouvé de place passe en premier, et on recommence ; le meilleur essai est gardé.
   const placer = () => { const pris = L.map(({ xy: [x, y] }) => [x - 5 * ech, y - 5 * ech, x + 5 * ech, y + 5 * ech]), traits = [];
@@ -8496,11 +8520,13 @@ function raPoints() {
 }
 // La liste suit la carte affichée ; un point bleu sur l'autre bouton dit qu'il y pleut ou que ça arrive.
 function raListe() {
-  const V = radar.riv, mouille = s => V[s.id] && !V[s.id].pan, dit = s => { const v = V[s.id]; return !v ? 'rien en vue' : v.pan ? 'hors radar' : v.ici ? 'en ce moment' : 'vers ' + raHeure(v.t); }, Z = STATIONS.filter(s => raZone(s) === raZ), r = Z.find(s => s.id === raRiv);
+  // v3.08 : image de plus de 25 minutes (panne chez Environnement Canada) : on dit ce qu'elle montrait, à son heure, sans « en ce moment » ni prévision.
+  const vieux = raVieux(), V = vieux ? Object.fromEntries(Object.entries(radar.riv).filter(([, v]) => v.ici || v.pan)) : radar.riv, rien = vieux ? 'rien' : 'rien en vue', nbP = radar.F.filter(f => f.pr).length;
+  const mouille = s => V[s.id] && !V[s.id].pan, dit = s => { const v = V[s.id]; return !v ? rien : v.pan ? 'hors radar' : vieux ? 'pluie ou neige' : v.ici ? 'en ce moment' : 'vers ' + raHeure(v.t); }, Z = STATIONS.filter(s => raZone(s) === raZ), r = Z.find(s => s.id === raRiv);
   const L = Z.filter(s => mouille(s) && s !== r).sort((a, b) => V[a.id].t - V[b.id].t), hors = Z.filter(s => V[s.id] && V[s.id].pan && s !== r); if (r) L.unshift(r); const reste = Z.length - L.length - hors.length;
   document.querySelectorAll('.ra-reg button').forEach(b => { const p = b.dataset.z !== raZ && STATIONS.some(s => raZone(s) === b.dataset.z && mouille(s)); b.classList.toggle('pl', p); if (p) b.setAttribute('aria-label', RA_Z[b.dataset.z].nom + ', pluie ou neige en vue'); else b.removeAttribute('aria-label'); });
-  document.getElementById('ra-liste').innerHTML = `<div class="jr-annee" style="margin-top:18px">${radar.prevu ? 'D\'ici une heure' : 'En ce moment'}</div><div class="mont-bloc ra-l" style="margin-top:6px">${L.map(s => `<div><b>${jrEsc(s.name)}</b><span class="${mouille(s) ? 'pl' : ''}">${dit(s)}${mouille(s) ? `<small>${RA_OU[V[s.id].ou.join('')]}</small>` : ''}</span></div>`).join('')}
-    ${reste ? `<div class="ra-n">${L.length ? `Rien en vue sur ${reste > 1 ? `les ${reste} autres rivières` : 'l\'autre rivière'}.` : `Rien en vue sur les ${reste} rivières.`}</div>` : ''}${hors.length ? `<div class="ra-n">Hors radar (zone grise) : ${hors.map(s => jrEsc(s.name)).join(', ')}.</div>` : ''}${radar.prevu ? '' : '<div class="ra-n">La prévision d\'une heure n\'est pas disponible.</div>'}</div>`;
+  document.getElementById('ra-liste').innerHTML = `<div class="jr-annee" style="margin-top:18px">${vieux ? 'À ' + raHeure(radar.fin) : radar.prevu ? 'D\'ici une heure' : 'En ce moment'}</div><div class="mont-bloc ra-l" style="margin-top:6px">${vieux ? `<div class="ra-n">La dernière image d'Environnement Canada date de ${raDuree(Date.now() - radar.fin)}. Voici ce qu'elle montrait.</div>` : ''}${L.map(s => `<div><b>${jrEsc(s.name)}</b><span class="${mouille(s) ? 'pl' : ''}">${dit(s)}${mouille(s) ? `<small>${RA_OU[V[s.id].ou.join('')]}</small>` : ''}</span></div>`).join('')}
+    ${reste ? `<div class="ra-n">${L.length ? `${vieux ? 'Rien' : 'Rien en vue'} sur ${reste > 1 ? `les ${reste} autres rivières` : 'l\'autre rivière'}.` : `${vieux ? 'Rien' : 'Rien en vue'} sur les ${reste} rivières.`}</div>` : ''}${hors.length ? `<div class="ra-n">Hors radar (zone grise) : ${hors.map(s => jrEsc(s.name)).join(', ')}.</div>` : ''}${vieux ? '' : !nbP ? '<div class="ra-n">La prévision d\'une heure n\'est pas disponible.</div>' : nbP < 5 ? '<div class="ra-n">Prévision incomplète : il manque des images. La pluie pourrait arriver sans être annoncée ici.</div>' : ''}${radar.pan ? '' : '<div class="ra-n">La couverture du radar n\'a pas pu être vérifiée.</div>'}</div>`;
 }
 // De retour dans l'app après un moment : images neuves.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && jrVue === 'radar' && radar && Date.now() - radar.lu >= RA.frais) raOuvrir(raRiv, raZ); });
@@ -8595,9 +8621,9 @@ function crPied(admin, n) {
   // v2.92 : retenu sur ce téléphone, pour que les deux boutons soient là même sans réseau (avant, ils attendaient la
   // réponse du worker). Ça n'ouvre aucun droit : le worker vérifie toujours avant de donner la liste.
   if (admin) safeSetItem('cr_admin', String(n || 0)); else { try { localStorage.removeItem('cr_admin'); } catch (e) {} }
-  const bt = (txt, f) => `<button type="button" class="jr-btn" style="width:auto;display:inline-flex;margin-top:0;padding:8px 16px;font-size:0.7rem" onclick="${f}()">${txt}</button>`;
+  const bt = (txt, f) => `<button type="button" class="jr-btn gu-btn" onclick="${f}()">${txt}</button>`;
   // v2.46 : Appareils et Diagnostic côte à côte
-  z.innerHTML = admin ? `<div style="display:flex;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap">${bt('Appareils' + (n ? ' (' + n + ')' : ''), 'apOuvrir')}${bt('Diagnostic', 'diagOuvrir')}</div>` : '';
+  z.innerHTML = admin ? `<div class="bas-bts">${bt('Appareils' + (n ? ' (' + n + ')' : ''), 'apOuvrir')}${bt('Diagnostic', 'diagOuvrir')}</div>` : '';
 }
 async function crVu() {
   if (!CR_CLE || navigator.onLine === false || (!crEnAttente && Date.now() - crVuT < 6 * 3600000)) return;   // v2.48 : en attente, à chaque fois
@@ -9058,6 +9084,7 @@ async function diagOuvrir() {
     .concat(pbs.map(x => `- ${x.niv} · ${x.nom} : ${x.txt}`), '', 'TÉLÉPHONE', tel.map(x => `${x[0]} · ${x[1]} : ${x[2]}`), `Marées gardées : ${garde ? 'jusqu\'au ' + garde.txt + ' (' + garde.n + ' rivières)' : 'aucune'}`, '', 'VITESSE (ms)',
       vitesseLire().concat(vitesseEnCours && der ? der : []).filter((v, i, T) => T.findIndex(w => w.t === v.t) === i).slice(-3).map(v => `${v.type} · page ${v.dem?.rep ?? '-'} · cartes ${v.dem?.vis ?? '-'} · débits ${v.debits ?? '-'} · tout ${v.tout ?? '-'} · ` + VITESSE_SOURCES.map(([k]) => v.src[k] ? `${k} ${v.src[k].ms ?? 'x'}/${v.src[k].n}` : '').filter(Boolean).join(' ')),
       '', `RIVIÈRES : ${compte.vert} vertes, ${compte.orange} orange, ${compte.rouge} rouges`, fiches.map(f => { const m = f.L.filter(x => x.niv === 'orange' || x.niv === 'rouge'); return m.length ? `${f.s.name} : ` + m.map(x => `${x.nom} (${x.niv}) ${x.txt}`).join(' ; ') : ''; }).filter(Boolean)).flat().join('\n');
+  if (jrVue !== 'diagnostic') return;   // v3.08 : un autre écran a été ouvert entre-temps
   jrMontrer('<b>Diagnostic</b><span>Sources et téléphone</span>', html);
 }
 // ─── v2.90 : VOICEOVER ET CLAVIER ────────────────────────────────────────────
