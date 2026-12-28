@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.09">
+<meta name="currentrun-version" content="3.10">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -301,8 +301,8 @@
 
   .refresh-btn {
     background: none; border: 1px solid var(--accent); color: var(--accent);
-    font-family: inherit; font-size: 0.58rem; padding: 6px 10px; border-radius: 4px;
-    cursor: pointer; letter-spacing: 0.1em; white-space: nowrap;
+    width: 31px; height: 27px; padding: 0; border-radius: 4px;   /* v3.10 : une flèche, sans le mot, pour laisser la place à la carte */
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
     flex-shrink: 0;
     -webkit-appearance: none; appearance: none;
@@ -326,7 +326,9 @@
     transform: scale(0.96);
     box-shadow: 0 0 12px rgba(var(--acc-rgb),0.25);
   }
+  .refresh-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
   .refresh-btn.loading { animation: pulse 1s infinite; }
+  @media (prefers-reduced-motion: no-preference) { .refresh-btn.loading { animation: none; } .refresh-btn.loading svg { animation: majTour 0.9s linear infinite; } }
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
 
   .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
@@ -810,6 +812,15 @@
   .mont-bloc.ra-bloc{padding:0; overflow:hidden}
   .ra-carte{position:relative; aspect-ratio:14/9; background:#0a1016} .ra-carte > svg, .ra-carte > canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
   .ra-carte path{fill:#17212b; stroke:#546a7c; stroke-width:1.2; vector-effect:non-scaling-stroke} .ra-carte .lac{fill:#0a1016} .ra-carte .riv{fill:none; stroke:#4f8fc4; stroke-width:1.3; stroke-linejoin:round} .ra-carte .riv.ici{stroke:#a9d8ff; stroke-width:2.2} #ra-mou path{fill:none; stroke:#fff; stroke-width:3; stroke-linecap:round; stroke-linejoin:round} #ra-mou path.b{stroke:#00142b; stroke-width:6} #ra-pts line{stroke:#cfd8df}
+  /* v3.10 : carte des rivières. Couleurs fixes sur la carte, toujours sombre. Le courant est un pointillé qui avance d'un motif (16 px). */
+  #cv-riv path{fill:none; stroke-linecap:round; stroke-linejoin:round} #cv-riv .o{stroke:#0a1016} #cv-riv .up{stroke:#5cf5a8} #cv-riv .down{stroke:#ff4d4a} #cv-riv .nd{stroke:#7b8a97; opacity:0.8}
+  #cv-riv .cou{stroke:#fff; opacity:0.85; stroke-dasharray:5 11; animation:cvCoule 1s linear infinite} @keyframes cvCoule{to{stroke-dashoffset:-16px}}
+  @media (prefers-reduced-motion: reduce){ #cv-riv .cou{display:none} }
+  #cv-noms{cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation} #cv-noms text{fill:#fff; stroke:#0a1016; paint-order:stroke; stroke-linejoin:round} #cv-noms line{stroke:#cfd8df}
+  .card{scroll-margin-top:calc(env(safe-area-inset-top, 0px) + 12px)}
+  .cv-leg{display:flex; justify-content:center; flex-wrap:wrap; gap:4px 14px; padding:12px 8px; font-size:0.6875rem; color:var(--muted)} .cv-leg i{display:inline-block; width:14px; height:4px; margin-right:5px; border-radius:2px; vertical-align:middle; background:#7b8a97} .cv-leg .up{background:var(--up)} .cv-leg .down{background:var(--down)}
+  .cv-l{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 10px; margin:12px 16px 0} .cv-l button{display:flex; align-items:center; gap:5px; min-width:0; min-height:44px; padding:4px 1px; border:0; border-bottom:1px solid var(--border); border-radius:0; background:none; color:var(--text); font:inherit; font-size:0.8rem; line-height:1.2; text-align:left; -webkit-tap-highlight-color:transparent; touch-action:manipulation}
+  .cv-l span{min-width:0} .cv-l small{display:block; font-size:0.6875rem; color:var(--muted)} .cv-l b{margin-left:auto; white-space:nowrap; color:var(--muted)} .cv-l i{flex:none; width:9px; font-style:normal; font-size:0.6rem; color:var(--muted)} .cv-l .up b, .cv-l .up i{color:var(--up)} .cv-l .down b, .cv-l .down i{color:var(--down)}
   .ra-reg{display:flex; gap:10px; margin:12px 16px 0} .ra-reg button{flex:1; min-width:0; min-height:44px; padding:0 6px; border:1px solid var(--border); border-radius:10px; background:none; color:var(--muted); font:inherit; font-size:0.8rem; letter-spacing:0.04em} .ra-reg button[aria-pressed=true]{border-color:var(--accent); color:var(--accent); background:rgba(var(--acc-rgb),0.1)}
   .ra-reg i{display:none; width:8px; height:8px; margin-left:8px; border-radius:50%; background:var(--pluie-fort)} .ra-reg .pl i{display:inline-block}
   #ra-pts circle{fill:#ffcf4a; stroke:#000} #ra-pts circle.pl{fill:#8cc4ff} #ra-pts circle.ici{fill:none; stroke:#fff} #ra-pts text{fill:#fff; stroke:#0a1016; paint-order:stroke; stroke-linejoin:round}
@@ -984,6 +995,7 @@
   .filter-btn::after{inset:-11px -4px -12px}
   .theme-btn::after{inset:-9px -4px -8px -9px}
   .refresh-btn::after{inset:-9px -12px -8px -4px}
+  .carte-btn::after{inset:-9px -4px -8px}
   .mont-fermer::after{inset:-9px -12px -8px}
   .jr-groupe > summary::after, #ap-ret > summary::after{inset:-14px -13px}
   .jr-groupe[open] > summary::after, #ap-ret[open] > summary::after{inset:-14px -13px -10px}
@@ -1531,7 +1543,8 @@ if (CR_CLE && crEnAttente) {
     <div class="header-right">
       <div class="hr-boutons">
         <button type="button" class="theme-btn" id="themeBtn" onclick="basculerTheme()" aria-label="Mode clair (plein soleil)"></button>
-        <div class="refresh-btn" id="refreshAll" role="button" tabindex="0" aria-label="Actualiser" onclick="if (!this.classList.contains('loading')) refreshAll()">↻ Actualiser</div>
+        <button type="button" class="theme-btn carte-btn" onclick="cvOuvrir()" aria-label="Carte des rivières"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
+        <div class="refresh-btn" id="refreshAll" role="button" tabindex="0" aria-label="Actualiser" onclick="if (!this.classList.contains('loading')) refreshAll()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6"/><path d="M20 4.5V11h-6.5"/></svg></div>
       </div>
       <div class="last-update" id="lastUpdate" aria-live="polite">MAJ —</div>
     </div>
@@ -1590,7 +1603,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.09<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.10<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1827,7 +1840,7 @@ const GUIDE = [
     '<b>Importer</b> : remet dans le journal les prises, les échappés, les réservations et les notes du fichier exporté, sans rien ajouter en double.'
   ]],
   ['L\'app', [
-    '<b>Actualiser</b> : l\'app se met à jour quand tu y reviens ; le bouton sert à forcer. « MAJ » donne l\'heure des dernières données. « Sans réponse » : les sources sont en panne, pas ton téléphone.',
+    '<b>Actualiser</b> : l\'app se met à jour quand tu y reviens ; la flèche ronde, en haut, sert à forcer. « MAJ » donne l\'heure des dernières données. « Sans réponse » : les sources sont en panne, pas ton téléphone.',
     '<b>Sans réseau</b> : l\'app s\'ouvre avec les dernières données reçues. Ouvre-la la veille d\'une sortie : marées, lever, coucher et Passage de la run restent justes pendant 4 jours.',
     '<b>Plein soleil</b> : touche le soleil en haut pour un fond clair.',
     '<b>Nouveau téléphone</b> : exporte ton journal sur l\'ancien, demande un nouveau code d\'invitation à JP, puis importe le fichier sur le nouveau.',
@@ -4390,7 +4403,6 @@ function refreshAll() {
   btn.blur();
   btn.classList.add('loading');
   btn.classList.remove('pressed');
-  btn.textContent = '↻ Chargement';   // v2.92 : même largeur que « Actualiser » ; les trois points élargissaient le bouton et rognaient le saumon
 
   // v1.24 : durée minimale d'affichage du « Chargement... ». Quand les données
   // sont déjà en cache (wfsCache valide, _histCache en mémoire), le refresh se
@@ -4402,7 +4414,6 @@ function refreshAll() {
   const markDone = () => {
     btn.classList.remove('loading');
     btn.classList.remove('pressed');
-    btn.textContent = '↻ Actualiser';
     const now = new Date();
     const lu = document.getElementById('lastUpdate');
     // v1.73 : la ligne MAJ ne change que si le réseau a vraiment répondu
@@ -5100,6 +5111,7 @@ function renderCard(stationId) {
   else if (st.trend === 'up')   { tb.className = 'trend-badge trend-up';   tb.textContent = 'Montante'; }
   else if (st.trend === 'down') { tb.className = 'trend-badge trend-down'; tb.textContent = 'Descendante'; }
   else                          { tb.className = 'trend-badge trend-nd';   tb.textContent = 'N/D'; }
+  cvBientot();   // v3.10 : la carte des rivières suit, si elle est ouverte
 
   // Sparkline historique — utilise le cache mémoire (évite localStorage à chaque render)
   // Couleur déterminée par la tendance actuelle (montante = vert, descendante = rouge, N/D = bleu)
@@ -8264,7 +8276,9 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
-  '3.07': [
+  '3.10': [
+    '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend, avec le courant qui avance. Touche une rivière pour ouvrir sa carte.',
+    '<b>Actualiser</b> : le bouton est maintenant une flèche ronde, en haut. Il fait la même chose.',
     '<b>Radar météo</b> : touche « Radar météo », sous les rivières. Une carte pour la Gaspésie, une pour le Saguenay, avec le tracé de tes rivières. Fais glisser le curseur pour voir la pluie passer : le bout de rivière touché s\'allume en blanc. En dessous, l\'app dit sur quelles rivières elle arrive, vers quelle heure, et si c\'est en haut, au milieu ou en bas.',
     '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue, pour les 3 prochains jours. « SO 18 » : vent du sud-ouest, jusqu\'à 18 km/h. Il est pris vers le bas de la rivière.',
     '<b>Cartes plus courtes</b> : une rivière dépliée prend moins de place, avec les mêmes informations et la même grandeur de texte. Le temps avant la prochaine marée est maintenant à droite du titre « Marées ».',
@@ -8293,6 +8307,7 @@ const NOUVEAUTES = {
   // versions ; ainsi la note 2.47 y reste pour les amis encore en 2.40.
   '2.73': [
     '<b>Réservations</b> : dans le journal, note tes réservations à venir (rivière, secteur, dates). Elles s\'effacent toutes seules une fois le voyage passé.',
+    '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend. Plus le débit est fort, plus la rivière est large et rapide. Touche une rivière pour ouvrir sa carte.',
     '<b>Débit prévu</b> : touche la petite courbe de prévision à côté du débit pour voir le débit prévu des 4 prochains jours.',
     '<b>Lunes de la saison</b> : touche la barre des lunes en haut (NL = nouvelle lune, PL = pleine lune) pour voir leurs dates de juin à septembre.',
     '<b>Marées plus lisibles</b> : la hauteur sous chaque pleine mer (Passage de la run) et le « dans 2 h 24 » de la prochaine marée sont plus gros.',
@@ -8547,6 +8562,61 @@ function raListe() {
   document.getElementById('ra-liste').innerHTML = `<div class="jr-annee" style="margin-top:18px">${vieux ? 'À ' + raHeure(radar.fin) : radar.prevu ? 'D\'ici une heure' : 'En ce moment'}</div><div class="mont-bloc ra-l" style="margin-top:6px">${vieux ? `<div class="ra-n">La dernière image d'Environnement Canada date de ${raDuree(Date.now() - radar.fin)}. Voici ce qu'elle montrait.</div>` : ''}${L.map(s => `<div><b>${jrEsc(s.name)}</b><span class="${mouille(s) ? 'pl' : ''}">${dit(s)}${mouille(s) ? `<small>${RA_OU[V[s.id].ou.join('')]}</small>` : ''}</span></div>`).join('')}
     ${reste ? `<div class="ra-n">${L.length ? `${vieux ? 'Rien' : 'Rien en vue'} sur ${reste > 1 ? `les ${reste} autres rivières` : 'l\'autre rivière'}.` : `${vieux ? 'Rien' : 'Rien en vue'} sur les ${reste} rivières.`}</div>` : ''}${hors.length ? `<div class="ra-n">Hors radar (zone grise) : ${hors.map(s => jrEsc(s.name)).join(', ')}.</div>` : ''}${vieux ? '' : !nbP ? '<div class="ra-n">La prévision d\'une heure n\'est pas disponible.</div>' : nbP < 5 ? '<div class="ra-n">Prévision incomplète : il manque des images. La pluie pourrait arriver sans être annoncée ici.</div>' : ''}${radar.pan ? '' : '<div class="ra-n">La couverture du radar n\'a pas pu être vérifiée.</div>'}</div>`;
 }
+// ─── v3.10 : carte des rivières (décision de JP, 28 déc. 2026 : icône en haut) ───────────────────────────
+// Les tracés du radar, colorés selon la tendance, avec un courant de la tête à l'embouchure. Rien n'est redemandé
+// au réseau : débit et tendance sont lus sur les cartes déjà affichées, pour dire exactement la même chose qu'elles.
+// Noms placés à la main (x, y dans une carte de 357 de large, ancrage), pour ne cacher aucune rivière.
+const CV_NOM = { '021601': [88, 73, 'end'], MITIS: [57, 100], '022003': [4, 196], PATAPEDIA: [104, 211, 'middle'], '011509': [146, 184], '011204': [199, 99, 'end'], '011003': [181, 62, 'end'], '021407': [170, 35, 'end'], '020602': [352, 34, 'end'], '020404': [281, 89], '010802': [263, 134], '010902': [262, 187, 'middle'], '062803': [8, 24], '070204': [229, 66], '060704': [73, 156], '060102': [195, 169] };
+let cvZ = 'g', cvTm = 0, cvAv = '';
+function cvEtat(s) {
+  const c = document.getElementById('card-' + s.id), b = c.querySelector('.trend-badge'), t = b.classList.contains('trend-up') ? 'up' : b.classList.contains('trend-down') ? 'down' : 'nd', sq = c.classList.contains('sq');
+  const v = sq ? '' : c.querySelector('.debit-value').textContent.trim(), n = /\d/.test(v), dit = sq ? '' : b.style.display === 'none' ? '' : b.textContent.trim();
+  return { t, v: sq || v === '···' ? '···' : n ? v : 'N/D', q: n && s.id !== 'PATAPEDIA' ? parseFloat(v) : null, dit: t === 'nd' && dit !== 'N/D' ? dit : '' };
+}
+function cvOuvrir() {
+  const c = STATIONS.find(x => document.getElementById('card-' + x.id).style.display !== 'none'); cvZ = raZone(c); jrVue = 'carte'; jrForm = null;
+  jrMontrer('Carte des <b>rivières</b><span>Débit et tendance</span>', `<div class="ra-reg" role="group" aria-label="Choisir la carte">${Object.keys(RA_Z).map(k => `<button type="button" data-z="${k}" onclick="cvChoisir('${k}')">${RA_Z[k].nom}</button>`).join('')}</div>
+    <div class="mont-bloc ra-bloc"><div class="ra-carte" aria-hidden="true"><svg id="cv-fond"></svg><svg id="cv-riv"></svg><svg id="cv-noms" onclick="cvToucher(event)"></svg></div>
+    <div class="cv-leg"><span><i class="up"></i>Montante</span><span><i class="down"></i>Descendante</span><span><i></i>Stable, N/D</span></div></div><div class="cv-l" id="cv-l"></div>
+    <div class="ra-src">Débit en m³/s. Plus la rivière est large et rapide sur la carte, plus son débit est fort.<br>Touche une rivière pour ouvrir sa carte.<br>Tracé des rivières : © OpenStreetMap</div>`);
+  document.getElementById('jr-ecran').scrollTop = 0; cvFond();
+}
+function cvChoisir(z) { if (z !== cvZ) { cvZ = z; cvFond(); } }
+function cvFond() {
+  const Z = RA_Z[cvZ], v = Z.b.map(x => +(x * 5).toFixed(2)).join(' '), f = document.getElementById('cv-fond'); if (!f) return;
+  f.setAttribute('viewBox', v); document.getElementById('cv-riv').setAttribute('viewBox', v); document.getElementById('cv-noms').setAttribute('viewBox', Z.b.join(' '));
+  f.innerHTML = `<path d="${Z.t}"/><path class="lac" d="${Z.l}"/>`; document.querySelectorAll('.ra-reg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === cvZ)); cvAv = ''; cvNoms(); cvMaj();
+}
+function cvNoms() {
+  const e = document.getElementById('cv-noms'); if (!e) return; const [x0, y0, l] = RA_Z[cvZ].b, ech = l / (e.getBoundingClientRect().width || 357), X = u => (x0 + u * l / 357).toFixed(1), Y = u => (y0 + u * l / 357).toFixed(1);
+  e.innerHTML = STATIONS.filter(s => raZone(s) === cvZ && CV_NOM[s.id]).map(s => { const [u, w, a = 'start'] = CV_NOM[s.id], m = s.id === '010902' ? s.name.split(' ') : [s.name];   // Petite Cascapédia : deux lignes et un trait jusqu'à l'embouchure
+    return (m[1] ? `<line x1="${X(229)}" y1="${Y(155)}" x2="${X(241)}" y2="${Y(175)}" stroke-width="${ech.toFixed(2)}"/>` : '') + `<text data-id="${s.id}" x="${X(u)}" y="${Y(w)}" text-anchor="${a}" font-size="${(11 * ech).toFixed(2)}" stroke-width="${(3 * ech).toFixed(2)}">${jrEsc(m[0])}${m[1] ? `<tspan x="${X(u)}" dy="1.1em">${jrEsc(m[1])}</tspan>` : ''}</text>`; }).join('');
+}
+// Largeur (2 à 6,5 px) et vitesse selon le débit ; au-delà de 50 m³/s (crue), l'augmentation ralentit sans s'arrêter.
+const cvLarg = q => q == null ? 2.4 : 2 + 3 * Math.min(1, Math.sqrt(q / 50)) + (q > 50 ? Math.min(1.5, Math.log2(q / 50) / 2) : 0);
+const cvDuree = q => 4 / (q == null ? 3 : q <= 50 ? 2 + q / 10 : 7 + Math.min(5, Math.log2(q / 50) * 1.7));
+function cvMaj() {
+  const e = document.getElementById('cv-riv'); if (jrVue !== 'carte' || !e) return;
+  const Z = STATIONS.filter(s => raZone(s) === cvZ).map(s => ({ s, ...cvEtat(s) })), cle = cvZ + JSON.stringify(Z.map(o => [o.t, o.v, o.dit])); if (cle === cvAv) return; cvAv = cle;   // rien de neuf : le courant n'est pas interrompu
+  e.innerHTML = Z.map(({ s, t, q }) => { const l = cvLarg(q), d = RA_RIV[s.id] || ''; return `<path class="o" d="${d}" style="stroke-width:${(l + 2.5).toFixed(2)}px"/><path class="${t}" d="${d}" style="stroke-width:${l.toFixed(2)}px"/>` + (t === 'nd' ? '' : `<path class="cou" d="${d}" style="stroke-width:${(l * 0.42).toFixed(2)}px;animation-duration:${cvDuree(q).toFixed(2)}s"/>`); }).join('');
+  document.getElementById('cv-l').innerHTML = Z.sort((a, b) => a.s.name.localeCompare(b.s.name, 'fr')).map(({ s, t, v, q, dit }) => { const u = s.id === 'PATAPEDIA' && /\d/.test(v) ? ' po' : '';
+    return `<button type="button" class="${t}" data-id="${s.id}" onclick="cvAller(this.dataset.id)" aria-label="${jrEsc(`${s.name}, ${v === '···' ? 'chargement' : v === 'N/D' ? 'débit non disponible' : v + (u ? ' pouces' : ' mètres cubes par seconde')}${t === 'up' ? ', montante' : t === 'down' ? ', descendante' : dit ? ', ' + dit.toLowerCase() : ''}`)}"><i aria-hidden="true">${t === 'up' ? '▲' : t === 'down' ? '▼' : '●'}</i><span>${jrEsc(s.name)}${dit ? `<small>${jrEsc(dit)}</small>` : ''}</span><b>${jrEsc(v + u)}</b></button>`; }).join('');
+}
+const cvBientot = () => { if (jrVue === 'carte' && !cvTm) cvTm = setTimeout(() => { cvTm = 0; cvMaj(); }, 60); };   // plusieurs cartes reçues d'un coup : un seul dessin
+// Toucher la carte : le nom touché, sinon la rivière la plus proche (26 px ou moins).
+function cvToucher(ev) {
+  const n = ev.target.closest('[data-id]'); if (n) { cvAller(n.dataset.id); return; }
+  const r = document.getElementById('cv-noms').getBoundingClientRect(), [x0, y0, l] = RA_Z[cvZ].b, ech = l / r.width, x = x0 + (ev.clientX - r.left) * ech, y = y0 + (ev.clientY - r.top) * ech; let bon = null, min = 26 * ech;
+  STATIONS.forEach(s => { if (raZone(s) === cvZ) raLigne(s.id).forEach(q => { const d = Math.hypot(q[0] - x, q[1] - y); if (d < min) { min = d; bon = s.id; } }); }); if (bon) cvAller(bon);
+}
+// Ferme la carte, va à l'onglet de la rivière, la déplie et la place en haut de l'écran.
+function cvAller(id) {
+  const s = STATION_MAP[id], b = [...document.querySelectorAll('.filters .filter-btn')].find(x => (x.getAttribute('onclick') || '').includes("'" + s.region + "'"));
+  jrFermer(); if (b && !b.classList.contains('active')) filterStations(s.region, b);
+  if (!state[id].expanded) basculerCarte(id); carteVue = id;
+  document.getElementById('card-' + id).scrollIntoView({ block: 'start', behavior: 'instant' });   // marge de .card : sous la barre de l'iPhone
+}
+window.addEventListener('resize', () => { if (jrVue === 'carte') cvNoms(); });
 // De retour dans l'app après un moment : images neuves.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && jrVue === 'radar' && radar && Date.now() - radar.lu >= RA.frais) raOuvrir(raRiv, raZ); });
 window.addEventListener('resize', () => { if (jrVue === 'radar') raPoints(); });
@@ -8954,7 +9024,7 @@ function vitesseDebits() {
 }
 function vitesseHtml(pt) {
   const cours = vitesseEnCours ? vitesseCalculer(vitesseEnCours) : null, L = vitesseLire().filter(x => !cours || x.t !== cours.t), der = cours || L[L.length - 1];   // v2.71 : sans la copie de la mesure en cours
-  if (!der) return `<div class="jr-annee">VITESSE</div><div class="mont-bloc" style="padding:10px 14px;font-size:0.65rem;color:var(--muted)">Aucune mesure encore : touche « Actualiser ».</div>`;
+  if (!der) return `<div class="jr-annee">VITESSE</div><div class="mont-bloc" style="padding:10px 14px;font-size:0.65rem;color:var(--muted)">Aucune mesure encore : touche la flèche ronde, en haut.</div>`;
   const sec = ms => ms == null ? '—' : ms < 10000 ? (ms / 1000).toFixed(1).replace('.', ',') + ' s' : Math.round(ms / 1000) + ' s';
   const med = f => { const x = L.map(f).filter(v => typeof v === 'number').sort((a, b) => a - b);
     return !x.length ? null : x.length % 2 ? x[(x.length - 1) / 2] : Math.round((x[x.length / 2 - 1] + x[x.length / 2]) / 2); };
@@ -9097,7 +9167,7 @@ async function diagOuvrir() {
     + pli('Téléphone', `v${APP_VERSION} · clé ${!cv || cv.cle == null ? 'à vérifier' : cv.cle ? 'acceptée' : 'refusée'}`, `<div class="jr-annee">TÉLÉPHONE</div><div class="mont-bloc">${tel.map(x => ligne(...x)).join('')}</div>`)
     + pli(`Les ${STATIONS.length} rivières`, `${vertes} verte${vertes > 1 ? 's' : ''}`, `<div class="jr-annee">RIVIÈRES · SOURCES : ${compte.vert} vertes · ${compte.orange} orange · ${compte.rouge} rouges</div>`
       + fiches.map(f => `<div class="mont-bloc"><div style="display:flex;align-items:center;font-size:0.85rem;font-weight:700;color:var(--text)">${pt(pireDe(f.L)).replace('margin-top:5px', 'margin-top:0')}${E(f.s.name)}</div>${f.L.map(x => ligne(x.niv, x.nom, x.txt)).join('')}</div>`).join(''))
-    + `<div class="jr-note">Lu dans l'app telle qu'elle est maintenant, sans nouvelle requête. Pour tout revérifier : ferme, touche « Actualiser », puis rouvre le diagnostic.</div>`;
+    + `<div class="jr-note">Lu dans l'app telle qu'elle est maintenant, sans nouvelle requête. Pour tout revérifier : ferme, touche la flèche ronde en haut, puis rouvre le diagnostic.</div>`;
   // Rapport à coller : rien de privé (ni clé, ni numéro complet, ni journal).
   diagTexte = [`CurrentRun v${APP_VERSION} · ${todayStr} ${heure} · ${horsLigne ? 'hors ligne' : 'en ligne'} · écran ${innerWidth}×${innerHeight}`, `Verdict : ${V[2]} (${V[3]})`]
     .concat(pbs.map(x => `- ${x.niv} · ${x.nom} : ${x.txt}`), '', 'TÉLÉPHONE', tel.map(x => `${x[0]} · ${x[1]} : ${x[2]}`), `Marées gardées : ${garde ? 'jusqu\'au ' + garde.txt + ' (' + garde.n + ' rivières)' : 'aucune'}`, '', 'VITESSE (ms)',
