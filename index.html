@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.11">
+<meta name="currentrun-version" content="3.12">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -430,13 +430,11 @@
   @media (max-width: 360px) {
     .trend-badge { padding: 2px 6px; letter-spacing: 0.01em; font-size: 0.6rem; }
     .prevision-mini { width: 54px; margin-right: 2px; }
-    .dv-var { font-size: 0.95rem; }
     .detail-link { font-size: 0.62rem; padding: 8px 4px; gap: 4px; }
   }
   @media (max-width: 340px) {
     .prevision-mini { width: 40px; margin-right: 0; }
     .card-header { gap: 4px; }
-    .dv-var { font-size: 0.85rem; }
   }
 
   /* v1.78 : jours (deux lettres) sous les points de la mini-prévision */
@@ -594,6 +592,9 @@
   .detail-item { background: var(--bg); border-radius: 6px; padding: 5px 9px; }
   .detail-label { font-size: 0.5rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 3px; }
   .detail-val { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+  /* v3.12 : ces règles étaient plus haut, donc annulées par celle d'au-dessus ; « ▼ 12.4 % » et « 172.3 m³/s » sortaient de leur case à 320 px */
+  @media (max-width: 360px) { .detail-val { font-size: 0.95rem; } }
+  @media (max-width: 340px) { .detail-val { font-size: 0.9rem; } }
 
   /* ─── Classes uniformes pour la carte dépliée ─── */
   .d-section-title { font-size: 0.62rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 0; }
@@ -1603,7 +1604,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.11<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.12<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -5212,7 +5213,7 @@ function renderCard(stationId) {
     } else {
       // v1.76 : flèche au lieu du signe, pour qu'on lise « sur 24 h » d'un coup
       // d'œil, distinct de la tendance des dernières heures.
-      varEl.textContent = `${rounded > 0 ? '▲' : '▼'} ${Math.abs(rounded).toFixed(1)} %`;
+      varEl.textContent = `${rounded > 0 ? '▲' : '▼'} ${Math.abs(rounded).toFixed(Math.abs(rounded) >= 100 ? 0 : 1)} %`;   // v3.12 : « 123 % » sans décimale, pour tenir dans la case
       varEl.style.color = rounded > 0 ? 'var(--up)' : 'var(--down)';
     }
   } else {
