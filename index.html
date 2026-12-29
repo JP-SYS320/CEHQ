@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.18">
+<meta name="currentrun-version" content="3.19">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -144,11 +144,8 @@
     --pluie-fort: #8cc8ff;
     --lien: #d8dee0;
     --placeholder: #8399ab;
-    /* v1.97 : barres de la journée (sparkline) : teinte, puis opacité de la plus
-       vieille à la plus récente. Sombre : doré ; clair : gris ardoise, pour que
-       la dernière barre (vert / rouge) soit la seule en couleur. */
+    --eau-haut: #4aa3df;  --eau-bas: #0d3553;  --eau-trait: #bfe4ff;   /* v3.19 : eau des 24 dernières heures */
     --passe: 0.5;              /* v2.90 : marées, jours et lunes passés (avant 0,38 à 0,45 : illisibles au soleil) */
-    --barre-rgb: 255,207,74;   --barre-min: 0.30;   --barre-max: 0.72;
     --voile: rgba(0,0,0,0.78);
   }
   html.clair {
@@ -170,7 +167,7 @@
     --lien: #3d5262;
     --placeholder: #7a8a98;
     --passe: 0.62;
-    --barre-rgb: 61,82,98;     --barre-min: 0.30;   --barre-max: 0.70;
+    --eau-haut: #6db4e0;  --eau-bas: #1f6596;  --eau-trait: #14527a;
     --voile: rgba(14,28,39,0.55);
   }
   /* Logos et icônes SVG écrits avec des couleurs fixes : le CSS l'emporte sur
@@ -505,9 +502,30 @@
   .pm-b-j { white-space: nowrap; }
   .pm-b-u { color: var(--muted); font-size: 0.6rem; white-space: nowrap; }
 
-  .sparkline-row { margin-top: 4px; height: 36px; position: relative; margin-bottom: 10px; }
-  .spark-bars { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 2px; }
-  .spark-bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 2px; }
+  /* v3.19 : l'eau des 24 dernières heures (dessin choisi par JP). La forme est découpée en pour cent : elle suit la largeur de
+     l'écran sans être redessinée. Seuls trois calques glissent (transform) : la forme, le trait et les heures ne bougent pas. */
+  .sparkline-row { margin-top: 4px; height: 50px; position: relative; margin-bottom: 10px; }
+  .spark-bars { position: absolute; top: 0; left: 0; right: 0; height: 36px; }
+  .eau { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(var(--eau-haut), var(--eau-bas)); }
+  .eau i { position: absolute; left: -80px; right: -80px; height: 40px; background: repeat-x 0 0 / 80px 40px; will-change: transform; }
+  .eau .o1 { top: 28%; opacity: 0.24; animation: eauG 5s linear infinite; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Cpath d='M0 5q20-5 40 0t40 0V40H0z' fill='%23b9e2ff'/%3E%3C/svg%3E"); }
+  .eau .o2 { top: 56%; opacity: 0.42; animation: eauD 7s linear infinite; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Cpath d='M0 4q20-4 40 0t40 0V40H0z' fill='%230a2a44'/%3E%3C/svg%3E"); }
+  .eau .re { left: 0; right: 0; top: 0; background: linear-gradient(90deg, transparent 40%, rgba(255,255,255,0.42) 50%, transparent 60%); animation: eauR 6s linear infinite; }
+  .card:nth-child(3n+1) .eau .re { animation-delay: -2.1s; } .card:nth-child(3n+2) .eau .re { animation-delay: -4.3s; }   /* le reflet ne passe pas partout en même temps */
+  @keyframes eauG { to { transform: translateX(-80px); } }
+  @keyframes eauD { to { transform: translateX(80px); } }
+  @keyframes eauR { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+  .eau-l { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--eau-trait); stroke-width: 1.8; stroke-linejoin: round; }
+  .eau-l path { vector-effect: non-scaling-stroke; }
+  .eau-p { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -9px; border-radius: 50%; border: 1.5px solid var(--surface); }
+  .eau-h { position: absolute; left: 0; right: 0; top: 39px; height: 11px; font-size: 0.5rem; letter-spacing: 0.02em; color: var(--muted); }
+  .eau-h span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .eau-h span:first-child { transform: none; }
+  .eau-h span:last-child { transform: translateX(-100%); color: var(--accent); }
+  .eau-calme { opacity: 0.18; clip-path: inset(80% 0 0 0); }          /* aucune mesure récente */
+  .fige .eau, .fige .eau-l { opacity: 0.45; }
+  .fige i, [inert] .eau i, [inert] .fl { animation-play-state: paused; }   /* station hors service, ou autre page ouverte par-dessus */
+  @media (prefers-reduced-motion: reduce) { .eau i[class] { animation: none; } .eau i.re { display: none; } }
   /* v2.06 : cartes squelettes pendant le PREMIER chargement (aucune donnée
      encore) : des formes grises balayées par un reflet, au lieu de « ··· » et
      de « N/D » qui faisaient croire à une absence de données. */
@@ -523,7 +541,7 @@
   .card.sq .prevision-mini { position: relative; }
   .card.sq .prevision-mini svg text { visibility: hidden; }
   .sq-prev { position: absolute; left: 8%; right: 8%; top: 9px; height: 10px; }
-  .spark-bar.sq-bloc { height: 34%; border-radius: 2px 2px 0 0; }
+  .eau-sq { position: absolute; left: 0; right: 0; bottom: 0; height: 55%; border-radius: 3px 3px 0 0; }
   /* v2.06 : éclat quand le débit (ou la jauge) change après une actualisation */
   @keyframes eclat {
     0%   { color: var(--accent); text-shadow: 0 0 14px rgba(var(--acc-rgb),0.9), 0 0 28px rgba(var(--acc-rgb),0.5); transform: scale(1.06); }
@@ -1637,7 +1655,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.18<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.19<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1841,7 +1859,7 @@ function nextMoon(type) {
 const GUIDE = [
   ['Les rivières', [
     '<b>Trois régions</b> : touche Gaspésie, Bas-St-Laurent ou Autres.',
-    '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. Les barres montrent les 6 dernières heures, une aux 15 minutes.',
+    '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. L\'eau montre les 24 dernières heures, avec les heures écrites dessous ; le point est la dernière mesure.',
     '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
@@ -2086,7 +2104,7 @@ STATIONS.forEach(s => {
 });
 
 // ─── CSS var cache — résolution unique par variable ───────────────────────────
-// Seul --debit-color est lu via JS (dans buildSpark). Le cache évite des
+// Couleurs du thème lues par les dessins SVG. Le cache évite des
 // appels répétés à getComputedStyle qui forcent un layout sur Safari iOS.
 const cssCache = {};
 function getCSSVar(name) {
@@ -4913,101 +4931,39 @@ function buildPrevisionMini(currentDebit, trend, prevision, stationId) {
   ${jours(new Set(prevs.map(p => p.off)))}`;
 }
 
-// ─── Mini sparkline ───────────────────────────────────────────────────────────
-// Barres passées dans la teinte du thème (v1.97 : dorées en sombre, gris
-// ardoise en clair ; opacité croissante vers le présent, --barre-min/max),
-// sauf la dernière qui prend la couleur de la tendance globale
-// (verte=montante, rouge=descendante, bleue=N/D).
-// Avec l'hydratation CEHQ on a typiquement 24h de mesures aux 15 min (96 points),
-// on affiche les 24 dernières (= 6 dernières heures).
-//
-// ─── Échelle adaptative (v1.08) ─────────────────────────────────────────────
-// Stratégie : normaliser sur [min, max] des 24 mesures affichées, MAIS étendre
-// légèrement la plage pour éviter que la première et la dernière barre touchent
-// les extrêmes 0% et 100%. On utilise une marge de 10% en haut et en bas.
-//
-// Bénéfices :
-// - Variations subtiles (4% sur 6h) : bien visibles car on zoom au max
-// - Variations fortes (crue) : aussi bien visibles
-// - Une vraie montée graduelle est rendue comme une vraie montée graduelle,
-//   pas comme une ligne plate + spike final
-//
-// Les mesures aberrantes sont écartées AVANT l'insertion par fetchDebit
-// (écart de plus de 50 % avec la médiane des 3 dernières heures, v1.70).
-function buildSpark(history, trend) {
-  if (!history?.length) return '';
-  const TARGET = 24;
-  // v1.76 : or de plus en plus vif vers le présent (position dans les 24 cases)
-  // v1.97 : teinte et rampe d'opacité propres au thème (--barre-rgb, --barre-min,
-  // --barre-max). Avant : or × --barre-k, de 0,18 à 0,62 en sombre et de 0,24 à 0,85
-  // en clair. Les plus vieilles barres étaient presque invisibles au soleil
-  // (contraste 1,4 à 1,5) et, en clair, la dernière barre verte ou rouge était
-  // aussi foncée que ses voisines brunes (contraste 1,3 à 1,5 entre elles).
-  const acc = getCSSVar('--acc-rgb'), bRgb = getCSSVar('--barre-rgb') || acc;
-  const bMin = parseFloat(getCSSVar('--barre-min')), bMax = parseFloat(getCSSVar('--barre-max'));
-  const b0 = Number.isFinite(bMin) ? bMin : 0.30, b1 = Number.isFinite(bMax) ? bMax : 0.72;
-  const pastCol = k => `rgba(${bRgb},${(b0 + (b1 - b0) * k / (TARGET - 1)).toFixed(2)})`;
-  const ghostCol = `rgba(${acc},0.06)`;   // les fantômes restent pâles dans les deux thèmes
-  const lastCol = trend === 'up'   ? 'var(--up)'
-                : trend === 'down' ? 'var(--down)'
-                :                    getCSSVar('--debit-color');
-  const max = Math.max(...history);
-  const min = Math.min(...history);
-  const range = max - min;
-
-  // Barres fantômes au début si on a moins de 24 mesures
-  const ghostCount = Math.max(0, TARGET - history.length);
-  const ghosts = Array(ghostCount).fill(0).map(() =>
-    `<div class="spark-bar" style="height:8%;background:${ghostCol}"></div>`
-  ).join('');
-
-  // Normalisation sur [min, max] avec marge visuelle 20-90%.
-  // Détection de "bruit de capteur" basée sur un seuil RELATIF :
-  // si la variation est <0.5% de la médiane, c'est du bruit/dérive de capteur
-  // et on affiche une ligne plate à 50%. Sinon on zoom au max.
-  //
-  // Pourquoi relatif : un seuil absolu (ex. 0.2 m³/s) marchait pour Dartmouth
-  // (~12 m³/s, 0.2 = 1.7%) mais pas pour Matane (~33 m³/s, 0.2 = 0.6% = bruit
-  // alors qu'on aurait voulu le seuil plus haut). Avec 0.5% de la médiane,
-  // chaque rivière a son propre seuil proportionnel à son débit.
-  //
-  // v1.58 : critère DOUBLE. Le seuil relatif seul laissait passer un cas réel —
-  // Bonaventure à l'étiage d'août 2026 : 96 mesures propres aux 15 min, mais
-  // seulement 2 valeurs distinctes (9,88 et 9,94). Amplitude 0,060 m³/s sur une
-  // médiane de 9,88, soit 0,607 % — juste au-dessus du seuil de 0,500 %, qu'elle
-  // franchissait d'un dixième de point. L'échelle adaptative étirait donc ces
-  // 6 cl/s sur toute la hauteur : deux paliers à 20 % et 90 %, l'écart visuel
-  // maximal possible, pour une variation invisible sur l'eau.
-  //
-  // À bas débit, le capteur quantifie : il ne sort plus qu'une poignée de
-  // valeurs. Peu de valeurs distinctes est donc le signe d'une résolution
-  // grossière, pas d'un signal. Mais ce critère ne peut pas agir SEUL : la
-  // Dartmouth à 1,8 m³/s n'a elle aussi que 2 valeurs distinctes (1,8 / 1,9)
-  // alors que son amplitude atteint 5,6 % — là c'est une vraie variation.
-  // D'où la conjonction : peu de valeurs ET amplitude sous 2 %.
-  //
-  // Vérifié sur six profils : seule Bonaventure s'aplatit. Matapédia (2,4 %),
-  // Cascapédia (3,5 %), crue franche (91 %), baisse lente (1,5 % sur 24 paliers)
-  // et Dartmouth restent rendues comme avant.
-  const sorted = [...history].sort((a, b) => a - b);
-  const median = sorted[Math.floor(sorted.length / 2)] || 1;
-  const amplitude = range / median;
-  const distinctes = new Set(history).size;
-  const isNoise = amplitude < 0.005
-               || (distinctes < 5 && amplitude < 0.02);
-  const real = history.map((v, i) => {
-    let pct;
-    if (isNoise) {
-      pct = 50;
-    } else {
-      const norm = (v - min) / range;
-      pct = 20 + norm * 70;  // étend la plage utilisable de 20% à 90%
+// ─── L'eau des 24 dernières heures (v3.19) ────────────────────────────────────
+// Avant : 24 barres, une par mesure aux 15 minutes, donc 6 heures. Maintenant toutes les mesures des 24 dernières heures
+// (96 points), placées à leur vraie heure ; l'eau s'arrête là où il manque des mesures. Le point prend la couleur de la tendance.
+// Hauteur de 20 à 88 %. Du bruit de capteur ne doit pas remplir tout le dessin (v1.58, Bonaventure à l'étiage : 9,88 et 9,94,
+// deux valeurs seulement) : amplitude sous 0,5 % de la médiane, ou sous 2 % avec moins de 5 valeurs différentes, eau à mi-hauteur.
+function eauDessin(L, trend, fige) {
+  const P = L.map(e => ({ q: e.debit, t: new Date(e.ts).getTime() })).filter(e => Number.isFinite(e.q) && Number.isFinite(e.t)).sort((a, b) => a.t - b.t);
+  if (!P.length) return '<div class="eau eau-calme"></div>';
+  const t1 = P[P.length - 1].t; while (P[0].t < t1 - 86400000) P.shift();   // les 24 heures d'avant la dernière mesure
+  const t0 = t1 - P[0].t >= 20 * 3600000 ? P[0].t : t1 - 86400000, V = P.map(e => e.q);
+  const max = Math.max(...V), min = Math.min(...V), med = [...V].sort((a, b) => a - b)[V.length >> 1] || 1, amp = (max - min) / med;
+  const plat = amp < 0.005 || (new Set(V).size < 5 && amp < 0.02);
+  const X = t => +((t - t0) / (t1 - t0) * 100).toFixed(2), Y = q => +(plat ? 50 : 100 - (20 + (q - min) / (max - min) * 68)).toFixed(1);
+  let forme = `${X(P[0].t)}% 100%`, trait = '';
+  P.forEach((e, i) => {
+    const x = X(e.t), y = Y(e.q), trou = i && e.t - P[i - 1].t > 2 * 3600000;
+    if (trou) forme += `,${X(P[i - 1].t)}% 100%,${x}% 100%`;
+    forme += `,${x}% ${y}%`; trait += `${i && !trou ? 'L' : 'M'}${x} ${y}`;
+  });
+  forme += ',100% 100%';
+  // Heures : la dernière mesure arrondie à l'heure, puis 6 h de moins chaque fois, chacune à sa vraie place.
+  let heures = '';
+  if (P.length > 3) {
+    const h1 = Math.round(t1 / 3600000) * 3600000, hier = dateQc(Date.now() - 86400000), auj = dateQc(Date.now());
+    for (let k = 4; k >= 0; k--) {
+      const t = h1 - k * 6 * 3600000, d = dateQc(t);
+      heures += `<span style="left:${Math.max(0, Math.min(100, X(t)))}%">${k < 4 || d === auj ? '' : d === hier ? 'hier ' : ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'][new Date(d + 'T12:00:00Z').getUTCDay()] + ' '}${partiesQc(t).h} h</span>`;
     }
-    const c = i === history.length - 1 ? lastCol : pastCol(ghostCount + i);
-    return `<div class="spark-bar" style="height:${pct}%;background:${c}"></div>`;
-  }).join('');
-
-  return ghosts + real;
+  }
+  const col = fige ? 'var(--muted)' : trend === 'up' ? 'var(--up)' : trend === 'down' ? 'var(--down)' : 'var(--debit-color)';
+  return `<div class="${fige ? 'fige' : ''}"><div class="eau" style="clip-path:polygon(${forme})"><i class="o1"></i><i class="o2"></i><i class="re"></i></div>`
+    + `<svg class="eau-l" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${trait}"/></svg>`
+    + `<div class="eau-p" style="left:100%;top:${Y(V[V.length - 1])}%;background:${col}"></div>${heures ? `<div class="eau-h">${heures}</div>` : ''}</div>`;
 }
 
 // ─── Render batching — groupe les renders dans un même frame ─────────────────
@@ -5172,26 +5128,13 @@ function renderCard(stationId) {
   tb.parentElement.classList.toggle('fleche', /trend-(up|down|sq)/.test(tb.className));   // v3.17
   cvBientot();   // v3.10 : la carte des rivières suit, si elle est ouverte
 
-  // Sparkline historique — utilise le cache mémoire (évite localStorage à chaque render)
-  // Couleur déterminée par la tendance actuelle (montante = vert, descendante = rouge, N/D = bleu)
-  // Cas spécial : station sans débit (ex. Mitis qui n'a pas de station CEHQ)
-  //   → 24 barres fantômes uniquement, pas de barre "dernière valeur" colorée
-  // v1.70 : uniquement les mesures des 24 DERNIÈRES HEURES (voir mesuresRecentes).
-  // Une station hors service (Dartmouth) n'a plus que des barres fantômes, au
-  // lieu de ses vieilles barres présentées comme actuelles.
-  const hist = st._histCache || [];
-  const vals = mesuresRecentes(histSansPics(hist), 24).slice(-24).map(h => h.debit);   // v3.18 : sans les pointes de capteur
-  const sparkEl = card.querySelector('.spark-bars');
-  if (sqBarres) {
-    sparkEl.innerHTML = Array(24).fill('<div class="spark-bar sq-bloc"></div>').join('');
-  } else if ((st.debit === null || horsService) && !vals.length) {
-    // Aucune donnée — afficher 24 barres fantômes uniformes
-    sparkEl.innerHTML = Array(24).fill(0).map(() =>
-      `<div class="spark-bar" style="height:8%;background:rgba(var(--acc-rgb),0.06)"></div>`
-    ).join('');
-  } else {
-    sparkEl.innerHTML = buildSpark(vals.length ? vals : [st.debit], horsService ? null : st.trend);
-  }
+  // L'eau des 24 dernières heures : seulement des mesures récentes (v1.70, mesuresRecentes), sans les pointes de capteur (v3.18).
+  // Station hors service : ses dernières mesures, figées et pâlies, puis plus rien. Jamais réécrit si rien n'a changé :
+  // le mouvement de l'eau n'est pas coupé à chaque mise à jour.
+  const sparkEl = card.querySelector('.spark-bars'), H = histSansPics(st._histCache || []), serie = mesuresRecentes(H, 24).length ? mesuresRecentes(H, 48) : [];
+  const eau = sqBarres ? '<div class="eau-sq sq-bloc"></div>'
+    : eauDessin(serie.length ? serie : st.debit === null || horsService ? [] : [{ debit: st.debit, ts: st._shownIso || Date.now() }], st.trend, horsService);
+  if (sparkEl._eau !== eau) { sparkEl._eau = eau; sparkEl.innerHTML = eau; }
 
   // Mini-graphique prévision 4 jours (à gauche du débit dans l'en-tête)
   // v1.30 : le premier point de la courbe est le débit "actuel". On préfère le
@@ -5200,7 +5143,7 @@ function renderCard(stationId) {
   // la prévision reste affichée tant que MSP OU CEHQ fournit une valeur actuelle.
   const prevEl = card.querySelector('.prevision-mini');
   const debitForPrev = st.debit !== null ? st.debit
-                      : (vals.length ? vals[vals.length - 1] : null);
+                      : (serie.length ? serie[serie.length - 1].debit : null);
   // v2.07 : le squelette de la mini-prévision seulement si elle n'a rien à
   // dessiner (« N/D »). À l'ouverture, l'historique en mémoire et la prévision
   // arrivent souvent avant le débit : la courbe est alors réelle et le
@@ -6333,7 +6276,7 @@ function buildCards() {
         </div>
       </div>
       <div class="sparkline-row">
-        <div class="spark-bars"></div>
+        <div class="spark-bars" aria-hidden="true"></div>
         <button class="pin-btn" aria-pressed="false" aria-label="Épingler ${s.name} en premier" onclick="event.stopPropagation(); pinBasculer('${s.id}')"><svg viewBox="0 0 24 24" aria-hidden="true">${PIN_SVG}</svg></button>
         <div class="toggle-label" role="button" tabindex="0" aria-expanded="false" aria-label="Détails de ${s.name}"><svg aria-hidden="true" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 8 11 13 6"/></svg></div>
       </div>
@@ -8320,6 +8263,7 @@ const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
   '3.17': [
+    '<b>Eau des 24 dernières heures</b> : elle remplace les barres, avec les heures écrites dessous.',
     '<b>Flèche du débit</b> : une flèche qui bouge remplace « Montante » et « Descendante ». Verte vers le haut : la rivière monte. Rouge vers le bas : elle descend. La courbe des 4 prochains jours est plus large.',
     '<b>Passage de la run</b> : le saumon remonte maintenant le vrai tracé de la rivière, à l\'échelle. Les distances sont mesurées le long de la rivière. À la Petite Cascapédia, les heures changent et la zone possible est plus étroite.',
     '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend, avec le courant qui avance. Touche une rivière pour ouvrir sa carte.',
