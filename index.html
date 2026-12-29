@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.16">
+<meta name="currentrun-version" content="3.17">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -407,12 +407,35 @@
   .river-name { font-family: Georgia, serif; font-size: 1rem; font-weight: 700; line-height: 1.1; }
   .station-id { font-size: 0.56rem; color: var(--muted); opacity: 0.6; letter-spacing: 0.1em; margin-top: 2px; }   /* v1.76 : plus discret */
   html.clair .station-id { opacity: 0.85; }   /* v2.90 : lisible en plein soleil */
-  .debit-main { text-align: right; flex-shrink: 0; }
-  /* v2.45 : gabarit invisible de « Descendante » (le badge le plus large) : le bloc du débit
-     a toujours au moins cette largeur, mesurée dans la vraie police du téléphone. La
-     mini-prévision (et son « N/D ») reste ainsi à la même place sur toutes les cartes. */
-  .dm-gabarit { display: flex !important; visibility: hidden; height: 0; margin: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; border-top: 0 !important; border-bottom: 0 !important; overflow: hidden; }
+  /* v3.17 : la flèche animée remplace « Montante » et « Descendante », à côté de l'unité, sous le débit. Sans flèche
+     (« Stable », « Hors service », « N/D »), l'unité reste à droite du débit et la pastille dessous. */
+  .debit-main { display: grid; grid-template-columns: 1fr auto; column-gap: 6px; justify-items: end; align-items: baseline; text-align: right; flex-shrink: 0; }
+  .debit-main .trend-badge { grid-column: 1 / 3; grid-row: 2; }
+  .debit-main.fleche .debit-value { grid-column: 1 / 3; }
+  .debit-main.fleche .debit-unit { grid-column: 2; grid-row: 2; align-self: center; margin-top: 4px; }
+  .debit-main.fleche .trend-badge { grid-column: 1; align-self: center; padding: 0; background: none; box-shadow: none; }
+  .debit-main.fleche .trend-badge::before { content: none; }
+  /* Sans flèche : le débit (vieille mesure) est un peu plus petit et déborde dans l'espace libre à gauche ; la courbe bouge à peine. */
+  .card:not(.compacte) .debit-main:not(.fleche) { column-gap: 4px; }
+  .card:not(.compacte) .debit-main:not(.fleche) :is(.debit-value, .trend-badge) { margin-left: -9px; }
+  @media (max-width: 359px) { .card:not(.compacte) .debit-main:not(.fleche) :is(.debit-value, .trend-badge) { margin-left: -4px; } }
+  .card:not(.compacte) .debit-main:not(.fleche) .debit-value { font-size: 1.15rem; line-height: 1.4rem; }
+  .card:not(.compacte) .debit-main:not(.fleche) .trend-badge { font-size: 0.6rem; padding: 3px 5px; letter-spacing: 0; }
+  @media (max-width: 340px) { .card:not(.compacte) .debit-main:not(.fleche) :is(.debit-value, .trend-badge) { margin-left: 0; } .card:not(.compacte) .debit-main:not(.fleche) .debit-value { font-size: 1rem; } }
+  .prevision-mini:has(+ .debit-main:not(.fleche)) { flex-shrink: 1 !important; min-width: 0; }   /* 320 px : la courbe cède la place à « Hors service » */
+  .fl-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* lu par VoiceOver */
+  .fl { width: 20px; height: 20px; margin: -1px 0; display: block; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+  .trend-up .fl { animation: flMonte 1.8s ease-in-out infinite; }
+  .trend-down .fl { animation: flDescend 1.8s ease-in-out infinite; }
+  @media (max-width: 360px) { .fl { width: 18px; height: 18px; margin: -1.5px 0; } .card:not(.compacte) .debit-main:not(.fleche) .trend-badge { padding: 2px 5px !important; } .sq-badge { height: 15px !important; } }
+  @keyframes flMonte { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-2px); } }
+  @keyframes flDescend { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
+  @media (prefers-reduced-motion: reduce) { .trend-up .fl, .trend-down .fl { animation: none; } }
+  /* v2.45, v3.17 : gabarit invisible (« 000.0 », mesuré dans la vraie police du téléphone) : la mini-prévision
+     (et son « N/D ») reste à la même place sur toutes les cartes. */
+  .dm-gabarit { grid-column: 1 / 3; grid-row: 3; visibility: hidden; height: 0; overflow: hidden; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
   .debit-value { font-size: 1.4rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+  .debit-value.long { font-size: 1.15rem; line-height: 1.4rem; }   /* 1000 m³/s et plus */
   .debit-unit { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.04em; }
 
   /* v1.76 : pastille teintée avec flèche, au lieu du bloc blanc éclatant */
@@ -448,14 +471,14 @@
   @media (max-width: 340px) {
     .cr-logo { display: none; }
     .site-title.brand { font-size: 1.08rem; }
-    .card .prevision-mini { width: 46px; margin-right: 2px; }   /* v2.84 : 70 px poussait « Descendante » hors de la carte (Bonaventure) ; la règle de 40 px plus haut ne s'appliquait pas */
+    .card .prevision-mini { width: 62px; margin-right: 0; }
     .debit-value.long { font-size: 1.12rem; }                 /* débit de crue, 1000 m³/s et plus */
     .ro-form > :not(.plein):is(input[type=date], input[type=time]) { grid-column: 1 / -1; }
     #jr-part .jr-part-bts .jr-btn { text-align: center; }
   }
 
   /* v2.95 : de 341 à 359 px, « m³/s » sortait de la carte (rivière épinglée, 100 m³/s et plus). */
-  @media (min-width: 341px) and (max-width: 359px) { .card .prevision-mini { width: 54px; margin-right: 2px; } .debit-value.long { font-size: 1.2rem; } }
+  @media (min-width: 341px) and (max-width: 359px) { .card .prevision-mini { width: 74px; margin-right: 2px; } }
 
   /* v2.92 : de 341 à 389 px, le saumon était rogné de 15 à 30 px ; la pastille CR lui laisse sa place. */
   @media (max-width: 389px) { .logo-area .cr-logo { display: none; } .logo-area { min-height: 42px; } }   /* hauteur gardée : le trait doré sous « Run » serait coupé */
@@ -463,7 +486,7 @@
   /* Mini-graphique prévision 4 jours - entre le nom et la valeur de débit */
   .prevision-mini {
     flex: 0 0 auto;
-    width: 70px;
+    width: 90px;
     margin-left: auto;
     margin-right: 8px;
     display: flex;
@@ -494,10 +517,9 @@
              background-size: 160px 100%; animation: sqLueur 1.3s linear infinite; }
   /* v2.95 : même hauteur que le vrai débit et la vraie pastille (un espace dans la même écriture) ; avant, la carte
      rapetissait de 14 px à l'arrivée du débit et toute la liste remontait. */
-  .sq-val { width: 78px; }
+  .sq-val { width: 65px; }
   .trend-badge.trend-sq { background: none; border: none; padding: 0; }
-  .sq-badge { width: 86px; padding: 3px 0; border-radius: 999px; }
-  @media (max-width: 360px) { .sq-badge { padding: 2px 0; } .sq-val { width: 54px; } }   /* 78 px poussait « Petite Cascapédia » sur deux lignes */
+  .sq-badge { width: 20px; height: 18px; border-radius: 6px; }
   .card.sq .prevision-mini { position: relative; }
   .card.sq .prevision-mini svg text { visibility: hidden; }
   .sq-prev { position: absolute; left: 8%; right: 8%; top: 9px; height: 10px; }
@@ -1604,7 +1626,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.16<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.17<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1808,7 +1830,7 @@ function nextMoon(type) {
 const GUIDE = [
   ['Les rivières', [
     '<b>Trois régions</b> : touche Gaspésie, Bas-St-Laurent ou Autres.',
-    '<b>Débit</b> : en m³/s, avec « Montante » ou « Descendante ». Les barres montrent les 24 dernières heures.',
+    '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. Les barres montrent les 24 dernières heures.',
     '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
@@ -4751,7 +4773,7 @@ function buildPrevisionMini(currentDebit, trend, prevision, stationId) {
   // - Prévision en erreur réseau
   // Sans ce placeholder, l'espace au-dessus du débit était vide et donnait
   // l'impression que la station était bogguée ou oubliée.
-  const W = 70, H = 28;
+  const l = window.innerWidth, W = l <= 340 ? 62 : l < 360 ? 74 : 90, H = 28;   // v3.17 : la place de « Descendante » (c'était 70)
   // SVG 70×28 — marges intérieures pour éviter que les points touchent les bords
   // Marges Y un peu plus grandes pour laisser place au halo du point d'aujourd'hui
   const padX = 5, padY = 5;
@@ -5104,14 +5126,13 @@ function renderCard(stationId) {
     const t = st.pata?.tendance;
     tb.style.display = t ? '' : 'none';
     if (!t) { tb.className = 'trend-badge trend-nd'; tb.textContent = ''; }   // v2.06 : vide le squelette
-    if (t === 'up')          { tb.className = 'trend-badge trend-up';   tb.textContent = 'Montante'; }
-    else if (t === 'down')   { tb.className = 'trend-badge trend-down'; tb.textContent = 'Descendante'; }
+    if (t === 'up' || t === 'down') tendFleche(tb, t);
     else if (t === 'stable') { tb.className = 'trend-badge trend-nd';   tb.textContent = 'Stable'; }
   }
   else if (horsService)         { tb.className = 'trend-badge trend-nd';   tb.textContent = telSansReseau ? 'N/D' : 'Hors service'; }
-  else if (st.trend === 'up')   { tb.className = 'trend-badge trend-up';   tb.textContent = 'Montante'; }
-  else if (st.trend === 'down') { tb.className = 'trend-badge trend-down'; tb.textContent = 'Descendante'; }
+  else if (st.trend === 'up' || st.trend === 'down') tendFleche(tb, st.trend);
   else                          { tb.className = 'trend-badge trend-nd';   tb.textContent = 'N/D'; }
+  tb.parentElement.classList.toggle('fleche', /trend-(up|down|sq)/.test(tb.className));   // v3.17
   cvBientot();   // v3.10 : la carte des rivières suit, si elle est ouverte
 
   // Sparkline historique — utilise le cache mémoire (évite localStorage à chaque render)
@@ -6221,6 +6242,11 @@ async function runObsCompleter() {
 }
 
 // ─── Construction cartes ──────────────────────────────────────────────────────
+// v3.17 : flèche animée. Jamais réécrite quand la tendance n'a pas changé : l'animation n'est pas coupée à chaque mise à jour.
+function tendFleche(tb, sens) {
+  const c = 'trend-badge trend-' + sens; if (tb.className === c && tb.querySelector('.fl')) return;
+  tb.className = c; tb.innerHTML = `<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="${sens === 'up' ? 'M12 20V4.5M5 11l7-7 7 7' : 'M12 4v15.5M5 13l7 7 7-7'}"/></svg><span class="fl-mot">${sens === 'up' ? 'Montante' : 'Descendante'}</span>`;
+}
 function buildCards() {
   const grid = document.getElementById('stationGrid');
   grid.innerHTML = '';
@@ -6263,12 +6289,10 @@ function buildCards() {
         </div>
         <div class="prevision-mini"></div>
         <div class="debit-main">
-          <div style="display:flex;align-items:baseline;justify-content:flex-end;gap:4px">
-            <div class="debit-value" style="color:var(--muted)">—</div>
-            <div class="debit-unit">${s.id === 'PATAPEDIA' ? 'po' : 'm³/s'}</div>
-          </div>
+          <div class="debit-value" style="color:var(--muted)">—</div>
+          <div class="debit-unit">${s.id === 'PATAPEDIA' ? 'po' : 'm³/s'}</div>
           <div class="trend-badge trend-nd">N/D</div>
-          <div class="trend-badge trend-down dm-gabarit" aria-hidden="true">Descendante</div>
+          <div class="dm-gabarit" aria-hidden="true">000.0</div>
         </div>
       </div>
       <div class="sparkline-row">
@@ -8258,7 +8282,8 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
-  '3.13': [
+  '3.17': [
+    '<b>Flèche du débit</b> : une flèche qui bouge remplace « Montante » et « Descendante ». Verte vers le haut : la rivière monte. Rouge vers le bas : elle descend. La courbe des 4 prochains jours est plus large.',
     '<b>Passage de la run</b> : le saumon remonte maintenant le vrai tracé de la rivière, à l\'échelle. Les distances sont mesurées le long de la rivière. À la Petite Cascapédia, les heures changent et la zone possible est plus étroite.',
     '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend, avec le courant qui avance. Touche une rivière pour ouvrir sa carte.',
     '<b>Actualiser</b> : le bouton est maintenant une flèche ronde, en haut. Il fait la même chose.',
