@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.15">
+<meta name="currentrun-version" content="3.16">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1604,7 +1604,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.15<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.16<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1837,7 +1837,7 @@ const GUIDE = [
     '<b>Réservations</b> : note tes voyages à venir. Touches-en une pour sa fiche : chaque jour en courbe, avec la marée, le lever, le coucher et la lune, même sans réseau. Barre jaune : la run traverse le secteur. Elles s\'effacent une fois passées.',
     '<b>Ta pêche ici</b> : dans la fiche d\'un voyage, tes saumons de la rivière, au débit du moment, avec la grosseur de la mouche. Carré plein : pris. Carré vide : échappé. À partir de 4 jours avant, tes saumons les plus proches du débit du moment. Dessous, tes notes sur la rivière.',
     '<b>Mon été</b> : dans le journal, un calendrier de la saison avec tes réservations et les lunes. Touche un voyage pour ouvrir sa fiche.',
-    '<b>Exporter</b> : le journal est seulement sur ton téléphone, comme tes observations de la run. Garde ce fichier dans Fichiers ou envoie-le-toi par courriel.',
+    '<b>Exporter</b> : le journal est seulement sur ton téléphone, comme tes observations de la run. Garde ce fichier dans Fichiers ou envoie-le-toi par courriel. Le journal te le rappelle quand des prises, des observations ou des notes n\'ont pas encore de copie.',
     '<b>Importer</b> : remet dans le journal les prises, les échappés, les réservations, les notes et les observations du fichier exporté, sans rien ajouter en double.'
   ]],
   ['L\'app', [
@@ -7779,17 +7779,22 @@ function jrChoisirSaison(sel) { jrSaison = sel.value; jrOuvrirJournal(); }
 // Le journal n'existe que sur ce téléphone. Rappel en haut du journal quand des
 // prises ne sont dans aucun export : 5 ou plus, ou au moins une et pas
 // d'export depuis 30 jours. « Plus tard » : de retour après 3 jours.
+// v3.16 : les observations de la run et les notes de rivière comptent aussi. L'heure de création d'une
+// observation est dans son id ; pour les notes, l'export garde leur texte (n) : une note changée redevient à garder.
 const JR_EXPORT = 'jr_export', JR_RAPPEL = 'jr_rappel_tard';
 function jrNonExportees(tout) {
-  let t = 0; try { t = (JSON.parse(lireStockage(JR_EXPORT) || 'null') || {}).t || 0; } catch (e) {}
-  return { t, n: tout.filter(p => !(p.cree <= t)).length };
+  let x = {}; try { x = JSON.parse(lireStockage(JR_EXPORT) || 'null') || {}; } catch (e) {}
+  const t = +x.t || 0, N = fpNotes(), p = tout.filter(p => !(p.cree <= t)).length, o = runObsLire().filter(o => !(parseInt(String(o.id).slice(1, 9), 36) <= t)).length, r = Object.keys(N).filter(k => !(x.n && x.n[k] === N[k])).length;
+  return { t, p, o, r, n: p + o + r };
 }
+const jrExportFait = () => safeSetItem(JR_EXPORT, JSON.stringify({ t: Date.now(), n: fpNotes() }));
 function jrRappelHtml(tout) {
-  const { t, n } = jrNonExportees(tout), mot = tout.some(p => p.res) ? 'entrée' : 'prise'; if (!n) return '';
+  const { t, p, o, r, n } = jrNonExportees(tout), mot = tout.some(p => p.res) ? 'entrée' : 'prise'; if (!n) return '';
   const tard = +(lireStockage(JR_RAPPEL) || 0); if (tard && Date.now() - tard < 3 * 86400000) return '';   // « Plus tard » : de retour après 3 jours (JP)
   if (n < 5 && t && Date.now() - t < 30 * 86400000) return '';
+  const L = [p && jrS(p, mot), o && jrS(o, 'observation') + ' de la run', r && jrS(r, 'note') + ' de rivière'].filter(Boolean), liste = L.length > 1 ? L.slice(0, -1).join(', ') + ' et ' + L[L.length - 1] : L[0];
   return `<div class="jr-rappel"><div class="t">SAUVEGARDE</div>
-    <p>${n > 1 ? `${n === tout.length ? 'Tes ' : ''}${n} ${mot}s ne sont` : n === tout.length ? (mot === 'prise' ? 'Ta prise n\'est' : 'Ton entrée n\'est') : `1 ${mot} n'est`} que sur ce téléphone. Si l'app est supprimée ou si tu changes de téléphone, ${n > 1 ? 'elles seraient perdues' : 'elle serait perdue'}. « Exporter » en garde une copie dans Fichiers ou iCloud.</p>
+    <p>${o || r || p !== tout.length ? `${liste} ${n > 1 ? 'ne sont' : 'n\'est'}` : n > 1 ? `Tes ${n} ${mot}s ne sont` : mot === 'prise' ? 'Ta prise n\'est' : 'Ton entrée n\'est'} que sur ce téléphone. Si l'app est supprimée ou si tu changes de téléphone, ${n > 1 ? 'elles seraient perdues' : 'elle serait perdue'}. « Exporter » en garde une copie dans Fichiers ou iCloud.</p>
     <div><button type="button" class="jr-btn" onclick="jrExporter()">Exporter</button><button type="button" class="jr-btn" onclick="jrRappelTard()">Plus tard</button></div></div>`;
 }
 function jrRappelTard() { safeSetItem(JR_RAPPEL, String(Date.now())); jrOuvrirJournal(); }
@@ -8007,7 +8012,7 @@ async function jrExporter() {
     const fichier = new File([blob], nom, { type: 'text/csv' });
     if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
       await navigator.share({ files: [fichier], title: nom });
-      safeSetItem(JR_EXPORT, JSON.stringify({ t: Date.now() }));   // v2.36
+      jrExportFait();   // v2.36
       if (document.querySelector('#jr-ecran .jr-rappel')) jrOuvrirJournal();
       return jrMsg(`${jrS(liste.length - ne, 'prise')} exportée${liste.length - ne > 1 ? 's' : ''}` + (ne ? ' · ' + jrS(ne, 'échappé') : '')
         + (obs.length ? ` · ${obs.length} observation${obs.length > 1 ? 's' : ''} de passage` : '')
@@ -8021,7 +8026,7 @@ async function jrExporter() {
   a.href = URL.createObjectURL(blob); a.download = nom;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  safeSetItem(JR_EXPORT, JSON.stringify({ t: Date.now() }));   // v2.36
+  jrExportFait();   // v2.36
   if (document.querySelector('#jr-ecran .jr-rappel')) jrOuvrirJournal();
   jrMsg('Fichier téléchargé.');
 }
@@ -8062,7 +8067,7 @@ async function jrImporter(input) {
   const tete = L[0].map(x => x.trim().toLowerCase()), col = k => tete.indexOf(k);
   if (['date', 'heure', 'riviere_id', 'longueur_po'].some(k => col(k) < 0))
     return jrMsg('Ce fichier ne vient pas du journal CurrentRun.', true);
-  const liste = jrLire(), ids = new Set(liste.map(p => p.id));
+  const liste = jrLire(), ids = new Set(liste.map(p => p.id)), toutGarde = !jrNonExportees(liste.filter(jrOk)).n;   // v3.16
   const obsL = runObsLire(), obsIds = new Set(obsL.map(o => o.id));   // v2.54
   const rsL = rsLire(), rsIds = new Set(rsL.map(x => x.id));   // v2.81
   let ajout = 0, echAjout = 0, deja = 0, rejet = 0, obsAjout = 0, rsAjout = 0, rsPasse = 0, ntAjout = 0;
@@ -8123,6 +8128,7 @@ async function jrImporter(input) {
   if (obsAjout && !runObsEcrire(obsL)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   if (ntAjout && !safeSetItem(FP_NOTES, JSON.stringify(notes))) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
   if (rsAjout && !rsEcrire(rsL)) return jrMsg('Import impossible : stockage de l\'iPhone plein ou bloqué.', true);
+  if (toutGarde && ajout + echAjout + obsAjout + ntAjout) jrExportFait();   // v3.16 : tout est dans le fichier importé
   jrOuvrirJournal();
   jrMsg((ajout || !echAjout ? `${jrS(ajout, 'prise')} ajoutée${ajout > 1 ? 's' : ''}` + (echAjout ? ' · ' + jrS(echAjout, 'échappé') : '') : `${jrS(echAjout, 'échappé')} ajouté${echAjout > 1 ? 's' : ''}`)
     + (obsAjout ? ` · ${obsAjout} observation${obsAjout > 1 ? 's' : ''} de passage` : '')
