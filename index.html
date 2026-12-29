@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.17">
+<meta name="currentrun-version" content="3.18">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -560,6 +560,17 @@
   .card.compacte .debit-main { margin-right: 46px; }
   .card.compacte .card-header { min-height: 34px; }
   .card.compacte .status-msg { min-height: 0; }
+  .card.compacte.expanded:not(.sans-debit) .status-msg { padding-right: 38px; }   /* v3.18 : le texte de la jauge passait sous l'épingle */
+  /* v3.18 : petits écrans. Un chiffre et son unité restent sur la même ligne ; noms au complet dans le bilan, « Mon été » et la liste de la carte. */
+  .dv-rain-mm, .dv-temp-eau, .dv-temp-air { white-space: nowrap; }
+  .card-header > div:first-child { flex-shrink: 1000; }   /* pas assez de place (texte agrandi sur Android) : le nom passe d'abord sur deux lignes, puis la courbe rétrécit ; le débit ne sort jamais de la carte */
+  .card .prevision-mini { flex-shrink: 1; min-width: 40px; }
+  @media (max-width: 359px) {
+    .dv-temp-eau, .dv-temp-air { font-size: 1.1rem !important; }
+    .dv-tides-content div > span:first-child:not(:only-child) { width: 19px !important; }
+    .dv-tides-content div > span:last-child:not(:only-child) { font-size: 0.66rem !important; }
+    .cv-l button { font-size: 0.72rem !important; }
+  }
   .card.compacte.sans-debit .debit-main, .card.compacte.sans-debit .status-msg { display: none; }
   .card.expanded .toggle-label {
     color: var(--accent);
@@ -794,7 +805,7 @@
   .ete-lune.pl{background:var(--accent); border-color:var(--accent)}
   .ete-voy{display:flex; align-items:center; gap:9px; width:100%; padding:9px 4px; border:none; border-top:1px solid rgba(var(--acc-rgb),0.18); background:none; font:inherit; font-size:0.72rem; color:var(--text); text-align:left; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent}
   .ete-voy i{width:10px; height:10px; border-radius:3px; background:var(--c); flex-shrink:0}
-  .ete-voy b{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .ete-voy b{min-width:0; line-height:1.2; overflow-wrap:anywhere}
   .ete-voy span{margin-left:auto; color:var(--muted); white-space:nowrap}
   .ete-voy em{color:var(--accent); font-style:normal}
   .ete-leg{display:flex; gap:18px; justify-content:center; margin:12px 16px 0; font-size:0.6875rem; color:var(--muted)}
@@ -1076,7 +1087,7 @@
   .bl-rec .l2{font-size:0.62rem; color:var(--muted); margin-top:2px; line-height:1.5; overflow-wrap:anywhere}
   .bl-barre{display:grid; grid-template-columns:minmax(0,40%) 1fr 22px; align-items:center; gap:8px; margin-top:9px; font-size:0.66rem}
   .bl-barre:first-child, .bl-leg + .bl-barre{margin-top:0}
-  .bl-barre .n{color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .bl-barre .n{color:var(--text); min-width:0; line-height:1.25; overflow-wrap:anywhere}
   .bl-barre .n small{display:block; font-size:0.52rem; color:var(--muted); overflow:hidden; text-overflow:ellipsis}
   .bl-barre .v{text-align:right; font-weight:700; color:var(--text)}
   .bl-piste{display:flex; height:9px; border-radius:2px; overflow:hidden}
@@ -1626,7 +1637,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.17<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.18<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1830,7 +1841,7 @@ function nextMoon(type) {
 const GUIDE = [
   ['Les rivières', [
     '<b>Trois régions</b> : touche Gaspésie, Bas-St-Laurent ou Autres.',
-    '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. Les barres montrent les 24 dernières heures.',
+    '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. Les barres montrent les 6 dernières heures, une aux 15 minutes.',
     '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
@@ -2990,8 +3001,32 @@ function mesuresRecentes(hist, heures) {
   });
 }
 
+// v3.18 : POINTES DE CAPTEUR. Vu dans le fichier du CEHQ le 28 déc. 2026 : la À Mars, à 9 m³/s, y passe à 79, 148 ou 240 m³/s
+// pour une seule mesure, une à trois fois par jour ; l'Escoumins, deux mesures de suite. Le Max et le Min les écartaient déjà
+// (v1.69), mais une pointe écrasait les barres pendant 6 h, donnait « Montante » pendant 45 min, faussait la variation et pouvait
+// être notée avec une prise. On retire une mesure à plus de 50 % de la médiane de ses voisines (2 de chaque côté, à 1 h ou moins) ;
+// à un bout de la série, des 4 plus proches. Une crue change plusieurs mesures de suite : elle passe.
+// Résultat gardé tant que la série ne change pas : une carte est redessinée souvent, sa série change aux 15 minutes.
+const PICS = new WeakMap();
+function histSansPics(L) {
+  if (!Array.isArray(L) || !L.length) return [];
+  const z = L[L.length - 1], cle = L.length + '|' + L[0].ts + '|' + z.ts + '|' + z.debit, g = PICS.get(L); if (g && g.cle === cle) return g.r;
+  const r = sansPics(L); PICS.set(L, { cle, r }); return r;
+}
+function sansPics(L, val = e => e.debit, tps = e => new Date(e.ts).getTime()) {
+  if (!Array.isArray(L) || L.length < 3) return L || [];
+  const V = L.map(val), T = L.map(tps), n = L.length;
+  return L.filter((e, k) => {
+    const m = Math.min(k, n - 1 - k, 2), a = m ? k - m : Math.max(0, k - 4), z = m ? k + m : Math.min(n - 1, k + 4), P = [];
+    for (let i = a; i <= z; i++) if ((m || i !== k) && Math.abs(T[i] - T[k]) <= 3660000) P.push(V[i]);
+    if (P.length < 3) return true;
+    if (!m) { const v = V[k ? k - 1 : 1]; if (V[k] <= v * 1.5 && V[k] >= v / 1.5) return true; }   // au bout : deux mesures de suite qui s'accordent sont gardées
+    P.sort((x, y) => x - y); const q = P.length >> 1, med = P.length % 2 ? P[q] : (P[q - 1] + P[q]) / 2;
+    return !(med > 0) || (V[k] <= med * 1.5 && V[k] >= med / 1.5);
+  });
+}
 function computeHistStats(stationId, currentDebit) {
-  const hist = state[stationId]._histCache;
+  const hist = histSansPics(state[stationId]._histCache);   // v3.18
   if (!hist || hist.length < 2) {
     return { trend: null, var24h: null, max24h: null, min24h: null };
   }
@@ -4766,6 +4801,8 @@ document.addEventListener('touchstart', e => {
   if (pmBulleEl && !(e.target && e.target.closest && e.target.closest('.prevision-mini, .pm-bulle'))) pmFermer();
 }, { capture: true, passive: true });
 
+// v3.18 : largeur de la page, la même que voient les règles « max-width ». window.innerWidth peut changer quand on zoome avec deux doigts.
+const largPage = () => document.documentElement.clientWidth || window.innerWidth;
 function buildPrevisionMini(currentDebit, trend, prevision, stationId) {
   // Placeholder N/D quand la prévision n'est pas disponible :
   // - Stations sans système de prévision CEHQ (ex. Escoumins)
@@ -4773,7 +4810,7 @@ function buildPrevisionMini(currentDebit, trend, prevision, stationId) {
   // - Prévision en erreur réseau
   // Sans ce placeholder, l'espace au-dessus du débit était vide et donnait
   // l'impression que la station était bogguée ou oubliée.
-  const l = window.innerWidth, W = l <= 340 ? 62 : l < 360 ? 74 : 90, H = 28;   // v3.17 : la place de « Descendante » (c'était 70)
+  const l = largPage(), W = l <= 340 ? 62 : l < 360 ? 74 : 90, H = 28;   // v3.17 : la place de « Descendante » (c'était 70)
   // SVG 70×28 — marges intérieures pour éviter que les points touchent les bords
   // Marges Y un peu plus grandes pour laisser place au halo du point d'aujourd'hui
   const padX = 5, padY = 5;
@@ -5143,7 +5180,7 @@ function renderCard(stationId) {
   // Une station hors service (Dartmouth) n'a plus que des barres fantômes, au
   // lieu de ses vieilles barres présentées comme actuelles.
   const hist = st._histCache || [];
-  const vals = mesuresRecentes(hist, 24).slice(-24).map(h => h.debit);
+  const vals = mesuresRecentes(histSansPics(hist), 24).slice(-24).map(h => h.debit);   // v3.18 : sans les pointes de capteur
   const sparkEl = card.querySelector('.spark-bars');
   if (sqBarres) {
     sparkEl.innerHTML = Array(24).fill('<div class="spark-bar sq-bloc"></div>').join('');
@@ -5327,7 +5364,7 @@ function renderCard(stationId) {
   // v1.75 : textContent (jamais innerHTML pour une valeur venue d'ailleurs) et
   // seulement de vrais nombres — un cache d'une ancienne version compris.
   // v1.76 : unité « mm » à côté du chiffre (le chiffre vient de toFixed : sûr)
-  if (rainMmEl) rainMmEl.innerHTML = Number.isFinite(st.rain) ? `${st.rain.toFixed(1)}<span class="d-unit"> mm</span>` : '—';
+  if (rainMmEl) rainMmEl.innerHTML = Number.isFinite(st.rain) ? `${st.rain.toFixed(st.rain >= 99.95 ? 0 : 1)}<span class="d-unit"> mm</span>` : '—';
   if (rainProbEl) rainProbEl.textContent = Number.isFinite(st.rainProb) ? `${st.rainProb}%` : '—';
   // v1.86 : pluie prévue sur 3 jours. Chiffres issus de nombres vérifiés dans
   // fetchWeather, jours tirés de dates AAAA-MM-JJ : innerHTML sûr.
@@ -5972,7 +6009,7 @@ function montVue(maint = Date.now()) {
   if (!montPleines().length) return titre + '<div class="mont-fenetre">Marées non disponibles. Reviens à la carte et actualise.</div>';
   const { deb, fin, enc, proch, auto, choix, pm, qd } = montChoix(maint), ajd = dateQc(maint), dedans = pm !== undefined && pm === enc;
   const puces = '<div class="mont-marees rv-choix">' + choix.map(p => `<button type="button" class="${p === pm ? 'sel' : ''}${p + fin * H1 < maint ? ' finie' : ''}" onclick="montChoisir(${p === auto ? null : p})">${montMs(p)}<small>${qd(p)}</small></button>`).join('') + '</div>';
-  const W = Math.max(240, Math.min(420, Math.min(innerWidth, 484) - 64)), K = montCarte(riv, W);
+  const W = Math.max(240, Math.min(420, Math.min(largPage(), 484) - 64)), K = montCarte(riv, W);
   const L = K.L.filter(f => !f.trace).map(f => { const [a, z] = montEcarts(riv, f); return { ...f, a, z, h: pm === undefined ? '' : Math.abs(a - z) < 0.02 ? montMs(pm + a * H1) : montMs(pm + a * H1) + '–' + montMs(pm + z * H1) }; });
   let phrase, riviere = '', poisson = '';
   const ici = dedans ? L.find(q => maint < enc + q.a * H1) : pm !== undefined && pm + fin * H1 < maint ? null : L[0];   // prochaine fosse
@@ -6728,7 +6765,7 @@ async function jrDebit(s, p, t) {
     }
   } else return undefined;
 
-  serie.sort((a, b) => a.t - b.t);
+  serie.sort((a, b) => a.t - b.t); serie = sansPics(serie, e => e.v, e => e.t);   // v3.18
   let pres = null;
   serie.forEach(e => { if (!pres || Math.abs(e.t - t) < Math.abs(pres.t - t)) pres = e; });
   if (pres && Math.abs(pres.t - t) <= 3 * 3600000) {
@@ -7537,7 +7574,7 @@ function rsExtremes(r) {
 // La journée de minuit à minuit : nuit, lever, coucher, marée, et la run en jaune (pâle hors des heures de pêche).
 // Entre deux marées, la hauteur suit un cosinus (forme habituelle) ; les heures et hauteurs écrites sont celles de la source.
 function fvCourbe(d, E, x, runs) {
-  const W = Math.max(230, Math.min(560, innerWidth - 60)), H = 116, t0 = msQc(d), t1 = msQc(decalerJourQc(d, 1)), X = t => (t - t0) / (t1 - t0) * W, u = 'c' + d.replace(/-/g, '');
+  const W = Math.max(230, Math.min(560, largPage() - 60)), H = 116, t0 = msQc(d), t1 = msQc(decalerJourQc(d, 1)), X = t => (t - t0) / (t1 - t0) * W, u = 'c' + d.replace(/-/g, '');
   const v = E.map(e => e[1]), bas = Math.min(...v), haut = Math.max(...v), Y = z => H - 24 - (z - bas) / Math.max(0.2, haut - bas) * (H - 62), n1 = z => z.toFixed(1), P = [];
   for (let i = 0; i < E.length - 1; i++) { const [a, b] = E[i], [c, e] = E[i + 1]; if (c < t0 || a > t1) continue; for (let k = 0; k <= 16; k++) { const f = k / 16; P.push(n1(X(a + (c - a) * f)) + ' ' + n1(Y(b + (e - b) * (1 - Math.cos(Math.PI * f)) / 2))); } }
   const autour = E.filter((e, i) => (E[i + 1] || [-Infinity])[0] > t0 && (E[i - 1] || [Infinity])[0] < t1);   // du dernier avant minuit au premier après
@@ -7693,7 +7730,7 @@ function fpBloc(r) {
     auj = proche && !pata && es.status === 'ok' && typeof es.debit === 'number' && es._shownIso && Math.abs(Date.now() - new Date(es._shownIso).getTime()) / 3600000 <= HORS_SERVICE_H ? es.debit : null;   // même règle que la carte : pas de vieux débit
   const an = P.map(p => p.date.slice(0, 4)).sort(); let g = '';
   if (D.length > 1) {
-    const v = D.map(val).concat(auj === null ? [] : [auj]), a = Math.floor(Math.min(...v)), z = Math.floor(Math.max(...v)), max = Math.floor((Math.min(innerWidth, 620) - 66) / 19), pas = Math.max(1, Math.ceil((z - a + 1) / max)), nb = Math.floor((z - a) / pas) + 1;
+    const v = D.map(val).concat(auj === null ? [] : [auj]), a = Math.floor(Math.min(...v)), z = Math.floor(Math.max(...v)), max = Math.floor((Math.min(largPage(), 620) - 66) / 19), pas = Math.max(1, Math.ceil((z - a + 1) / max)), nb = Math.floor((z - a) / pas) + 1;
     const C = Array.from({ length: nb }, () => []), rang = x => Math.floor((Math.floor(x) - a) / pas); D.forEach(p => C[rang(val(p))].push(p)); const ra = auj === null ? -1 : rang(auj);
     const hx = nE ? 12 : 9; C.forEach(c => c.sort((x, y) => !!y.res - !!x.res || (fpNo(y.mouche) || 0) - (fpNo(x.mouche) || 0)));
     g = `<div class="fp-g">${C.map((c, i) => `<div class="fp-c${i === ra ? ' auj' : ''}">${c.length > hx ? `<i>+${c.length - hx + 1}</i>` : ''}${c.slice(c.length > hx ? 1 - hx : 0).map(p => { const n = fpNo(p.mouche); const k = (n >= 7 ? 'p' : '') + (p.res ? ' e' : ''); return `<i${k ? ` class="${k.trim()}"` : ''}>${n && n < 100 ? n : '·'}</i>`; }).join('')}</div>`).join('')}</div>
@@ -8625,6 +8662,7 @@ function cvAller(id) {
   document.getElementById('card-' + id).scrollIntoView({ block: 'start', behavior: 'instant' });   // marge de .card : sous la barre de l'iPhone
 }
 window.addEventListener('resize', () => { if (jrVue === 'carte') cvNoms(); });
+['(max-width: 340px)', '(max-width: 359px)'].forEach(q => { try { matchMedia(q).addEventListener('change', () => STATIONS.forEach(s => scheduleRender(s.id))); } catch (e) {} });   // v3.18 : écran tourné, courbes à la bonne largeur
 // De retour dans l'app après un moment : images neuves.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && jrVue === 'radar' && radar && Date.now() - radar.lu >= RA.frais) raOuvrir(raRiv, raZ); });
 window.addEventListener('resize', () => { if (jrVue === 'radar') raPoints(); });
