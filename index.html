@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.19">
+<meta name="currentrun-version" content="3.20">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -517,6 +517,8 @@
   @keyframes eauR { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
   .eau-l { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--eau-trait); stroke-width: 1.8; stroke-linejoin: round; }
   .eau-l path { vector-effect: non-scaling-stroke; }
+  .eau-l .pt { stroke-dasharray: 2 5; stroke-linecap: round; }
+  .eau-trou { opacity: 0.3; }
   .eau-p { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -9px; border-radius: 50%; border: 1.5px solid var(--surface); }
   .eau-h { position: absolute; left: 0; right: 0; top: 39px; height: 11px; font-size: 0.5rem; letter-spacing: 0.02em; color: var(--muted); }
   .eau-h span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
@@ -1655,7 +1657,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.19<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.20<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1859,7 +1861,7 @@ function nextMoon(type) {
 const GUIDE = [
   ['Les rivières', [
     '<b>Trois régions</b> : touche Gaspésie, Bas-St-Laurent ou Autres.',
-    '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. L\'eau montre les 24 dernières heures, avec les heures écrites dessous ; le point est la dernière mesure.',
+    '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. L\'eau montre les 24 dernières heures, avec les heures écrites dessous ; le point est la dernière mesure. Un bout pâle avec un pointillé : il manque des mesures à ces heures-là.',
     '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
@@ -4933,7 +4935,8 @@ function buildPrevisionMini(currentDebit, trend, prevision, stationId) {
 
 // ─── L'eau des 24 dernières heures (v3.19) ────────────────────────────────────
 // Avant : 24 barres, une par mesure aux 15 minutes, donc 6 heures. Maintenant toutes les mesures des 24 dernières heures
-// (96 points), placées à leur vraie heure ; l'eau s'arrête là où il manque des mesures. Le point prend la couleur de la tendance.
+// (96 points), placées à leur vraie heure. v3.20 : là où il manque
+// plus d'une heure de mesures, eau pâle et pointillé (vu le 29 déc. 2026 : rien au CEHQ de 0 h à 3 h 15 pour la Bonaventure). Le point prend la couleur de la tendance.
 // Hauteur de 20 à 88 %. Du bruit de capteur ne doit pas remplir tout le dessin (v1.58, Bonaventure à l'étiage : 9,88 et 9,94,
 // deux valeurs seulement) : amplitude sous 0,5 % de la médiane, ou sous 2 % avec moins de 5 valeurs différentes, eau à mi-hauteur.
 function eauDessin(L, trend, fige) {
@@ -4944,10 +4947,13 @@ function eauDessin(L, trend, fige) {
   const max = Math.max(...V), min = Math.min(...V), med = [...V].sort((a, b) => a - b)[V.length >> 1] || 1, amp = (max - min) / med;
   const plat = amp < 0.005 || (new Set(V).size < 5 && amp < 0.02);
   const X = t => +((t - t0) / (t1 - t0) * 100).toFixed(2), Y = q => +(plat ? 50 : 100 - (20 + (q - min) / (max - min) * 68)).toFixed(1);
-  let forme = `${X(P[0].t)}% 100%`, trait = '';
+  let forme = `${X(P[0].t)}% 100%`, trait = '', trous = '', pointille = '';
   P.forEach((e, i) => {
-    const x = X(e.t), y = Y(e.q), trou = i && e.t - P[i - 1].t > 2 * 3600000;
-    if (trou) forme += `,${X(P[i - 1].t)}% 100%,${x}% 100%`;
+    const x = X(e.t), y = Y(e.q), trou = i && e.t - P[i - 1].t > 3600000;
+    if (trou) {
+      const x0 = X(P[i - 1].t), y0 = Y(P[i - 1].q); forme += `,${x0}% 100%,${x}% 100%`;
+      trous += `${trous ? ',' : ''}${x0}% 100%,${x0}% ${y0}%,${x}% ${y}%,${x}% 100%`; pointille += `M${x0} ${y0}L${x} ${y}`;
+    }
     forme += `,${x}% ${y}%`; trait += `${i && !trou ? 'L' : 'M'}${x} ${y}`;
   });
   forme += ',100% 100%';
@@ -4962,7 +4968,8 @@ function eauDessin(L, trend, fige) {
   }
   const col = fige ? 'var(--muted)' : trend === 'up' ? 'var(--up)' : trend === 'down' ? 'var(--down)' : 'var(--debit-color)';
   return `<div class="${fige ? 'fige' : ''}"><div class="eau" style="clip-path:polygon(${forme})"><i class="o1"></i><i class="o2"></i><i class="re"></i></div>`
-    + `<svg class="eau-l" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${trait}"/></svg>`
+    + (trous ? `<div class="eau eau-trou" style="clip-path:polygon(${trous})"></div>` : '')
+    + `<svg class="eau-l" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${trait}"/>${pointille ? `<path class="pt" d="${pointille}"/>` : ''}</svg>`
     + `<div class="eau-p" style="left:100%;top:${Y(V[V.length - 1])}%;background:${col}"></div>${heures ? `<div class="eau-h">${heures}</div>` : ''}</div>`;
 }
 
