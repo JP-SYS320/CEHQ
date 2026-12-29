@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.21">
+<meta name="currentrun-version" content="3.22">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1678,7 +1678,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.21<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.22<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1882,7 +1882,7 @@ function nextMoon(type) {
 const GUIDE = [
   ['Les rivières', [
     '<b>Trois régions</b> : touche Gaspésie, Bas-St-Laurent ou Autres.',
-    '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. L\'eau montre les 24 dernières heures, avec les heures écrites dessous ; le point est la dernière mesure. Un bout pâle avec un pointillé : il manque des mesures à ces heures-là.',
+    '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. L\'eau montre les 24 dernières heures, avec les heures écrites dessous ; le point est la dernière mesure. Presque plate : le débit bouge à peine. Grosse bosse : il a changé d\'au moins 30 %. Un bout pâle avec un pointillé : il manque des mesures à ces heures-là.',
     '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
@@ -4959,7 +4959,8 @@ function buildPrevisionMini(currentDebit, trend, prevision, stationId) {
 // Avant : 24 barres, une par mesure aux 15 minutes, donc 6 heures. Maintenant toutes les mesures des 24 dernières heures
 // (96 points), placées à leur vraie heure. v3.20 : là où il manque
 // plus d'une heure de mesures, eau pâle et pointillé (vu le 29 déc. 2026 : rien au CEHQ de 0 h à 3 h 15 pour la Bonaventure). Le point prend la couleur de la tendance.
-// Hauteur de 20 à 88 %. Du bruit de capteur ne doit pas remplir tout le dessin (v1.58, Bonaventure à l'étiage : 9,88 et 9,94,
+// Hauteur (v3.22) : elle suit la vraie variation des 24 heures. À 30 % et plus, de 20 à 88 % ; en dessous, racine carrée, centrée
+// (1 % : 12 % de la hauteur, 4 % : 25, 12 % : 43). Avant, toujours étirée au complet : 1 % avait l'air d'une crue. Du bruit de capteur ne doit pas remplir tout le dessin (v1.58, Bonaventure à l'étiage : 9,88 et 9,94,
 // deux valeurs seulement) : amplitude sous 0,5 % de la médiane, ou sous 2 % avec moins de 5 valeurs différentes, eau à mi-hauteur.
 function eauDessin(L, trend, fige) {
   const P = L.map(e => ({ q: e.debit, t: new Date(e.ts).getTime() })).filter(e => Number.isFinite(e.q) && Number.isFinite(e.t)).sort((a, b) => a.t - b.t);
@@ -4968,7 +4969,8 @@ function eauDessin(L, trend, fige) {
   const t0 = t1 - P[0].t >= 20 * 3600000 ? P[0].t : t1 - 86400000, V = P.map(e => e.q);
   const max = Math.max(...V), min = Math.min(...V), med = [...V].sort((a, b) => a - b)[V.length >> 1] || 1, amp = (max - min) / med;
   const plat = amp < 0.005 || (new Set(V).size < 5 && amp < 0.02);
-  const X = t => +((t - t0) / (t1 - t0) * 100).toFixed(2), Y = q => +(plat ? 50 : 100 - (20 + (q - min) / (max - min) * 68)).toFixed(1);
+  const haut = 68 * Math.min(1, Math.sqrt(amp / 0.3)), bas = 54 - haut / 2;
+  const X = t => +((t - t0) / (t1 - t0) * 100).toFixed(2), Y = q => +(plat ? 50 : 100 - (bas + (q - min) / (max - min) * haut)).toFixed(1);
   let forme = `${X(P[0].t)}% 100%`, trait = '', trous = '', pointille = '';
   P.forEach((e, i) => {
     const x = X(e.t), y = Y(e.q), trou = i && e.t - P[i - 1].t > 3600000;
@@ -8417,7 +8419,7 @@ const NOUVEAUTES = {
   // 3 dernières versions des amis encore en 2.40.
   '3.17': [
     '<b>La montaison</b> : sur la Matane et la Mitis, touche la section « Montaisons » de la carte dépliée pour voir la saison jour par jour.',
-    '<b>Eau des 24 dernières heures</b> : elle remplace les barres, avec les heures écrites dessous.',
+    '<b>Eau des 24 dernières heures</b> : elle remplace les barres, avec les heures écrites dessous. Plus la bosse est haute, plus le débit a changé.',
     '<b>Flèche du débit</b> : une flèche qui bouge remplace « Montante » et « Descendante ». Verte vers le haut : la rivière monte. Rouge vers le bas : elle descend. La courbe des 4 prochains jours est plus large.',
     '<b>Passage de la run</b> : le saumon remonte maintenant le vrai tracé de la rivière, à l\'échelle. Les distances sont mesurées le long de la rivière. À la Petite Cascapédia, les heures changent et la zone possible est plus étroite.',
     '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend, avec le courant qui avance. Touche une rivière pour ouvrir sa carte.',
