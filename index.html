@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.14">
+<meta name="currentrun-version" content="3.15">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1604,7 +1604,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.14<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.15<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1819,7 +1819,7 @@ const GUIDE = [
   ]],
   ['Marées et lunes', [
     '<b>Marées</b> : dans la carte ouverte. HM = pleine mer, BM = basse mer. La prochaine est surlignée.',
-    '<b>Passage de la run</b> : sur la Sainte-Anne et la Petite Cascapédia, un saumon montre où serait la run en ce moment, sur le vrai tracé de la rivière, et à quelle heure elle arriverait à chaque fosse. C\'est une estimation d\'après la marée. Touche une autre pleine mer, même celle de demain, pour voir ses heures. « Détails par fosse » donne les distances. Tu peux aussi y noter tes observations.',
+    '<b>Passage de la run</b> : sur la Sainte-Anne et la Petite Cascapédia, un saumon montre où serait la run en ce moment, sur le vrai tracé de la rivière, et à quelle heure elle arriverait à chaque fosse. C\'est une estimation d\'après la marée. Touche une autre pleine mer, même celle de demain, pour voir ses heures. « Détails par fosse » donne les distances. Tu peux aussi y noter tes observations ; « Exporter », dans le journal, les garde.',
     '<b>Lunes</b> : touche la barre NL et PL en haut pour les dates de juin à septembre.'
   ]],
   ['Fosses et droits', [
@@ -1837,8 +1837,8 @@ const GUIDE = [
     '<b>Réservations</b> : note tes voyages à venir. Touches-en une pour sa fiche : chaque jour en courbe, avec la marée, le lever, le coucher et la lune, même sans réseau. Barre jaune : la run traverse le secteur. Elles s\'effacent une fois passées.',
     '<b>Ta pêche ici</b> : dans la fiche d\'un voyage, tes saumons de la rivière, au débit du moment, avec la grosseur de la mouche. Carré plein : pris. Carré vide : échappé. À partir de 4 jours avant, tes saumons les plus proches du débit du moment. Dessous, tes notes sur la rivière.',
     '<b>Mon été</b> : dans le journal, un calendrier de la saison avec tes réservations et les lunes. Touche un voyage pour ouvrir sa fiche.',
-    '<b>Exporter</b> : le journal est seulement sur ton téléphone. Garde ce fichier dans Fichiers ou envoie-le-toi par courriel.',
-    '<b>Importer</b> : remet dans le journal les prises, les échappés, les réservations et les notes du fichier exporté, sans rien ajouter en double.'
+    '<b>Exporter</b> : le journal est seulement sur ton téléphone, comme tes observations de la run. Garde ce fichier dans Fichiers ou envoie-le-toi par courriel.',
+    '<b>Importer</b> : remet dans le journal les prises, les échappés, les réservations, les notes et les observations du fichier exporté, sans rien ajouter en double.'
   ]],
   ['L\'app', [
     '<b>Actualiser</b> : l\'app se met à jour quand tu y reviens ; la flèche ronde, en haut, sert à forcer. « MAJ » donne l\'heure des dernières données. « Sans réponse » : les sources sont en panne, pas ton téléphone.',
@@ -6168,7 +6168,7 @@ function runObsLigne(o, riv) {
 function runObsBloc(riv) {
   const st = montStation, liste = runObsLire().filter(o => o.st === st).sort((a, b) => b.t - a.t);
   let h = `<div class="mont-bloc"><div class="detail-label" style="margin-top:0">Mes observations</div>
-    <div class="mont-note" style="margin-top:4px">Saumon vu en montaison : la fosse et l'heure. L'écart avec le calcul s'affiche ; on recalibre ensemble quand il y en a assez.</div>`;
+    <div class="mont-note" style="margin-top:4px">Saumon vu en montaison : la fosse et l'heure. L'écart avec le calcul s'affiche ; on recalibre ensemble quand il y en a assez.<br>Elles restent sur ton téléphone. « Exporter », dans le journal, les garde avec tes prises.</div>`;
   if (runObsForm) {
     const der = (liste[0] && liste[0].n) || null, ancre = parseInt(String((riv.fosses.find(f => f.ancre) || {}).num || '').replace(/\D/g, ''), 10);
     const choix = der || ancre, maint = Date.now(), q = partiesQc(maint);
@@ -7840,7 +7840,7 @@ function jrOuvrirJournal(msg) {
       <button type="button" class="jr-btn" onclick="document.getElementById('jr-fichier').click()">Importer</button></div>
     <input type="file" id="jr-fichier" accept=".csv,text/csv,text/plain" style="display:none" onchange="jrImporter(this)">
     <div class="jr-msg" id="jr-msg2"></div>
-    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier (prises, échappés, réservations et notes) à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
+    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier (prises, échappés, réservations, notes et observations de la run) à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
   jrMontrer(`Mon <b>journal</b><span>${jrFiltre ? 'Prises de ' + jrEsc(jrFiltre) : 'Prises notées sur cet iPhone'}</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
