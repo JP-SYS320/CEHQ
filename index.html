@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.13">
+<meta name="currentrun-version" content="3.14">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1604,7 +1604,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.13<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.14<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -5860,8 +5860,10 @@ const MONT_RIVIERES = {
   // ── PETITE CASCAPÉDIA — secteur B ───────────────────────────────────────
   // UNE SEULE observation : la fosse Home à PM+1h. La vitesse s'en déduit
   // directement — si la run part à PM+dep, elle vaut 14,29/(1−dep) — et elle
-  // se prolonge au-dessus, la pente ne changeant pas dans le secteur B
-  // (3,2 m/km, comparable au tronçon BAS de la Sainte-Anne, pas au haut).
+  // est SUPPOSÉE se prolonger au-dessus (jamais observé) : la pente y est d'environ 2,0 m/km, comme
+  // le bas de la Sainte-Anne (2,2), pas comme le haut (5,1), où la run ralentit à ~1,1 km/h.
+  // v3.14 : pentes refaites avec les distances par la rivière (c'était écrit 3,2). Recoupement :
+  // fosse aux Fers (13,87 km) et Home (14,29 km) sont à la même distance de la mer, toutes deux à PM+1h.
   // L'incertitude vient de l'heure de départ : au plus tôt à la basse mer (PM−6h12 ;
   // JP, 28 déc. 2026 : la run entre seulement à la marée montante), au plus tard à PM−4h57,
   // pour ne pas dépasser les vitesses OBSERVÉES en télémétrie sur saumon adulte en rivière
@@ -5888,13 +5890,15 @@ const MONT_RIVIERES = {
       {num:'F34', lat:48.322889, lng:-65.735637, el:56, trace:true, km:30.22},
       {num:'B39', nom:'Big Eddy',   lat:48.343908, lng:-65.748921, el:60, km:33.84, pos:[16,-4]},
     ],
-    note: 'Ancrage : la run atteint la fosse <b>Home à PM+1h</b>, observé sur les '
-        + 'grandes marées. Cette observation donne directement la vitesse, qui se '
-        + 'prolonge au-dessus puisque la pente ne change pas dans le secteur '
-        + '(3,2 m/km — comparable au tronçon <i>bas</i> de la Sainte-Anne, pas au '
-        + 'haut). L\'écart affiché vient de l\'heure de départ, inconnue : au plus tôt à la basse mer, '
-        + 'parce que la run entre à la marée montante, et assez tôt pour ne pas dépasser les vitesses de montaison '
-        + 'observées par télémétrie (Penobscot : 0,04 à 2,4 km/h, médiane 1,0) : <b>1,98 à 2,40 km/h</b>.<br><br>Marées de <b>Carleton</b>, à ~30 km à l\'ouest : la '
+    note: '<b>Ce qui est observé :</b> la run atteint la fosse <b>Home à PM+1h</b>, sur les grandes marées. '
+        + 'La fosse aux Fers, à la Sainte-Anne, est à la même distance de la mer (14 km) et la run y arrive aussi à PM+1h.<br><br>'
+        + '<b>La vitesse, de la mer à Home :</b> <b>1,98 à 2,40 km/h</b>. L\'heure de départ est inconnue : au plus tôt '
+        + 'à la basse mer, parce que la run entre à la marée montante, et assez tôt pour ne pas dépasser les vitesses de montaison '
+        + 'observées par télémétrie (Penobscot : 0,04 à 2,4 km/h, médiane 1,0).<br><br>'
+        + '<b>Ce qui est supposé :</b> au-dessus de Home, la run garde cette vitesse. La pente y est d\'environ 2 m par km, '
+        + 'comme dans le bas de la Sainte-Anne ; dans le haut, à 5 m par km, elle ralentit. Personne ne l\'a vérifié ici : '
+        + 'plus on monte, moins l\'heure est sûre. Si la run ralentit, elle arrive plus tard à Salmon, et surtout à <b>Big Eddy</b>.<br><br>'
+        + 'Marées de <b>Carleton</b>, à ~30 km à l\'ouest : la '
         + 'pleine mer y arrive une quinzaine de minutes après New Richmond. '
         + 'Distances mesurées depuis la pointe Taylor, à l\'embouchure.'
   },
