@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.20">
+<meta name="currentrun-version" content="3.21">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -386,6 +386,27 @@
   .card:active { transform: scale(0.99); }
   .card.expanded { border-color: var(--accent); }
 
+  /* v3.21 : la montaison au fil de la saison (Matane, Mitis). La section de la carte ouvre la page ; sa hauteur ne change pas. */
+  .dv-montaisons { cursor: pointer; position: relative; }
+  button.dv-mont-titre { background: none; border: 0; padding: 0; margin: 0; font-family: inherit; text-align: left; cursor: pointer; -webkit-appearance: none; appearance: none;
+    text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .ms-fl { position: absolute; right: 0; bottom: 12px; width: 13px; height: 13px; fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  @media (max-width: 300px) { .ms-fl { display: none; } }
+  .ms-f { margin: 14px 16px 0; }
+  .ms-t { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .ms-g { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  .ms-g b { font-size: 2.2rem; line-height: 1; color: var(--debit-color); }
+  .ms-g span { font-size: 0.75rem; color: var(--muted); }
+  .ms-l { font-size: 0.75rem; line-height: 1.6; margin-top: 10px; color: var(--text); }
+  .ms-l i { font-style: normal; color: var(--muted); }
+  .ms-s { display: block; width: 100%; height: auto; overflow: visible; }
+  .ms-s text { font-family: inherit; font-size: 10.5px; fill: var(--muted); }
+  .ms-s .n { fill: var(--accent); }
+  .ms-d { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 0.68rem; color: var(--muted); }
+  .ms-d i { display: inline-block; width: 14px; border-top: 3px solid var(--accent); margin-right: 6px; vertical-align: middle; }
+  .ms-d .p { border-top: 2px dotted var(--muted); }
+  .ms-d .k { width: 10px; height: 10px; border: 0; border-radius: 2px; background: var(--accent); }
+  .ms-d .m { background: var(--debit-color); }
   /* v2.80 : « La run monte » : saut des montaisons (Mitis, Matane), sous le nom de la rivière */
   .run-monte{display:flex; align-items:center; gap:5px; margin-top:4px; white-space:nowrap; font-size:0.62rem; font-weight:700; letter-spacing:0.06em; color:#7fd8a0}
   .run-monte[hidden]{display:none}
@@ -1657,7 +1678,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.20<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.21<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1868,7 +1889,8 @@ const GUIDE = [
     '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue. D\'où il vient et sa force la plus élevée, pour les 3 prochains jours, vers le bas de la rivière. SO : sud-ouest. En jaune à partir de 20 km/h.',
     '<b>Radar</b> : touche « Radar météo », sous les rivières. La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive, et si c\'est en haut, au milieu ou en bas. Sur la carte, le bout de rivière touché s\'allume en blanc. Une carte pour la Gaspésie, une pour le Saguenay. Il faut du réseau.',
     '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
-    '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
+    '<b>La montaison</b> : sur la Matane et la Mitis, touche la section « Montaisons » de la carte dépliée. Tu vois la saison jour par jour, la comparaison avec l\'an passé et les saisons d\'avant.',
+    '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
   ]],
   ['Marées et lunes', [
     '<b>Marées</b> : dans la carte ouverte. HM = pleine mer, BM = basse mer. La prochaine est surlignée.',
@@ -4989,6 +5011,129 @@ function scheduleRender(stationId) {
 }
 
 // ─── Rendu carte ──────────────────────────────────────────────────────────────
+// ─── LA MONTAISON AU FIL DE LA SAISON (v3.21) ────────────────────────────────
+// Matane et Mitis : les comptes de la ZEC, jour par jour, du 1er juin au 30 septembre (122 jours). Le 29 déc. 2026, les deux sites
+// montraient 2026 au complet ; 2025 à la Matane vient de son PDF (montees_captures_2025.pdf). Ces saisons sont écrites ici ; les
+// suivantes sont lues sur les sites et gardées sur le téléphone (clé mont_saisons). Une journée : « grands/madeleineaux »,
+// « - » sans compte ; le nombre du début : jours après le 1er juin. tot : cumulatif publié (la somme des jours est à 1 près).
+// Mitis : totaux annuels avant 2018 laissés de côté, ils ne balancent pas (2017 : 610 grands + 430 madeleineaux, total publié 640).
+const MS_N = 122, MS_MOIS = ['juin', 'juillet', 'août', 'septembre'], MS_DEB = [0, 30, 61, 92];
+const MS = {
+  '021601': { nom: 'Matane', url: 'https://www.rivierematane.com/statistique-de-la-saison.html', tot: { 2026: [601, 835] },
+    jours: { 2025: '18|4/5 5/0 2/1 7/5 5/4 1/3 5/12 3/5 3/6 1/11 3/10 1/0 2/6 2/11 7/20 7/39 0/13 8/35 0/7 4/8 1/8 7/27 13/52 2/24 7/68 0/11 1/5 0/25 6/39 13/55 14/45 15/87 2/33 4/38 4/39 5/42 5/40 1/21 0/10 0/8 0/18 2/59 0/37 0/14 3/23 0/24 2/23 0/3 1/2 0/9 0/10 0/8 0/0 0/0 0/0 0/0 0/0 0/0 1/1 0/1 1/12 2/3 1/1 3/22 2/11 0/12 1/3 0/8 1/13 3/14 1/4 0/3 2/2 1/1 0/0 0/1 0/0 0/0 0/1 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/1 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0',
+      2026: '9|2/0 4/1 4/0 3/0 1/0 3/0 8/0 2/0 11/0 6/0 1/0 2/1 4/2 3/1 7/0 1/1 6/2 1/0 3/1 10/2 7/3 4/3 21/4 3/4 27/9 11/1 12/4 23/6 11/5 5/3 3/13 1/2 0/0 6/8 15/20 2/9 4/10 16/8 16/26 24/29 43/28 17/22 42/27 30/38 3/18 2/6 17/33 2/19 6/28 26/91 9/40 10/29 6/17 9/50 25/50 10/16 4/3 1/6 0/4 3/10 2/11 0/3 1/11 0/7 1/13 0/7 4/12 0/1 1/8 4/5 3/6 3/11 2/4 2/3 2/5 2/5 2/3 1/1 1/0 0/0 0/1 2/0 0/0 2/0 1/0 1/0 0/0 0/0 0/1 1/1 2/0 1/0 1/0 0/0 0/0 1/1 0/0 0/0 0/0 0/1 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0' },
+    ans: { 2013: [1683, 597], 2014: [755, 732], 2015: [1129, 1362], 2016: [1425, 2089], 2017: [1279, 863], 2018: [919, 1080], 2019: [1235, 760], 2020: [1675, 1010], 2021: [952, 1383], 2022: [1216, 1048], 2023: [689, 539], 2024: [282, 177], 2025: [198, 1221] } },
+  MITIS: { nom: 'Mitis', url: 'https://rivieremitis.com/informations/historique-des-montaisons', tot: {},
+    jours: { 2026: '9|1/0 3/0 4/0 3/0 0/0 4/0 6/0 5/0 2/0 0/0 15/0 7/0 0/1 1/1 7/1 9/1 9/4 11/1 13/1 18/1 39/1 15/3 0/0 0/0 0/0 0/0 23/10 25/5 24/14 19/10 20/10 8/4 15/4 9/5 14/29 11/18 11/15 11/14 8/11 5/12 6/10 7/8 13/14 2/12 6/20 6/12 3/14 6/18 6/22 7/17 2/19 6/22 3/11 2/12 1/10 1/9 0/6 4/8 0/5 2/8 0/0 0/0 0/0 3/12 3/1 2/2 0/0 0/0 4/2 3/1 1/2 2/1 1/1 2/1 0/0 1/0 0/0 - 0/0 2/1 0/0 1/1 1/2 1/0 0/0 0/2 2/1 0/0 0/0 1/0 1/0 0/0 0/0 0/0 0/0 0/0 0/0 1/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 0/0 1/0 0/0 0/0 0/0 0/0' },
+    ans: { 2018: [355, 642], 2019: [462, 430], 2020: [846, 802], 2021: [750, 1002], 2022: [1080, 457], 2023: [679, 124], 2024: [299, 168], 2025: [206, 744] } }
+};
+let msFiltre = 't', msPanne = false;
+const msLu = {};
+const msDecode = t => { const J = Array(MS_N).fill(null), [d, v] = String(t).split('|'); (v || '').split(' ').forEach((x, i) => { const m = /^(\d{1,4})\/(\d{1,4})$/.exec(x), k = +d + i; if (m && k < MS_N) J[k] = [+m[1], +m[2]]; }); return J; };
+const msEncode = J => '0|' + J.map(x => x ? x.join('/') : '-').join(' ');
+const msIndex = (mois, jour) => { const x = String(mois).toLowerCase(), k = x.startsWith('juin') ? 0 : x.startsWith('juil') ? 1 : x.startsWith('ao') ? 2 : x.startsWith('sep') ? 3 : -1, i = k < 0 ? -1 : MS_DEB[k] + jour - 1; return jour >= 1 && jour <= 31 && i < MS_N ? i : -1; };
+const msDate = i => { const k = MS_DEB.filter(d => d <= i).length - 1, j = i - MS_DEB[k] + 1; return `${j === 1 ? '1er' : j} ${MS_MOIS[k]}`; };
+const msStock = () => { try { const o = JSON.parse(lireStockage('mont_saisons') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+// Toutes les saisons connues d'une rivière : { 2026: { J, tot } }. Celles écrites dans l'app passent avant celles du téléphone.
+function msSaisons(id) {
+  const S = {}, g = msStock()[id] || {};
+  for (const a in g) if (/^20\d\d$/.test(a) && g[a] && typeof g[a].j === 'string') S[a] = { J: msDecode(g[a].j), tot: Array.isArray(g[a].t) && g[a].t.length === 2 && g[a].t.every(Number.isFinite) ? g[a].t : null };
+  for (const a in MS[id].jours) S[a] = { J: msDecode(MS[id].jours[a]), tot: MS[id].tot[a] || null };
+  for (const a in S) if (!S[a].J.some(x => x && x[0] + x[1])) delete S[a];
+  return S;
+}
+// Lit la page de la ZEC. Au début d'une saison, elle peut mêler les tableaux de deux années : chaque année est gardée à part.
+function msLire(id, html) {
+  const S = {}, mets = (a, i, g, m) => { if (i < 0) return; (S[a] = S[a] || { J: Array(MS_N).fill(null), t: null }).J[i] = [g, m]; };
+  const txt = c => c.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/gi, ' ').replace(/&ucirc;/gi, 'û').replace(/\s+/g, ' ').trim();
+  const lignes = t => (t.match(/<tr[\s\S]*?<\/tr>/gi) || []).map(r => (r.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(txt)), nb = x => /^\d{1,4}$/.test(x || '') ? +x : null;
+  if (id === 'MITIS') {
+    lignes(html).forEach(c => { const m = /^(\d{1,2})(?:er)? ([a-zûéè]+) (20\d\d)$/i.exec(c[0] || ''), g = nb(c[1]), p = nb(c[2]); if (m && (g !== null || p !== null)) mets(m[3], msIndex(m[2], +m[1]), g || 0, p || 0); });
+  } else {
+    const re = /Montaisons (juin|juillet|ao[^\s<]*|septembre)\s+(20\d\d)\s*<\/h\d>/gi; let m;
+    while ((m = re.exec(html))) {
+      const i = html.indexOf('<table', m.index), z = i < 0 ? -1 : html.indexOf('</table>', i); if (z < 0) continue;
+      const mois = /^ao/i.test(m[1]) ? 'août' : m[1];
+      lignes(html.slice(i, z)).forEach(c => { const j = nb(c[0]), g = nb(c[1]), p = nb(c[2]); if (j && (g !== null || p !== null)) mets(m[2], msIndex(mois, j), g || 0, p || 0); });
+    }
+    const k = html.toLowerCase().indexOf('grand total saison'), a = Object.keys(S).sort().pop();
+    if (k > 0 && a) {   // cumulatif publié, gardé seulement s'il est du même jour que le dernier compte
+      const c = lignes(html.slice(k, html.indexOf('</table>', k)))[0] || [], d = /^(\d{1,2})(?:er)? (\S+)/.exec(c[0] || ''), fin = S[a].J.reduce((f, x, i) => x ? i : f, -1);
+      if (d && msIndex(d[2], +d[1]) === fin) S[a].t = [nb(c[1]) || 0, nb(c[2]) || 0];
+    }
+  }
+  return S;
+}
+async function msCharger(id) {
+  const [a, m] = todayStr.split('-').map(Number), attendue = m >= 6 ? a : a - 1, S = msSaisons(id);
+  if (!(m >= 6 && m <= 10) && S[attendue]) return false;                     // hors saison, la dernière est déjà complète
+  if (msLu[id] && Date.now() - msLu[id] < 3600000) return false;
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetchProxy(MS[id].url, { cache: 'no-store', signal: ctl.signal }); if (!r.ok) throw 0;
+    const N = msLire(id, await r.text()), o = msStock(), g = o[id] = o[id] && typeof o[id] === 'object' ? o[id] : {}, n = J => J.filter(Boolean).length;
+    for (const y in N) if (!MS[id].jours[y] && (!g[y] || typeof g[y].j !== 'string' || n(N[y].J) >= n(msDecode(g[y].j)))) g[y] = { j: msEncode(N[y].J), t: N[y].t };
+    safeSetItem('mont_saisons', JSON.stringify(o)); msLu[id] = Date.now(); msPanne = false;
+  } catch (e) { msPanne = true; } finally { clearTimeout(t); }
+  return true;
+}
+function msOuvrir(id) {
+  if (!MS[id]) return;
+  msFiltre = 't'; msPanne = false; jrVue = 'mont:' + id; jrForm = null; msRendre(id); document.getElementById('jr-ecran').scrollTop = 0;
+  msCharger(id).then(neuf => { if (neuf && jrVue === 'mont:' + id) { const e = document.getElementById('jr-ecran'), y = e.scrollTop; msRendre(id); e.scrollTop = y; } });
+}
+function msFiltrer(id, f) {
+  const e = document.getElementById('jr-ecran'), y = e.scrollTop; msFiltre = f; msRendre(id); e.scrollTop = y;
+  const b = document.querySelector('.ms-f .on'); if (b) b.focus({ preventScroll: true });
+}
+function msRendre(id) {
+  const R = MS[id], S = msSaisons(id), an = Object.keys(S).sort().pop(), f = msFiltre, W = Math.min(largPage(), 620) - 66;
+  const vaut = x => !x ? 0 : f === 'g' ? x[0] : f === 'm' ? x[1] : x[0] + x[1], som = (J, n = MS_N) => J.slice(0, n).reduce((s, x) => s + vaut(x), 0);
+  const { J, tot } = S[an], fin = J.reduce((k, x, i) => x ? i : k, 0), finie = todayStr > `${an}-09-30`, total = tot ? vaut(tot) : som(J);
+  const av = S[an - 1], sorte = n => f === 'g' ? (n > 1 ? 'grands saumons' : 'grand saumon') : f === 'm' ? n > 1 ? 'madeleineaux' : 'madeleineau' : n > 1 ? 'saumons' : 'saumon';
+  const X = i => i / (MS_N - 1) * W, r1 = v => +v.toFixed(1);
+  // Date où la moitié est passée ; la meilleure journée.
+  const moitie = (L, v) => { const T = L.reduce((s, x) => s + v(x), 0); let c = 0; for (let i = 0; i < MS_N; i++) { c += v(L[i]); if (T && c >= T / 2) return msDate(i); } return ''; };
+  const best = J.reduce((b, x, i) => vaut(x) > vaut(J[b]) ? i : b, 0), g0 = x => x ? x[0] : 0, sj = (L, k) => L.slice(0, fin + 1).reduce((s, x) => s + (x ? x[k] : 0), 0);
+  const deux = (tot || [sj(J, 0), sj(J, 1)]), detail = f === 't' ? `${jrS(deux[0], 'grand')} · ${deux[1]} ${deux[1] > 1 ? 'madeleineaux' : 'madeleineau'}` : sorte(total);
+  let L;
+  if (finie) L = `${f === 'g' ? 'Moitié des grands passée' : f === 'm' ? 'Moitié des madeleineaux passée' : 'Moitié de la run passée'} : <b>${moitie(J, vaut)}</b>${av ? ` <i>(${moitie(av.J, vaut).replace(' ', '\u00a0')}\u00a0en\u00a0${an - 1})</i>` : ''}<br>`
+    + (f === 't' ? `Moitié des grands : <b>${moitie(J, g0)}</b><br>` : '') + `Meilleure journée : <b>${msDate(best)}</b>, ${vaut(J[best])} ${sorte(vaut(J[best]))}`;
+  else {
+    L = `Dernière journée : <b>${vaut(J[fin])}</b>${fin && J[fin - 1] ? ` <i>(la veille : ${vaut(J[fin - 1])})</i>` : ''}`;
+    if (av) L += `<br><i>À pareille date en ${an - 1} : ${som(av.J, fin + 1)}${f === 't' ? `, dont ${jrS(sj(av.J, 0), 'grand')}` : ''}</i>`;
+  }
+  const axe = H => MS_DEB.map((d, k) => `<line x1="${r1(X(d))}" x2="${r1(X(d))}" y1="0" y2="${H}" stroke="var(--muted)" stroke-opacity="0.2"/><text x="${r1(X(d) + 3)}" y="${H + 13}">${['juin', 'juil', 'août', 'sept'][k]}</text>`).join('');
+  // Courbe : tout ce qui est passé depuis le début, la saison d'avant en pointillé.
+  const cumul = (Q, n) => { let c = 0; return Q.slice(0, n).map(x => c += vaut(x)); }, A = cumul(J, finie ? MS_N : fin + 1), B = av ? cumul(av.J, MS_N) : [], haut = Math.max(1, ...A, ...B);
+  const pas = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find(p => haut / p <= 3.2) || 5000, z = Math.max(haut, pas * Math.ceil(haut / pas - 0.2)), H = 120, Y = v => H - v / z * H;
+  const trait = Q => Q.map((v, i) => `${i ? 'L' : 'M'}${r1(X(i))} ${r1(Y(v))}`).join(''); let grille = '';
+  for (let v = pas; v <= z; v += pas) grille += `<line x1="0" x2="${W}" y1="${r1(Y(v))}" y2="${r1(Y(v))}" stroke="var(--muted)" stroke-opacity="0.15"/><text x="${W}" y="${r1(Y(v) - 3)}" text-anchor="end">${v}</text>`;
+  const xf = r1(X(A.length - 1)), courbe = `<svg class="ms-s" viewBox="0 -14 ${W} ${H + 32}" role="img" aria-label="Montaison ${an} : ${total} au ${msDate(fin)}${av ? `. En ${an - 1} : ${B[MS_N - 1]} en tout` : ''}">${axe(H)}${grille}`
+    + (av ? `<path d="${trait(B)}" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="1 4" stroke-linecap="round"/>` : '')
+    + `<path d="${trait(A)}L${xf} ${H}L0 ${H}Z" fill="var(--accent)" opacity="0.13"/><path d="${trait(A)}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round"/>`
+    + (finie ? '' : `<circle cx="${xf}" cy="${r1(Y(A[A.length - 1]))}" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.5"/>`) + '</svg>';
+  // Barres : grands en bas, madeleineaux par-dessus.
+  const mj = Math.max(1, ...J.map(vaut)), h = v => v / mj * 84, lb = r1(Math.max(1.4, X(1) * 0.78));
+  const barres = `<svg class="ms-s" viewBox="0 -14 ${W} 114" role="img" aria-label="Meilleure journée : ${msDate(best)}, ${vaut(J[best])}">${axe(84)}`
+    + J.map((x, i) => { if (!vaut(x)) return ''; const a = f === 'm' ? 0 : h(x[0]), b = f === 'g' ? 0 : h(x[1]), px = r1(Math.min(X(i), W - lb)); return (a ? `<rect x="${px}" y="${r1(84 - a)}" width="${lb}" height="${r1(a)}" fill="var(--accent)"/>` : '') + (b ? `<rect x="${px}" y="${r1(84 - a - b)}" width="${lb}" height="${r1(b)}" fill="var(--debit-color)"/>` : ''); }).join('')
+    + `<text x="${r1(Math.min(W - 10, Math.max(10, X(best))))}" y="-4" text-anchor="middle">${mj}</text></svg>`;
+  // Une barre par saison (14 au plus).
+  const T = { ...R.ans }; for (const a in S) if (!T[a] || S[a].tot) T[a] = S[a].tot || [0, 1].map(k => S[a].J.reduce((s, x) => s + (x ? x[k] : 0), 0));
+  const Q = Object.keys(T).sort().slice(-14), ma = Math.max(1, ...Q.map(a => vaut(T[a]))), l = W / Q.length;
+  const saisons = `<svg class="ms-s" viewBox="0 -14 ${W} 102" role="img" aria-label="${Q.map(a => `${a} : ${vaut(T[a])}`).join(', ')}">` + Q.map((a, i) => { const v = vaut(T[a]), b = v / ma * 70, moi = a === an;
+    return `<rect x="${r1(i * l + l * 0.12)}" y="${r1(70 - b)}" width="${r1(l * 0.76)}" height="${r1(b)}" rx="2" fill="var(--accent)" opacity="${moi ? 1 : 0.4}"/><text x="${r1(i * l + l / 2)}" y="84" text-anchor="middle"${moi ? ' class="n"' : ''}>${a.slice(2)}</text>`
+      + (v === ma || moi ? `<text x="${r1(Math.min(W - 13, i * l + l / 2))}" y="${r1(66 - b)}" text-anchor="middle"${moi ? ' class="n"' : ''}>${v}</text>` : ''); }).join('') + '</svg>';
+  const bloc = (t, c) => `<div class="mont-bloc"><div class="ms-t">${t}</div>${c}</div>`;
+  jrMontrer(`Montaison <b>${R.nom}</b><span>Saison ${an}</span>`,
+    `<div class="jr-puces ms-f" role="group" aria-label="Saumons à montrer">${[['t', 'Tous'], ['g', 'Grands'], ['m', 'Madeleineaux']].map(([k, n]) => `<button type="button" class="${k === f ? 'on' : ''}" aria-pressed="${k === f}" onclick="msFiltrer('${id}','${k}')">${n}</button>`).join('')}</div>`
+    + bloc(finie ? `Saison ${an} terminée` : `Au ${msDate(fin)} ${an}`, `<div class="ms-g"><b>${total}</b><span>${detail}</span></div><div class="ms-l">${L}</div>`)
+    + bloc('Depuis le début de la saison', courbe + `<div class="ms-d"><span><i></i>${an}</span>${av ? `<span><i class="p"></i>${an - 1}</span>` : ''}</div>`)
+    + bloc('Chaque jour', barres + (f === 't' ? '<div class="ms-d"><span><i class="k"></i>Grands</span><span><i class="k m"></i>Madeleineaux</span></div>' : ''))
+    + bloc(`Les saisons depuis ${Q[0]}`, saisons)
+    + `<div class="jr-note" style="margin:12px 16px 0">${msPanne ? `Le site de la ZEC ne répond pas : comptes gardés sur ton téléphone. ` : ''}Comptes publiés par la ZEC de la rivière ${R.nom}.</div><div style="height:16px"></div>`);
+}
+
 // ─── v2.80 : « La run monte » (Mitis, Matane) ───────────────────────────────────────
 // Décisions de JP (21 déc. 2026) : le téléphone note chaque jour le cumul de la saison
 // lu sur le site de la ZEC ; la montaison d'une journée = cumul du jour − cumul de la
@@ -6425,11 +6570,12 @@ function buildCards() {
           <div class="d-sublabel" style="margin-top:4px">${MONT_RIVIERES[s.id].secteur}</div>
         </div>` : ''}
         ${s.id === '021601' || s.id === 'MITIS' ? `
-        <div class="detail-item dv-montaisons" style="margin-top:4px">
+        <div class="detail-item dv-montaisons" style="margin-top:4px" onclick="event.stopPropagation(); msOuvrir('${s.id}')">
           <div class="d-section-head">
             <div class="d-icon">${ICO.poisson}</div>
-            <div class="d-section-title dv-mont-titre">Montaisons saison ${anneeSaison()}</div>
+            <button type="button" class="d-section-title dv-mont-titre">Montaisons saison ${anneeSaison()}</button>
             <div class="dv-mont-date" style="font-size:0.5rem;color:var(--muted);margin-left:auto"></div>
+            <svg class="ms-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
           </div>
           <div class="d-row">
             <div class="d-col">
@@ -8270,6 +8416,7 @@ const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
   '3.17': [
+    '<b>La montaison</b> : sur la Matane et la Mitis, touche la section « Montaisons » de la carte dépliée pour voir la saison jour par jour.',
     '<b>Eau des 24 dernières heures</b> : elle remplace les barres, avec les heures écrites dessous.',
     '<b>Flèche du débit</b> : une flèche qui bouge remplace « Montante » et « Descendante ». Verte vers le haut : la rivière monte. Rouge vers le bas : elle descend. La courbe des 4 prochains jours est plus large.',
     '<b>Passage de la run</b> : le saumon remonte maintenant le vrai tracé de la rivière, à l\'échelle. Les distances sont mesurées le long de la rivière. À la Petite Cascapédia, les heures changent et la zone possible est plus étroite.',
