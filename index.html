@@ -2,13 +2,13 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.26">
+<meta name="currentrun-version" content="3.27">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
      Nouvelle source directe = l'ajouter dans connect-src (les autres passent par le worker).
      Placée APRÈS le numéro de version : la vérification de version ne lit que le premier Ko. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://currentrun-proxy.jptremblay18-cc2.workers.dev https://geoegl.msp.gouv.qc.ca https://api-iwls.dfo-mpo.gc.ca https://api.open-meteo.com https://archive-api.open-meteo.com https://www.licor.cloud https://geo.weather.gc.ca; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://currentrun-proxy.jptremblay18-cc2.workers.dev https://geoegl.msp.gouv.qc.ca https://inedit.geo.securite.gouv.qc.ca https://api-iwls.dfo-mpo.gc.ca https://api.open-meteo.com https://archive-api.open-meteo.com https://www.licor.cloud https://geo.weather.gc.ca; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- v2.09 : l'app a ses deux thèmes ; Safari (Adaptive Dark Mode, iOS 27.3) ne doit
      pas la repeindre. Placée avant tout style : le premier rendu est déjà dans le bon thème. -->
@@ -426,10 +426,15 @@
   .river-name { font-family: Georgia, serif; font-size: 1rem; font-weight: 700; line-height: 1.1; }
   .station-id { font-size: 0.56rem; color: var(--muted); opacity: 0.6; letter-spacing: 0.1em; margin-top: 2px; }   /* v1.76 : plus discret */
   html.clair .station-id { opacity: 0.85; }   /* v2.90 : lisible en plein soleil */
-  .station-id.resti, html.clair .station-id.resti { opacity: 1; letter-spacing: 0.02em; white-space: nowrap; }   /* v3.26 : Restigouche à Kedgwick, sous le nom de la Patapédia */
-  .resti b { color: var(--debit-color); font-size: 0.66rem; line-height: 0; }
-  .resti i { font-style: normal; font-weight: 700; font-size: 0.7rem; line-height: 0; }
-  @media (max-width: 374px) { .resti-k { display: none; } }   /* petits écrans : « Restigouche 168 m³/s », sinon la jauge glissait sous la flèche */
+  /* v3.27 : Restigouche à Kedgwick, une ligne dans la carte ouverte de la Patapédia, au-dessus de la température de l'eau */
+  .resti-l { display: flex; align-items: center; gap: 6px; margin-top: 4px; white-space: nowrap; }
+  .resti-v { margin-left: auto; display: flex; align-items: center; gap: 5px; font-size: 0.6rem; color: var(--muted); }
+  .resti-v b { font-size: 0.95rem; line-height: 1.2; color: var(--debit-color); }
+  .resti-l .trend-badge { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+  .resti-l .trend-badge::before { content: none; }
+  .resti-l .trend-badge:empty { display: none; }
+  .resti-l .fl { width: 17px; height: 17px; }
+  @media (max-width: 374px) { .resti-k { display: none; } }   /* petits écrans : « Restigouche » */
   /* v3.17 : la flèche animée remplace « Montante » et « Descendante », à côté de l'unité, sous le débit. Sans flèche
      (« Stable », « Hors service », « N/D »), l'unité reste à droite du débit et la pastille dessous. */
   .debit-main { display: grid; grid-template-columns: 1fr auto; column-gap: 6px; justify-items: end; align-items: baseline; text-align: right; flex-shrink: 0; }
@@ -1685,7 +1690,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.26<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.27<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1891,7 +1896,7 @@ const GUIDE = [
     '<b>Trois régions</b> : touche Gaspésie, Bas-St-Laurent ou Autres.',
     '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. L\'eau montre les 24 dernières heures, avec les heures écrites dessous ; le point est la dernière mesure. Presque plate : le débit bouge à peine. Grosse bosse : il a changé d\'au moins 30 %. Un bout pâle avec un pointillé : il manque des mesures à ces heures-là.',
     '<b>Débit prévu</b> : touche la petite courbe pour ouvrir la page : la pointe et son heure, la fourchette du CEHQ, et le débit de chaque jour. C\'est une estimation. La page reste lisible 2 jours sans réseau. Plus la petite courbe est haute, plus ça va changer.',
-    '<b>Patapédia</b> : elle n\'a pas de sonde. Le gros chiffre est la hauteur en pouces publiée par la CGRMP. Sous son nom, le débit de la Restigouche à Kedgwick, la rivière voisine. Si la Restigouche monte, la Patapédia monte probablement aussi, mais elle peut monter toute seule. Une heure à la place de « m³/s » : la mesure a plus de 3 heures.',
+    '<b>Patapédia</b> : elle n\'a pas de sonde. Le gros chiffre est la hauteur en pouces publiée par la CGRMP. Dans la carte ouverte, juste au-dessus de la température de l\'eau : le débit de la Restigouche à Kedgwick, la rivière voisine, et sa flèche. Si la Restigouche monte, la Patapédia monte probablement aussi, mais elle peut monter toute seule. Une heure à côté du débit : la mesure a plus de 3 heures.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
     '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue. D\'où il vient et sa force la plus élevée, pour les 3 prochains jours, vers le bas de la rivière. SO : sud-ouest. En jaune à partir de 20 km/h.',
@@ -3076,8 +3081,8 @@ function sansPics(L, val = e => e.debit, tps = e => new Date(e.ts).getTime()) {
     return !(med > 0) || (V[k] <= med * 1.5 && V[k] >= med / 1.5);
   });
 }
-function computeHistStats(stationId, currentDebit) {
-  const hist = histSansPics(state[stationId]._histCache);   // v3.18
+function computeHistStats(stationId, currentDebit, mesures) {   // v3.27 : mesures = une autre série que celle de la rivière (Restigouche)
+  const hist = histSansPics(mesures || state[stationId]._histCache);   // v3.18
   if (!hist || hist.length < 2) {
     return { trend: null, var24h: null, max24h: null, min24h: null };
   }
@@ -3695,28 +3700,49 @@ function derPatapedia() {
   if (Array.isArray(d.secteurs)) d.secteurs = d.secteurs.map(x => ({ ...x, auj: '—' }));
   return d;
 }
-// ─── v3.26 : Restigouche à Kedgwick, sur la carte de la Patapédia (Go de JP, 30 déc. 2026) ───
+// ─── v3.26 et v3.27 : Restigouche à Kedgwick, dans la carte ouverte de la Patapédia (décisions de JP, 30 déc. 2026) ───
 // La Patapédia n'a aucune sonde. Le fichier Vigilance déjà téléchargé contient la sonde fédérale 01BC001
-// (Restigouche, juste sous la Kedgwick, bassin voisin) : AUCUNE requête de plus. Ce n'est PAS le débit de la
-// Patapédia : toujours nommée, jamais convertie. Mesures gardées 24 h pour la flèche et le hors réseau.
-const RESTI = '01BC001';
+// (Restigouche, juste sous la Kedgwick, bassin voisin). Ce n'est PAS le débit de la Patapédia : toujours nommée,
+// jamais convertie. Mesures gardées 24 h pour la flèche et le hors réseau.
+// La flèche a besoin des dernières heures : le fichier de la page officielle Vigilance (3 jours, une mesure par
+// heure, UTC) est lu SEULEMENT quand la carte est ouverte, au plus aux 15 min. Adresse non documentée : si elle ne
+// répond plus, le débit reste et la flèche se contente des mesures vues par l'app.
+const RESTI = '01BC001', RESTI_URL = 'https://inedit.geo.securite.gouv.qc.ca/station_details_readings_api?id=eq.542&select=valeurs_deb';
+let restiSuivante = 0;
+const restiBon = (d, t) => Number.isFinite(d) && d >= 0 && d <= 10000 && Number.isFinite(t) && Date.now() - t < 86400000 && t - Date.now() < 7200000;
 function restiLire() {
-  try { const L = JSON.parse(lireStockage('resti_hist') || '[]'), n = Date.now();
-    return Array.isArray(L) ? L.filter(e => e && Number.isFinite(e.d) && Number.isFinite(e.t) && n - e.t < 86400000 && e.t - n < 7200000).sort((a, b) => a.t - b.t) : []; } catch (e) { return []; }
+  try { const L = JSON.parse(lireStockage('resti_hist') || '[]');
+    return Array.isArray(L) ? L.filter(e => e && restiBon(e.d, e.t)).sort((a, b) => a.t - b.t) : []; } catch (e) { return []; }
+}
+function restiAjouter(N) {
+  const L = restiLire(), vus = new Set(L.map(e => e.t)), n = N.filter(e => restiBon(e.d, e.t) && !vus.has(e.t)); if (!n.length) return;
+  safeSetItem('resti_hist', JSON.stringify([...L, ...n].sort((a, b) => a.t - b.t).slice(-96)));
 }
 function restiNoter() {
   const p = wfsIndex && wfsIndex[RESTI] && wfsIndex[RESTI].properties; if (!p) return;
-  const d = parseFloat(String(p.dern_valeur_deb ?? '').replace(',', '.')), t = Date.parse(normDateMSP(p.dern_date_prise_valeur_utc) || '');
-  if (!Number.isFinite(d) || d < 0 || d > 10000 || !Number.isFinite(t)) return;
-  const L = restiLire(); if (L.some(e => e.t === t)) return;
-  safeSetItem('resti_hist', JSON.stringify([...L, { d, t }].sort((a, b) => a.t - b.t).slice(-96)));
+  restiAjouter([{ d: parseFloat(String(p.dern_valeur_deb ?? '').replace(',', '.')), t: Date.parse(normDateMSP(p.dern_date_prise_valeur_utc) || '') }]);
 }
-// Flèche : la dernière mesure contre la plus vieille des 24 h, à au moins 3 h d'écart et 2 % de différence. Sinon, rien.
-function restiHtml() {
-  const L = restiLire(), x = L[L.length - 1]; if (!x) return '';
-  const r = L[0], v = r.d > 0 && x.t - r.t >= 3 * 3600000 ? x.d / r.d - 1 : 0, q = partiesQc(x.t);
-  const fl = v >= 0.02 ? ' <i style="color:var(--up)" role="img" aria-label="Monte">↑</i>' : v <= -0.02 ? ' <i style="color:var(--down-texte)" role="img" aria-label="Descend">↓</i>' : '';
-  return `Restigouche <span class="resti-k">à Kedgwick </span><b>${x.d.toFixed(x.d >= 100 ? 0 : 1)}</b> ` + (Date.now() - x.t > 3 * 3600000 ? `à ${pad2(q.h)}:${pad2(q.mi)}` : 'm³/s') + fl;
+async function restiHistorique() {
+  if (Date.now() < restiSuivante || navigator.onLine === false) return;
+  restiSuivante = Date.now() + 2 * 60000;   // échec : nouvel essai après 2 min
+  const ctrl = new AbortController(), fin = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const r = await fetch(RESTI_URL, { cache: 'no-store', signal: ctrl.signal }); if (!r.ok) return;
+    const j = await r.json(), V = Array.isArray(j) && j[0] && j[0].valeurs_deb; if (!Array.isArray(V)) return;
+    restiAjouter(V.filter(Boolean).map(e => ({ d: typeof e.valeur === 'number' ? Math.round(e.valeur * 100) / 100 : NaN, t: Date.parse(normDateMSP(e.date_prise_valeur) || '') })));
+    restiSuivante = Date.now() + 15 * 60000; scheduleRender('PATAPEDIA');
+  } catch (e) {} finally { clearTimeout(fin); }
+}
+// Même règle de flèche que les autres rivières (computeHistStats), avec au moins 3 h de mesures.
+function restiRendre(card) {
+  const v = card.querySelector('.resti-v'); if (!v) return;
+  const L = restiLire(), x = L[L.length - 1], tb = v.querySelector('.trend-badge'); let h = 'N/D', sens = null;
+  if (x) {
+    const q = partiesQc(x.t); h = `<b>${x.d.toFixed(x.d >= 100 ? 0 : 1)}</b> m³/s` + (Date.now() - x.t > 3 * 3600000 ? ` à ${pad2(q.h)}:${pad2(q.mi)}` : '');
+    if (x.t - L[0].t >= 3 * 3600000) sens = computeHistStats('PATAPEDIA', x.d, L.map(e => ({ debit: e.d, ts: new Date(e.t).toISOString() }))).trend;
+  }
+  const t = v.querySelector('.resti-n'); if (t._h !== h) { t._h = h; t.innerHTML = h; }
+  if (sens === 'up' || sens === 'down') tendFleche(tb, sens); else if (tb.innerHTML) { tb.className = 'trend-badge trend-nd'; tb.innerHTML = ''; }
 }
 const derPrevision = id => { const o = derLire('prev_' + id, 2); return o && Array.isArray(o.data) ? o.data : null; };
 async function fetchMontaisons(stationId) {
@@ -5404,8 +5430,6 @@ function renderCard(stationId) {
   // Message statut
   const msg = card.querySelector('.status-msg');
   if (stationId === 'PATAPEDIA') {
-    const rt = card.querySelector('.resti-t'), rh = restiHtml();   // v3.26
-    if (rt) { const h = rh || 'JAUGE CGRMP'; if (rt._h !== h) { rt._h = h; rt.innerHTML = h; } rt.parentNode.classList.toggle('resti', !!rh); }
     if (st.pata) {
       let t = st.pata.date ? `Jauge CGRMP du ${String(st.pata.date).replace(/ /g, ' ')}` : 'Jauge CGRMP';   // v3.26 : plus court, et une date ne se coupe plus en deux
       if (st.pata.prec) t += ` · ${`${st.pata.prec.date} : ${st.pata.prec.txt} po`.replace(/ /g, ' ')}`;
@@ -5434,6 +5458,7 @@ function renderCard(stationId) {
   if (!st.expanded) return;
 
   // ── Détail ──
+  if (stationId === 'PATAPEDIA') { restiRendre(card); restiHistorique(); }   // v3.27
   const fmt = v => v !== null ? v.toFixed(v >= 1000 ? 0 : 1) + '<span style="font-size:0.55rem;color:var(--muted);margin-left:2px;font-weight:400">m³/s</span>' : 'N/D';
 
   // v1.62 : hors service, ces trois chiffres décriraient des mesures vieilles de
@@ -6499,7 +6524,7 @@ function buildCards() {
     const nameHtml = sansCehq
       ? s.name
       : `<a href="${cehqUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="rn-l">${s.name}</a>`;
-    const sousTitre = s.id === 'PATAPEDIA' ? '<span class="resti-t">JAUGE CGRMP</span>'
+    const sousTitre = s.id === 'PATAPEDIA' ? "JAUGE CGRMP"
                     : s.id === 'MITIS'     ? 'AUCUNE STATION CEHQ'
                     :                        `STATION ${s.id}`;
 
@@ -6632,6 +6657,7 @@ function buildCards() {
           </div>
           <div class="dv-pata-secteurs" style="margin-top:2px"></div>
         </div>` : ''}
+        ${s.cgrmp ? `<div class="detail-item resti-l"><div class="d-icon">${ICO.vague}</div><div class="d-section-title">Restigouche<span class="resti-k"> à Kedgwick</span></div><div class="resti-v"><span class="resti-n">—</span><span class="trend-badge trend-nd"></span></div></div>` : ''}
         ${s.licor ? `
         <div class="detail-item" style="margin-top:4px">
           <div class="d-section-head">
@@ -8510,7 +8536,7 @@ const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
   '3.17': [
-    '<b>Patapédia</b> : sous son nom, le débit de la Restigouche à Kedgwick, la rivière voisine. Ce n\'est pas le débit de la Patapédia, mais ça donne une idée si l\'eau monte dans le coin.',
+    '<b>Patapédia</b> : ouvre sa carte. Juste au-dessus de la température de l\'eau, le débit de la Restigouche à Kedgwick, la rivière voisine, avec sa flèche. Ce n\'est pas le débit de la Patapédia, mais ça donne une idée si l\'eau monte dans le coin.',
     '<b>Débit prévu</b> : touche la petite courbe à côté du débit. Une page montre la pointe qui s\'en vient, son heure, et les 6 prochains jours.',
     '<b>La montaison</b> : sur la Matane et la Mitis, touche la section « Montaisons » de la carte dépliée pour voir la saison jour par jour.',
     '<b>Eau des 24 dernières heures</b> : elle remplace les barres, avec les heures écrites dessous. Plus la bosse est haute, plus le débit a changé.',
