@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.22">
+<meta name="currentrun-version" content="3.23">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -513,15 +513,12 @@
     opacity: 0.85;
   }
   .prevision-mini svg { width: 100%; height: 28px; display: block; }
-  /* v2.72 : toucher la mini-prévision → bulle avec le débit prévu des 4 jours. Elle est
-     posée dans la carte, hors de la mini-prévision (transparente à 0,85) : elle reste opaque. */
-  .pm-bulle { position: absolute; z-index: 5; max-width: calc(100% - 12px); box-sizing: border-box;
-              background: var(--sub-bg); border: 1px solid var(--accent); border-radius: 6px;
-              padding: 4px 8px; font-size: 0.7rem; line-height: 1.5; color: var(--text); text-align: center;
-              box-shadow: 0 2px 10px rgba(0,0,0,0.45); cursor: pointer; }
-  .pm-bulle b { color: var(--debit-color); }
-  .pm-b-j { white-space: nowrap; }
-  .pm-b-u { color: var(--muted); font-size: 0.6rem; white-space: nowrap; }
+  /* v3.23 : page « Débit prévu » (elle remplace la bulle de la v2.72) */
+  .pv-j { display: grid; grid-template-columns: 34px 15px 52px 1fr; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(var(--acc-rgb),0.14); font-size: 0.8rem; }
+  .pv-j:last-child { border: 0; padding-bottom: 0; }
+  .pv-j svg { width: 15px; height: 15px; fill: none; stroke: var(--muted); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .pv-j .up { stroke: var(--up); } .pv-j .down { stroke: var(--down); }
+  .pv-j b { text-align: right; } .pv-j i { font-style: normal; font-size: 0.62rem; color: var(--muted); text-align: right; }
 
   /* v3.19 : l'eau des 24 dernières heures (dessin choisi par JP). La forme est découpée en pour cent : elle suit la largeur de
      l'écran sans être redessinée. Seuls trois calques glissent (transform) : la forme, le trait et les heures ne bougent pas. */
@@ -1678,7 +1675,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.22<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.23<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1883,7 +1880,7 @@ const GUIDE = [
   ['Les rivières', [
     '<b>Trois régions</b> : touche Gaspésie, Bas-St-Laurent ou Autres.',
     '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. L\'eau montre les 24 dernières heures, avec les heures écrites dessous ; le point est la dernière mesure. Presque plate : le débit bouge à peine. Grosse bosse : il a changé d\'au moins 30 %. Un bout pâle avec un pointillé : il manque des mesures à ces heures-là.',
-    '<b>Débit prévu</b> : touche la petite courbe pour voir les 4 prochains jours.',
+    '<b>Débit prévu</b> : touche la petite courbe pour ouvrir la page : la pointe et son heure, la fourchette du CEHQ, et le débit de chaque jour. Plus la petite courbe est haute, plus ça va changer.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
     '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue. D\'où il vient et sa force la plus élevée, pour les 3 prochains jours, vers le bas de la rivière. SO : sud-ouest. En jaune à partir de 20 km/h.',
@@ -3889,7 +3886,7 @@ async function fetchPrevision(stationId) {
         const nowHour = partiesQc(Date.now()).h;
         const crossed8h = cachedBefore8h && nowHour >= 8;
         // Cache valide si : <6h ET pas de passage par 8h depuis sa création
-        if (ageMs < 6 * 3600 * 1000 && !crossed8h) {
+        if (ageMs < 6 * 3600 * 1000 && !crossed8h && pvLire(stationId)) {   // v3.23 : la page veut tous les points
           return parsed.points;
         }
       }
@@ -3910,6 +3907,7 @@ async function fetchPrevision(stationId) {
     // la présence de points valides dans le tableau prevision.
     if (!Array.isArray(res.prevision) || !res.prevision.length) { marquerVide('prevision', stationId, true); return null; }
 
+    pvGarder(stationId, res.prevision);   // v3.23
     // Cibler 4 points : J+1, J+2, J+3, J+4 à midi local
     // Format datePrevision : "YYYY-MM-DD HH:MM:SS" en heure locale Toronto
     // v1.72 : jours visés = J+1 à J+4 DU QUÉBEC. Jours visés et points CEHQ
@@ -4806,42 +4804,95 @@ function prevJours(prevision) {
     .filter(p => Number.isFinite(p.off) && p.off >= 1 && p.off <= 4 && Number.isFinite(p.value) && !vus.has(p.off) && vus.add(p.off))
     .sort((a, b) => a.off - b.off);
 }
-// v2.72 : toucher la mini-prévision ouvre une bulle sous elle avec le débit prévu de
-// chaque jour (« Di 23.4 · Lu 25.1 · … m³/s »). Une seule bulle à la fois ; elle se
-// ferme après 6 s, en la touchant, en retouchant la courbe ou en touchant ailleurs.
-// Sans prévision (« N/D »), toucher la courbe ouvre la carte comme avant.
-let pmBulleEl = null, pmBulleT = 0;
-function pmFermer() { clearTimeout(pmBulleT); if (pmBulleEl) { pmBulleEl.remove(); pmBulleEl = null; } }
-function pmToucher(e, card) {
-  const t = e && e.target && e.target.closest ? e.target : null;
-  if (!t) return false;
-  if (t.closest('.pm-bulle')) { pmFermer(); return true; }
-  const pm = t.closest('.prevision-mini');
-  if (!pm || !pm.dataset.bulle) return false;
-  const deja = !!(pmBulleEl && pmBulleEl.parentNode === card);
-  pmFermer();
-  if (deja) return true;
-  const b = document.createElement('div');
-  b.className = 'pm-bulle'; b.setAttribute('role', 'status'); b.innerHTML = pm.dataset.bulle;
-  b.style.left = '0px';   // mesurée à gauche : toute la largeur de la carte est disponible
-  card.appendChild(b);
-  // Position dans la carte (repère : intérieur de la bordure) : centrée sous la courbe,
-  // à 6 px au moins des bords ; au besoin sur deux lignes (largeur max : carte − 12 px).
-  const rc = card.getBoundingClientRect(), rp = pm.getBoundingClientRect(), w = b.offsetWidth;
-  const x0 = rc.left + card.clientLeft, y0 = rc.top + card.clientTop;
-  b.style.top = Math.round(rp.bottom - y0 + 4) + 'px';
-  b.style.left = Math.round(Math.max(6, Math.min(card.clientWidth - w - 6, rp.left - x0 + rp.width / 2 - w / 2))) + 'px';
-  pmBulleEl = b; pmBulleT = setTimeout(pmFermer, 6000);
-  return true;
+// ─── LA PAGE « DÉBIT PRÉVU » (v3.23) ─────────────────────────────────────────
+// Le fichier du CEHQ (déjà lu) donne un débit prévu aux 3 heures sur près de 7 jours, avec une fourchette (q25MCS, q75MCS).
+// La petite courbe n'en garde que 4 ; la page montre tout. Points gardés 2 jours pour le bord de l'eau (der_pv54_{station}) :
+// [heure de montre du Québec, débit, bas, haut]. Avant (v2.72 à 3.22) : une bulle avec 4 chiffres.
+// La forme (pointe, montée, descente) vient de la prévision SEULE : le CEHQ peut partir plus haut ou plus bas que la mesure.
+const pvTous = {};
+const pvMontre = t => { const p = partiesQc(t); return Date.UTC(p.a, p.m - 1, p.j, p.h, p.mi || 0); };
+function pvLire(id) {
+  const o = pvTous[id] || derLire('pv54_' + id, 2), L = o && Array.isArray(o.data) ? o.data.filter(x => Array.isArray(x) && x.length === 4 && Number.isFinite(x[0]) && Number.isFinite(x[1])) : [];
+  return L.length > 1 && Date.now() - o._t < 2 * 86400000 ? { P: L, t: o._t } : null;
 }
-document.addEventListener('click', e => {
-  if (pmBulleEl && !(e.target && e.target.closest && e.target.closest('.prevision-mini, .pm-bulle'))) pmFermer();
-}, true);
-// v2.75 (audit) : sur iPhone, toucher une zone qui ne réagit pas (marge, en-tête) ne
-// produit pas de « click » : la bulle restait jusqu'à ses 6 s. Le simple contact suffit.
-document.addEventListener('touchstart', e => {
-  if (pmBulleEl && !(e.target && e.target.closest && e.target.closest('.prevision-mini, .pm-bulle'))) pmFermer();
-}, { capture: true, passive: true });
+function pvGarder(id, liste) {
+  const L = [], q = v => { const n = v === null || v === '' ? NaN : Number(v); return n >= 0 && n <= 10000 ? n : null; };
+  liste.forEach(p => { const m = p && /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(p.datePrevision || ''), v = p ? q(p.qMCS) : null; if (m && v !== null) L.push([Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]), v, q(p.q25MCS), q(p.q75MCS)]); });
+  L.sort((a, b) => a[0] - b[0]); if (L.length < 2) return;
+  pvTous[id] = { data: L, _t: Date.now() }; derGarder('pv54_' + id, L);
+  if (jrVue === 'prevu:' + id) { const e = document.getElementById('jr-ecran'), y = e.scrollTop; pvRendre(id); e.scrollTop = y; }
+}
+function pmToucher(e, card) {   // toucher la petite courbe ouvre la page ; sans prévision (« N/D »), la carte se déplie comme avant
+  const pm = e && e.target && e.target.closest ? e.target.closest('.prevision-mini') : null;
+  if (!pm || !pm.dataset.pv) return false;
+  pvOuvrir(card.dataset.id); return true;
+}
+function pvOuvrir(id) { jrVue = 'prevu:' + id; jrForm = null; pvRendre(id); document.getElementById('jr-ecran').scrollTop = 0; }
+function pvRendre(id) {
+  const st = state[id] || {}, S = STATIONS.find(x => x.id === id), g = pvLire(id), HR = 3600000, JR = 86400000, now = pvMontre(Date.now());
+  const O = mesuresRecentes(histSansPics(st._histCache || []), 24).map(e => ({ t: pvMontre(e.ts), v: e.debit })).filter(e => Number.isFinite(e.v)).sort((a, b) => a.t - b.t);
+  const lu = st._shownIso ? pvMontre(st._shownIso) : NaN;
+  if (st.debit !== null && Number.isFinite(st.debit) && now - lu < 24 * HR && (!O.length || lu > O[O.length - 1].t)) O.push({ t: lu, v: st.debit });
+  const T = (g ? g.P : (st.prevision || []).map(p => [p.ts, p.value, null, null])).map(([t, v, a, b]) => ({ t, v, a: a === null || b === null ? null : a, b: a === null ? null : b }));
+  const mes = O.length ? O[O.length - 1] : null, dep = mes && now - mes.t < 6 * HR ? mes.t : now;   // la prévision commence à la dernière mesure
+  const k = T.findIndex(x => x.t > dep), F = k < 0 ? [] : T.slice(k);
+  if (k > 0) { const a = T[k - 1], b = T[k], r = (dep - a.t) / (b.t - a.t), e = c => a[c] === null || b[c] === null ? null : a[c] + (b[c] - a[c]) * r; F.unshift({ t: dep, v: e('v'), a: e('a'), b: e('b') }); }
+  const N = v => v >= 19.95 ? v.toFixed(0) : v.toFixed(1), jour = t => Math.floor(t / JR), nom = t => ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][new Date(t).getUTCDay()];
+  const quand = t => { const d = jour(t) - jour(now); return `${d <= 0 ? 'aujourd\'hui' : d === 1 ? 'demain' : nom(t)} vers ${new Date(t).getUTCHours()}\u00a0h`; };
+  const bloc = (t, c) => `<div class="mont-bloc"><div class="ms-t">${t}</div>${c}</div>`, titre = `Débit prévu <b>${S.name}</b><span>Prévision du CEHQ</span>`;
+  if (F.length < 2) { jrMontrer(titre, '<div class="jr-note" style="margin:14px 16px">Prévision non disponible pour le moment.</div>'); return; }
+  // Ce qui s'en vient
+  const max = F.reduce((m, x) => x.v > m.v ? x : m), min = F.reduce((m, x) => x.v < m.v ? x : m), d0 = F[0], fin = F[F.length - 1], iM = F.indexOf(max), im = F.indexOf(min), apres = F.slice(iM), creux = F.slice(im);
+  const midis = []; for (let d = jour(now) + 1; d <= jour(fin.t); d++) { const m = d * JR + 12 * HR, x = F.reduce((b, y) => Math.abs(y.t - m) < Math.abs(b.t - m) ? y : b); if (Math.abs(x.t - m) <= 2 * HR) midis.push(x); }
+  let tt, gros, dit, suite = '', pt = null;
+  const reste = midis.filter(x => jour(x.t) > jour(max.t) + 1), deux = reste.length > 2 ? [reste[Math.floor((reste.length - 1) / 2)], reste[reste.length - 1]] : reste;
+  if (max.v < min.v * 1.03 || max.v - min.v < 0.1) { tt = 'Presque stable'; gros = N(fin.v); dit = `m³/s · jusqu'à ${nom(fin.t)}`; }
+  else if (max.v > d0.v * 1.02 && fin.v < max.v * 0.98) {
+    tt = 'La pointe'; pt = max; gros = N(max.v); dit = 'm³/s · ' + quand(max.t);
+    if (deux.length) suite = `${deux.every((x, i) => x.v < (i ? deux[i - 1].v : max.v)) && apres.every((x, i) => !i || x.v <= apres[i - 1].v * 1.01) ? 'Ensuite ça descend' : 'Ensuite'} : ${deux.map(x => `<b>${N(x.v)}</b>\u00a0${nom(x.t)}`).join(', ')}`;
+  } else if (max.v > d0.v * 1.02 && !(im < iM && min.v < d0.v * 0.95)) { tt = 'Ça monte'; gros = N(fin.v); dit = 'm³/s · ' + quand(fin.t); }
+  else if (fin.v > min.v * 1.03) {   // descend, puis remonte
+    tt = 'Le plus bas'; pt = min; gros = N(min.v); dit = 'm³/s · ' + quand(min.t); const h = creux.reduce((m, x) => x.v > m.v ? x : m); suite = `Ensuite ça remonte : <b>${N(h.v)}</b>\u00a0${nom(h.t)}`; }
+  else { tt = 'Ça descend'; gros = N(fin.v); dit = 'm³/s · ' + quand(fin.t); if (midis.length > 2) { const x = midis[Math.floor((midis.length - 1) / 2)]; suite = `En chemin : <b>${N(x.v)}</b>\u00a0${nom(x.t)}`; } }
+  const ecart = mes && dep === mes.t && Math.abs(mes.v - d0.v) > 0.1 * Math.max(mes.v, d0.v);
+  const lignes = [mes ? `${now - mes.t < 3 * HR ? 'Maintenant' : 'Dernière mesure'} : <b>${mes.v.toFixed(1)}</b>${ecart ? ` <i>(le CEHQ prévoyait ${N(d0.v)})</i>` : ''}` : '', suite].filter(Boolean);
+  // Le dessin
+  const W = Math.min(largPage(), 620) - 66, H = 170, t0 = O.length ? O[0].t : F[0].t, t1 = fin.t, r1 = v => +v.toFixed(1), X = t => r1((t - t0) / (t1 - t0) * W);
+  const V = [...O.map(x => x.v), ...F.flatMap(x => x.a === null ? [x.v] : [x.v, x.a, x.b])], vm = Math.min(...V), vM = Math.max(...V);
+  const amp = Math.max(vM - vm, vM * 0.08, 0.2), pas = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find(p => amp / p <= 5) || 5000;
+  let lo = Math.floor(vm / pas + 1e-9), hi = Math.ceil(vM / pas - 1e-9); while (hi - lo < 3) { hi++; if (lo > 0 && hi - lo < 3) lo--; }
+  const Y = v => r1(H - (v / pas - lo) / (hi - lo) * H), L = (A, c) => A.map((x, i) => `${i ? 'L' : 'M'}${X(x.t)} ${Y(x[c])}`).join(''), nd = pas < 1 ? 1 : 0;
+  let fond = '';
+  for (let i = lo; i <= hi; i++) { const y = Y(i * pas); fond += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--muted)" stroke-opacity="0.15"/>` + (i > lo && i < hi ? `<text x="${W}" y="${r1(y - 3)}" text-anchor="end">${(i * pas).toFixed(nd)}</text>` : ''); }
+  for (let d = jour(t0); d <= jour(t1); d++) {
+    const a = Math.max(0, X(d * JR)), b = Math.min(W, X((d + 1) * JR));
+    if (d * JR > t0) fond += `<line x1="${a}" x2="${a}" y1="0" y2="${H}" stroke="var(--muted)" stroke-opacity="0.18"/>`;
+    if (b - a > 18) fond += `<text x="${r1((a + b) / 2)}" y="${H + 14}" text-anchor="middle"${d === jour(now) ? ' class="n"' : ''}>${JOURS2[new Date(d * JR).getUTCDay()]}</text>`;
+  }
+  const B = F.filter(x => x.a !== null), xn = X(dep), bande = B.length > 1 ? `<path d="${L(B, 'b')}${[...B].reverse().map(x => `L${X(x.t)} ${Y(x.a)}`).join('')}Z" fill="var(--accent)" opacity="0.16"/>` : '';
+  const trous = (() => { let d = '', p = null; O.forEach(x => { d += `${p && x.t - p.t <= HR ? 'L' : 'M'}${X(x.t)} ${Y(x.v)}`; p = x; }); return d; })(), eau = [];
+  O.forEach((x, i) => { if (i && x.t - O[i - 1].t <= HR) eau[eau.length - 1].push(x); else eau.push([x]); });   // plus d'une heure sans mesure : pas d'eau inventée
+  const cote = pt && X(pt.t) > W - 60 ? -1 : 1;
+  const svg = `<svg class="ms-s" viewBox="0 -14 ${W} ${H + 32}" role="img" aria-label="${tt} : ${gros} mètres cubes par seconde, ${dit.replace('m³/s · ', '')}">`
+    + `<defs><linearGradient id="pv-eau" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--eau-haut)"/><stop offset="1" stop-color="var(--eau-bas)"/></linearGradient></defs>`
+    + eau.filter(A => A.length > 1).map(A => `<path d="${L(A, 'v')}L${X(A[A.length - 1].t)} ${H}L${X(A[0].t)} ${H}Z" fill="url(#pv-eau)" opacity="0.85"/>`).join('') + fond + bande
+    + (O.length > 1 ? `<path d="${trous}" fill="none" stroke="var(--eau-trait)" stroke-width="2" stroke-linejoin="round"/>` : '')
+    + `<path d="${L(F, 'v')}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-dasharray="5 4"/>`
+    + (O.length ? `<line x1="${xn}" x2="${xn}" y1="0" y2="${H}" stroke="var(--text)" stroke-opacity="0.6"/><text x="${Math.max(32, Math.min(W - 32, xn))}" y="-4" text-anchor="middle" style="fill:var(--text)">${now - dep < 3 * HR ? 'maintenant' : 'mesure'}</text>` : '')
+    + (pt ? `<circle cx="${X(pt.t)}" cy="${Y(pt.v)}" r="4.5" fill="var(--${pt === max ? 'up' : 'down'})" stroke="var(--surface)" stroke-width="1.5"/><text x="${X(pt.t) + 8 * cote}" y="${Y(pt.v) + (pt === max ? -6 : 14)}"${cote < 0 ? ' text-anchor="end"' : ''} style="fill:var(--text);font-weight:700">${gros}</text>` : '') + '</svg>';
+  // Chaque jour à midi
+  let av = d0.v;
+  const table = midis.map(x => {
+    const r = x.v / (av || 1) - 1, s = Math.abs(r) < 0.005 ? '' : r > 0 ? 'up' : 'down'; av = x.v;
+    return `<div class="pv-j"><span>${JOURS2[new Date(x.t).getUTCDay()]}</span><svg viewBox="0 0 24 24" class="${s}" role="img" aria-label="${s === 'up' ? 'monte' : s ? 'descend' : 'stable'}"><path d="${s === 'up' ? 'M12 20V4M5 11l7-7 7 7' : s ? 'M12 4v16M5 13l7 7 7-7' : 'M5 12h14'}"/></svg><b>${N(x.v)}</b><i>${x.a === null ? '' : `entre ${N(x.a)} et ${N(x.b)}`}</i></div>`;
+  }).join('');
+  const vieux = g && dateQc(g.t) !== todayStr;
+  jrMontrer(titre,
+    bloc(tt, `<div class="ms-g"><b>${gros}</b><span>${dit}</span></div>${lignes.length ? `<div class="ms-l">${lignes.join('<br>')}</div>` : ''}`)
+    + bloc(O.length ? 'Dernières 24 h, puis la prévision' : 'La prévision', svg + `<div class="ms-d">${O.length ? '<span><i style="border-color:var(--eau-trait)"></i>Mesuré</span>' : ''}<span><i style="border-top:2px dashed var(--accent)"></i>Prévu</span>${bande ? '<span><i class="k" style="opacity:0.35"></i>Fourchette</span>' : ''}</div>`)
+    + (table ? bloc('Chaque jour à midi, en m³/s', table) : '')
+    + `<div class="jr-note" style="margin:12px 16px 0">${vieux ? `Prévision reçue le ${+dateQc(g.t).slice(8)} ${JR_MOIS_LONG[+dateQc(g.t).slice(5, 7) - 1]}. ` : ''}Estimation du CEHQ : elle peut se tromper.${bande ? ' Plus la bande est large, moins c\'est certain.' : ''}</div><div style="height:16px"></div>`);
+}
 
 // v3.18 : largeur de la page, la même que voient les règles « max-width ». window.innerWidth peut changer quand on zoome avec deux doigts.
 const largPage = () => document.documentElement.clientWidth || window.innerWidth;
@@ -4895,7 +4946,8 @@ function buildPrevisionMini(currentDebit, trend, prevision, stationId) {
 
   const points = serie.map(p => ({
     x: xDe(p.off),
-    y: padY + (1 - (p.value - min) / range) * usableH,
+    // v3.23 : la hauteur suit la vraie variation, comme l'eau (v3.22). 30 % et plus : pleine hauteur. Avant, 2 % avait l'air d'une crue.
+    y: padY + usableH / 2 + (0.5 - (p.value - min) / range) * usableH * Math.min(1, Math.sqrt((max - min) / ((max + min) / 2 || 1) / 0.3)),
     v: p.value
   }));
 
@@ -5305,13 +5357,12 @@ function renderCard(stationId) {
   if (prevEl) {
     const pm = buildPrevisionMini(debitForPrev, horsService ? null : st.trend, st.prevision, stationId);
     prevEl.innerHTML = pm + (sq && !SANS_PREVISION.has(stationId) && pm.includes('>N/D</text>') ? '<span class="sq-bloc sq-prev"></span>' : '');
-    // v2.72 : le texte de la bulle, seulement quand la courbe est dessinée (mêmes conditions)
+    // v3.23 : la courbe ouvre la page « Débit prévu », seulement quand elle est dessinée (mêmes conditions)
     const pj = debitForPrev !== null ? prevJours(st.prevision) : [];
     if (pj.length >= 2) {
-      const [ya, ma, ja] = todayStr.split('-').map(Number), j0 = new Date(Date.UTC(ya, ma - 1, ja, 12, 0, 0)).getUTCDay();
-      prevEl.dataset.bulle = pj.map((p, i) => `<span class="pm-b-j">${JOURS2[(j0 + p.off) % 7]} <b>${p.value.toFixed(1)}</b>${i === pj.length - 1 ? ' <span class="pm-b-u">m³/s</span>' : ''}</span>`).join(' · ');   // l'unité reste avec le dernier jour
+      prevEl.dataset.pv = '1';
       prevEl.setAttribute('role', 'button'); prevEl.tabIndex = 0; prevEl.setAttribute('aria-label', 'Débit prévu des prochains jours');   // v2.90
-    } else { delete prevEl.dataset.bulle; ['role', 'tabindex', 'aria-label'].forEach(a => prevEl.removeAttribute(a)); }
+    } else { delete prevEl.dataset.pv; ['role', 'tabindex', 'aria-label'].forEach(a => prevEl.removeAttribute(a)); }
   }
 
   // Message statut
@@ -6391,7 +6442,7 @@ function buildCards() {
     div.style.viewTransitionClass = 'carte';
     div.id = `card-${s.id}`;
     div.dataset.id = s.id;
-    div.onclick = e => { if (pmToucher(e, div)) return; toggleCard(s.id); };   // v2.72 : courbe de prévision → bulle
+    div.onclick = e => { if (pmToucher(e, div)) return; toggleCard(s.id); };   // v3.23 : courbe de prévision → page « Débit prévu »
 
     // v1.76 : deux boutons côte à côte ; l'émoji du libellé choisit l'icône.
     const lienHtml = l => {
@@ -8418,6 +8469,7 @@ const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
   '3.17': [
+    '<b>Débit prévu</b> : touche la petite courbe à côté du débit. Une page montre la pointe qui s\'en vient, son heure, et les 6 prochains jours.',
     '<b>La montaison</b> : sur la Matane et la Mitis, touche la section « Montaisons » de la carte dépliée pour voir la saison jour par jour.',
     '<b>Eau des 24 dernières heures</b> : elle remplace les barres, avec les heures écrites dessous. Plus la bosse est haute, plus le débit a changé.',
     '<b>Flèche du débit</b> : une flèche qui bouge remplace « Montante » et « Descendante ». Verte vers le haut : la rivière monte. Rouge vers le bas : elle descend. La courbe des 4 prochains jours est plus large.',
