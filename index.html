@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.23">
+<meta name="currentrun-version" content="3.24">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -422,6 +422,7 @@
   .card-color-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 8px 0 0 8px; }
 
   .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .rn-l { color: inherit; text-decoration: underline; text-decoration-color: var(--lien); text-decoration-thickness: 1px; text-underline-offset: 2px; }   /* v3.24 : sur deux lignes, le trait ne barre plus la deuxième */
   .river-name { font-family: Georgia, serif; font-size: 1rem; font-weight: 700; line-height: 1.1; }
   .station-id { font-size: 0.56rem; color: var(--muted); opacity: 0.6; letter-spacing: 0.1em; margin-top: 2px; }   /* v1.76 : plus discret */
   html.clair .station-id { opacity: 0.85; }   /* v2.90 : lisible en plein soleil */
@@ -473,8 +474,9 @@
     .prevision-mini { width: 54px; margin-right: 2px; }
     .detail-link { font-size: 0.62rem; padding: 8px 4px; gap: 4px; }
   }
+  @media (max-width: 360px) { .detail-link { letter-spacing: 0 !important; padding: 9px 2px !important; gap: 3px !important; } .detail-link svg { width: 13px; height: 13px; } #jr-part .jr-part-bts .jr-btn { letter-spacing: 0; padding: 12px 4px; } }   /* v3.24 */
   @media (max-width: 340px) {
-    .prevision-mini { width: 40px; margin-right: 0; }
+    .prevision-mini { width: 40px; margin-right: 0; } .dv-rain-mm { letter-spacing: -0.04em; }
     .card-header { gap: 4px; }
   }
 
@@ -574,7 +576,7 @@
     .debit-value.eclat { animation: none; }
   }
   .toggle-label {
-    position: absolute; bottom: -32px; right: 0;
+    position: absolute; bottom: -29px; right: 0;
     color: var(--muted); line-height: 1;
     border: 1px solid rgba(var(--muted-rgb),0.35); border-radius: 4px;
     padding: 4px 8px; background: var(--surface);
@@ -623,7 +625,7 @@
   .pin-marque { display: none; width: 12px; height: 12px; margin: -2px -17px -2px 5px; vertical-align: -2px; stroke: var(--accent); fill: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .card.epinglee .pin-marque { display: inline-block; }
   /* Bouton : jumeau du chevron, juste à sa gauche, seulement carte ouverte ; la carte ne grandit pas. */
-  .pin-btn { display: none; position: absolute; bottom: -32px; right: 40px; padding: 4px 8px; background: var(--surface); border: 1px solid rgba(var(--muted-rgb),0.35); border-radius: 4px; color: var(--muted); line-height: 1; cursor: pointer; align-items: center; justify-content: center; }
+  .pin-btn { display: none; position: absolute; bottom: -29px; right: 40px; padding: 4px 8px; background: var(--surface); border: 1px solid rgba(var(--muted-rgb),0.35); border-radius: 4px; color: var(--muted); line-height: 1; cursor: pointer; align-items: center; justify-content: center; }
   .card.expanded .pin-btn { display: inline-flex; }
   .pin-btn::after { content: ''; position: absolute; inset: -11px -5px -11px -11px; }   /* zone à toucher plus grande que le dessin */
   .pin-btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -766,7 +768,7 @@
     line-height: 1.3; padding: 9px 6px; border: 1px solid rgba(var(--acc-rgb),0.35); border-radius: 8px;
     text-align: center;
   }
-  .detail-link svg { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .detail-link svg { width: 15px; height: 15px; margin-top: -2px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .detail-link.off { color: var(--muted); border-color: rgba(var(--muted-rgb),0.25); cursor: default; }
   .detail-link:active { opacity: 0.65; }
 
@@ -790,8 +792,8 @@
   }
   .mont-tete h2 b{color:var(--accent); font-weight:700}
   .mont-tete h2 span{
-    display:block; font-size:0.48rem; color:var(--accent); font-family:inherit;
-    font-style:normal; letter-spacing:0.16em; text-transform:uppercase; margin-top:4px;
+    display:block; font-size:0.52rem; line-height:1.25; color:var(--accent); font-family:'SF Mono','Fira Mono','Courier New',monospace;   /* v3.24 : la police des titres n'est chargée qu'en italique */
+    font-style:normal; letter-spacing:0.1em; text-transform:uppercase; margin-top:4px;
   }
   .mont-fermer{
     background:none; border:1px solid var(--accent); color:var(--accent);
@@ -821,10 +823,10 @@
   .mont-num{font-size:0.6rem; color:var(--accent); width:22px; flex-shrink:0; font-weight:700}
   .mont-nom{flex:1; min-width:0}
   .mont-nom b{font-family:Georgia,serif; font-size:0.92rem; font-weight:700; display:block; line-height:1.25}
-  .mont-nom span{font-size:0.46rem; color:var(--muted); letter-spacing:0.09em}
+  .mont-nom span{font-size:0.52rem; color:var(--muted); letter-spacing:0.09em}
   .mont-h{text-align:right; flex-shrink:0}
   .mont-h b{font-size:0.95rem; font-weight:700; color:var(--debit-color); white-space:nowrap}
-  .mont-h span{display:block; font-size:0.46rem; color:var(--muted); letter-spacing:0.05em; margin-top:2px}
+  .mont-h span{display:block; font-size:0.52rem; color:var(--muted); letter-spacing:0.05em; margin-top:2px}
   .mont-fosse.ancre .mont-h b{color:var(--up)}
   .mont-fosse.hors{opacity:var(--passe)}
   .mont-fosse.hors .mont-h b::before{content:'☾ '; opacity:0.7}
@@ -963,6 +965,7 @@
             -webkit-appearance:none; appearance:none; text-align:left}
   .jr-input::placeholder{color:var(--placeholder)}
   textarea.jr-input{resize:none}
+  @media (max-width:359px){ .jr-input::placeholder{font-size:0.88em} }
   .jr-seg{display:flex; border:1px solid rgba(var(--acc-rgb),0.4); border-radius:8px; overflow:hidden}
   .jr-seg button{flex:1; min-width:0; background:none; border:none; text-align:center; padding:11px 4px;
                  font-family:inherit; font-size:0.72rem; color:var(--muted); cursor:pointer;
@@ -995,6 +998,7 @@
   .jr-btn.danger{color:var(--down); border-color:rgba(var(--down-rgb),0.45)}
   /* v2.51 : actions d'un appareil, côte à côte, assez grandes pour le doigt (44 px). Dans la
      confirmation, « Annuler » prend la place de « Retirer » : un double toucher annule. */
+  .mont-bloc > .jr-btn:first-child{margin-top:0}
   .ap-acts{display:flex; gap:12px; margin-top:10px}
   .ap-acts .jr-btn{flex:1; width:auto; margin-top:0; min-height:44px; padding:8px; font-size:0.68rem; letter-spacing:0.04em}
   .jr-btn.retab{color:var(--up); border-color:var(--up)}
@@ -1184,7 +1188,7 @@
            align-items:center; justify-content:center; gap:14px; padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px)}
   #jr-part img{max-width:100%; max-height:62vh; border-radius:10px; -webkit-touch-callout:default; object-fit:contain}
   #jr-part .jr-part-bts{display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; max-width:340px}
-  #jr-part .jr-part-bts .jr-btn{max-width:none; margin-top:0; cursor:pointer}
+  #jr-part .jr-part-bts .jr-btn{text-align:center; max-width:none; margin-top:0; cursor:pointer}
   #jr-part .jr-part-bts .jr-btn.or, #jr-part .jr-part-bts .jr-btn.large{grid-column:1 / -1}
   #jr-part .t{font-size:0.66rem; color:#d3e0e8; text-align:center; line-height:1.6}
   #jr-part .jr-btn{max-width:280px}
@@ -1219,11 +1223,12 @@
     -webkit-appearance: none; appearance: none; outline: none;
   }
   #pw-input::placeholder { color: var(--muted); opacity: 0.7; font-size: 0.85rem; }
+  @media (max-width: 359px) { #pw-input { padding: 12px 8px; } #pw-input::placeholder { font-size: 0.78rem; letter-spacing: 0; } }
   #pw-aide { font-size: 0.6rem; color: var(--muted); line-height: 1.6; max-width: 280px; text-align: center; letter-spacing: 0.03em; }
   #pw-screen.installer #pw-aide, #pw-screen.attente #pw-aide { display: none; }
   #pw-input:focus { border-color: var(--text); }
   #pw-btn {
-    width: 100%; max-width: 280px; padding: 12px; border: 1px solid var(--accent);
+    text-align: center; width: 100%; max-width: 280px; padding: 12px; border: 1px solid var(--accent);
     border-radius: 8px; background: none; color: var(--accent); font-family: inherit;
     font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700;
     cursor: pointer; -webkit-appearance: none; appearance: none;
@@ -1675,7 +1680,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.23<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.24<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -4844,18 +4849,18 @@ function pvRendre(id) {
   // Ce qui s'en vient
   const max = F.reduce((m, x) => x.v > m.v ? x : m), min = F.reduce((m, x) => x.v < m.v ? x : m), d0 = F[0], fin = F[F.length - 1], iM = F.indexOf(max), im = F.indexOf(min), apres = F.slice(iM), creux = F.slice(im);
   const midis = []; for (let d = jour(now) + 1; d <= jour(fin.t); d++) { const m = d * JR + 12 * HR, x = F.reduce((b, y) => Math.abs(y.t - m) < Math.abs(b.t - m) ? y : b); if (Math.abs(x.t - m) <= 2 * HR) midis.push(x); }
-  let tt, gros, dit, suite = '', pt = null;
+  let tt, gros, dit, suite = '', pt = null, vise = null;
   const reste = midis.filter(x => jour(x.t) > jour(max.t) + 1), deux = reste.length > 2 ? [reste[Math.floor((reste.length - 1) / 2)], reste[reste.length - 1]] : reste;
   if (max.v < min.v * 1.03 || max.v - min.v < 0.1) { tt = 'Presque stable'; gros = N(fin.v); dit = `m³/s · jusqu'à ${nom(fin.t)}`; }
   else if (max.v > d0.v * 1.02 && fin.v < max.v * 0.98) {
-    tt = 'La pointe'; pt = max; gros = N(max.v); dit = 'm³/s · ' + quand(max.t);
+    tt = 'La pointe'; pt = vise = max; gros = N(max.v); dit = 'm³/s · ' + quand(max.t);
     if (deux.length) suite = `${deux.every((x, i) => x.v < (i ? deux[i - 1].v : max.v)) && apres.every((x, i) => !i || x.v <= apres[i - 1].v * 1.01) ? 'Ensuite ça descend' : 'Ensuite'} : ${deux.map(x => `<b>${N(x.v)}</b>\u00a0${nom(x.t)}`).join(', ')}`;
-  } else if (max.v > d0.v * 1.02 && !(im < iM && min.v < d0.v * 0.95)) { tt = 'Ça monte'; gros = N(fin.v); dit = 'm³/s · ' + quand(fin.t); }
+  } else if (max.v > d0.v * 1.02 && !(im < iM && min.v < d0.v * 0.95)) { tt = 'Ça monte'; vise = fin; gros = N(fin.v); dit = 'm³/s · ' + quand(fin.t); }
   else if (fin.v > min.v * 1.03) {   // descend, puis remonte
-    tt = 'Le plus bas'; pt = min; gros = N(min.v); dit = 'm³/s · ' + quand(min.t); const h = creux.reduce((m, x) => x.v > m.v ? x : m); suite = `Ensuite ça remonte : <b>${N(h.v)}</b>\u00a0${nom(h.t)}`; }
-  else { tt = 'Ça descend'; gros = N(fin.v); dit = 'm³/s · ' + quand(fin.t); if (midis.length > 2) { const x = midis[Math.floor((midis.length - 1) / 2)]; suite = `En chemin : <b>${N(x.v)}</b>\u00a0${nom(x.t)}`; } }
-  const ecart = mes && dep === mes.t && Math.abs(mes.v - d0.v) > 0.1 * Math.max(mes.v, d0.v);
-  const lignes = [mes ? `${now - mes.t < 3 * HR ? 'Maintenant' : 'Dernière mesure'} : <b>${mes.v.toFixed(1)}</b>${ecart ? ` <i>(le CEHQ prévoyait ${N(d0.v)})</i>` : ''}` : '', suite].filter(Boolean);
+    tt = 'Le plus bas'; pt = vise = min; gros = N(min.v); dit = 'm³/s · ' + quand(min.t); const h = creux.reduce((m, x) => x.v > m.v ? x : m); suite = `Ensuite ça remonte : <b>${N(h.v)}</b>\u00a0${nom(h.t)}`; }
+  else { tt = 'Ça descend'; vise = fin; gros = N(fin.v); dit = 'm³/s · ' + quand(fin.t); if (midis.length > 2) { const x = midis[Math.floor((midis.length - 1) / 2)]; suite = `En chemin : <b>${N(x.v)}</b>\u00a0${nom(x.t)}`; } }
+  const ecart = mes && dep === mes.t && d0.t === dep && Math.abs(mes.v - d0.v) > 0.1 * Math.max(mes.v, d0.v);
+  const lignes = [vise && vise.a !== null ? `Entre <b>${N(vise.a)}</b> et <b>${N(vise.b)}</b> selon le CEHQ` : '', mes ? `${now - mes.t < 3 * HR ? 'Maintenant' : 'Dernière mesure'} : <b>${mes.v.toFixed(1)}</b>${ecart ? ` <i>(le CEHQ prévoyait ${N(d0.v)})</i>` : ''}` : '', suite].filter(Boolean);
   // Le dessin
   const W = Math.min(largPage(), 620) - 66, H = 170, t0 = O.length ? O[0].t : F[0].t, t1 = fin.t, r1 = v => +v.toFixed(1), X = t => r1((t - t0) / (t1 - t0) * W);
   const V = [...O.map(x => x.v), ...F.flatMap(x => x.a === null ? [x.v] : [x.v, x.a, x.b])], vm = Math.min(...V), vM = Math.max(...V);
@@ -5396,7 +5401,7 @@ function renderCard(stationId) {
   if (!st.expanded) return;
 
   // ── Détail ──
-  const fmt = v => v !== null ? v.toFixed(1) + '<span style="font-size:0.55rem;color:var(--muted);margin-left:2px;font-weight:400">m³/s</span>' : 'N/D';
+  const fmt = v => v !== null ? v.toFixed(v >= 1000 ? 0 : 1) + '<span style="font-size:0.55rem;color:var(--muted);margin-left:2px;font-weight:400">m³/s</span>' : 'N/D';
 
   // v1.62 : hors service, ces trois chiffres décriraient des mesures vieilles de
   // plusieurs semaines sous une étiquette « 24h » : on les remplace par N/D.
@@ -5478,7 +5483,7 @@ function renderCard(stationId) {
       const renderCol = (arr, col) => (arr || []).map((t, i) => {
         const estProchaine = prochaine && prochaine.col === col && prochaine.i === i;
         const style = estProchaine
-          ? 'background:rgba(var(--acc-rgb),0.12);box-shadow:inset 2px 0 0 var(--accent);border-radius:3px;padding-left:5px;'
+          ? 'background:rgba(var(--acc-rgb),0.12);box-shadow:inset 2px 0 0 var(--accent);border-radius:3px;margin:0 -5px;padding-left:5px;padding-right:5px;'
           : (col === 'today' && passees.has(i) ? 'opacity:var(--passe);' : '');
         return `<div style="display:flex;align-items:baseline;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(var(--acc-rgb),0.12);${style}">
           <span style="font-weight:700;font-size:0.72rem;color:${t.type === 'HM' ? 'var(--up)' : 'var(--down)'};width:24px;flex-shrink:0">${t.type}</span>
@@ -5899,7 +5904,7 @@ function fosCarte(id) {
   e.innerHTML = `<div class="mont-tete"><h2>Carte <b>${STATION_MAP[id].name}</b><span>Toucher pour zoomer</span></h2>
       <button type="button" class="mont-fermer" onclick="document.getElementById('fo-carte').remove()">✕ Fermer</button></div>
     <div class="fo-c-zone"><img alt="Carte des fosses" src="${f.carte}" data-zoom="${f.zoom || 3}" onclick="fosZoom(event, this)"
-      onerror="this.replaceWith(Object.assign(document.createElement('div'), { className: 'fo-c-err', textContent: 'Carte non disponible sans réseau. Elle restera sur cet iPhone après une première ouverture avec réseau.' }))"></div>`;
+      onerror="this.replaceWith(Object.assign(document.createElement('div'), { className: 'fo-c-err', textContent: 'Carte non disponible sans réseau. Elle restera sur ce téléphone après une première ouverture avec réseau.' }))"></div>`;
 }
 function fosZoom(ev, img) {
   const z = img.parentNode, r = img.getBoundingClientRect();
@@ -5925,7 +5930,7 @@ function fosOuvrir(id) {
   const elim = t => T[t] && T[t][0] === 'x';
   const ligne = ([n, nom, t]) => `<div class="fo-l"><b class="fo-n${elim(t) ? ' x' : ''}">${n ? String(n).padStart(2, '0') : '–'}</b><span>${nom || ''}</span></div>`;
   const aElim = f.sect.some(x => x[2].some(p => elim(p[2])));
-  const html = (boutons ? `<div class="detail-links" style="margin:12px 16px 0">${boutons}</div>` : '')
+  const html = (boutons ? `<div class="detail-links" style="margin:12px 16px 0;grid-template-columns:${f.carte && f.avenza ? '2fr 3fr' : '1fr'}">${boutons}</div>` : '')
     + (aElim ? `<div class="fo-leg" style="margin:12px 16px 0"><span><b class="fo-n x">00</b>Éliminée par la crue</span></div>` : '')
     + f.sect.map(([sec, q, L]) => `<div class="jr-annee fo-st">${(sec + branche(q)).toUpperCase()}${etiq(q) ? `<small class="fo-q">${etiq(q)}</small>` : ''}</div><div class="mont-bloc fo-grille${L.every(p => !p[1]) ? ' fo-nums' : ''}" style="margin-top:6px">${L.map(ligne).join('')}</div>`).join('')
     + '<div style="height:16px"></div>';
@@ -6045,16 +6050,16 @@ const MONT_RIVIERES = {
       {num:'24', nom:'Fosse aux Fers', lat:49.029769, lng:-66.476689, el:31, ancre:true, km:13.87, pos:[15,4]},
       {num:'25', nom:'Bouleaux',       lat:49.022138, lng:-66.473829, el:32, km:14.77, pos:[14,-9]},
       {num:'28', nom:'Pierre blanche', lat:49.015433, lng:-66.471760, el:34, km:15.72, pos:[7,-18]},
-      {num:'29', nom:'Patate',         lat:49.014763, lng:-66.468213, el:35, km:16.01, pos:[-44,31]},
+      {num:'29', nom:'Patate',         lat:49.014763, lng:-66.468213, el:35, km:16.01, pos:[-44,46]},
       {num:'31', nom:'Castor',         lat:49.011682, lng:-66.459676, el:38, km:16.74, pos:[15,2]},
       {num:'33', nom:'Low',            lat:49.006420, lng:-66.456998, el:42, km:17.46, pos:[16,6]},
       {num:'35', nom:'Beaumont',       lat:48.997853, lng:-66.449102, el:52, km:18.75, pos:[15,1]},
       {num:'37', nom:'La Roche',       lat:48.990699, lng:-66.446718, el:57, km:19.59, pos:[-13,3,1]},
       {num:'38', nom:'Petit Islet',    lat:48.989644, lng:-66.438669, el:61, km:20.24, pos:[13,-14]},
       {num:'39', nom:'Jean',           lat:48.985163, lng:-66.435659, el:62, km:20.79, pos:[-13,7,1]},
-      {num:'40', nom:'Cran Rapide',    lat:48.983428, lng:-66.432768, el:65, km:21.10, pos:[-8,26,1]},
-      {num:'41', nom:'Rets',           lat:48.984751, lng:-66.429393, el:68, km:21.38, pos:[3,-15]},
-      {num:'44', nom:'Pins',           lat:48.983517, lng:-66.414712, el:76, km:22.59, pos:[-62,26]},
+      {num:'40', nom:'Cran Rapide',    lat:48.983428, lng:-66.432768, el:65, km:21.10, pos:[-13,26,1]},
+      {num:'41', nom:'Rets',           lat:48.984751, lng:-66.429393, el:68, km:21.38, pos:[5,-17]},
+      {num:'44', nom:'Pins',           lat:48.983517, lng:-66.414712, el:76, km:22.59, pos:[-67,26]},
       {num:'45', nom:'Wilson',         lat:48.982076, lng:-66.411654, el:77, km:22.90, pos:[14,46,1]},
     ],
     note: 'Ancrage : la run atteint la <b>fosse aux Fers à PM+1h</b>, observé sur '
@@ -6085,7 +6090,7 @@ const MONT_RIVIERES = {
       {num:'B12', nom:'Mélançon',   lat:48.221508, lng:-65.764032, el:19, km:14.13, pos:[14,9]},
       {num:'B13', nom:'Home',       lat:48.222861, lng:-65.764666, el:20, ancre:true, km:14.29, pos:[-8,-27]},
       {num:'B18', nom:'Gagné',      lat:48.236204, lng:-65.727420, el:27, km:17.78, pos:[14,11]},
-      {num:'B19', nom:'Mill Brook', lat:48.240406, lng:-65.721736, el:30, km:18.42, pos:[-22,5,1]},
+      {num:'B19', nom:'Mill Brook', lat:48.240406, lng:-65.721736, el:30, km:18.42, pos:[-27,5,1]},
       {num:'B20', nom:'Dan',        lat:48.242584, lng:-65.720508, el:30, km:18.69, pos:[14,-3]},
       {num:'B22', nom:'Edgar Cyr',  lat:48.246839, lng:-65.722928, el:32, km:19.30, pos:[-13,-12,1]},
       {num:'B23', nom:'Salmon',     lat:48.249832, lng:-65.714885, el:36, km:20.08, pos:[14,-12]},
@@ -6094,7 +6099,7 @@ const MONT_RIVIERES = {
       {num:'F29', lat:48.291866, lng:-65.720787, el:47, trace:true, km:25.46},
       {num:'F31', lat:48.303361, lng:-65.732780, el:50, trace:true, km:27.58},
       {num:'F34', lat:48.322889, lng:-65.735637, el:56, trace:true, km:30.22},
-      {num:'B39', nom:'Big Eddy',   lat:48.343908, lng:-65.748921, el:60, km:33.84, pos:[16,-4]},
+      {num:'B39', nom:'Big Eddy',   lat:48.343908, lng:-65.748921, el:60, km:33.84, pos:[25,-6]},
     ],
     note: '<b>Ce qui est observé :</b> la run atteint la fosse <b>Home à PM+1h</b>, sur les grandes marées. '
         + 'La fosse aux Fers, à la Sainte-Anne, est à la même distance de la mer (14 km) et la run y arrive aussi à PM+1h.<br><br>'
@@ -6460,7 +6465,7 @@ function buildCards() {
     const sansCehq = (s.id === 'MITIS' || s.id === 'PATAPEDIA');
     const nameHtml = sansCehq
       ? s.name
-      : `<a href="${cehqUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="color:inherit;text-decoration:none;border-bottom:1px solid var(--lien)">${s.name}</a>`;
+      : `<a href="${cehqUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="rn-l">${s.name}</a>`;
     const sousTitre = s.id === 'PATAPEDIA' ? "JAUGE CGRMP"
                     : s.id === 'MITIS'     ? 'AUCUNE STATION CEHQ'
                     :                        `STATION ${s.id}`;
@@ -6637,7 +6642,7 @@ function buildCards() {
             </div>
             <div class="d-divider-v"></div>
             <div class="d-col">
-              <div class="d-sublabel">${s.id === 'MITIS' ? 'Mad.' : 'Grilses'}</div>
+              <div class="d-sublabel">Mad.</div>
               <div class="dv-mont-grilses d-value" style="font-size:1.4rem;margin-top:3px">—</div>
             </div>
             <div class="d-divider-v"></div>
@@ -7100,6 +7105,8 @@ async function jrCompleterUne(id) {
 
 // ─── Écran ───────────────────────────────────────────────────────────────────
 let jrVue = null, jrForm = null;
+// v3.24 : une remarque de plus de deux lignes était coupée en bas de sa zone.
+function jrGrandir(e) { const c = document.getElementById('jr-ecran'), y = c.scrollTop; e.style.height = 'auto'; e.style.height = e.scrollHeight + 2 + 'px'; c.scrollTop = y; }
 function jrMontrer(titre, html) {
   document.getElementById('jr-titre').innerHTML = titre;
   document.getElementById('jr-corps').innerHTML = html;
@@ -7107,6 +7114,7 @@ function jrMontrer(titre, html) {
   e.classList.remove('ferme');   // v2.78 : rouvert pendant qu'il redescend
   e.classList.add('on');
   document.body.style.overflow = 'hidden';
+  document.querySelectorAll('#jr-corps textarea.jr-input:not([readonly])').forEach(t => { if (t.scrollHeight > t.clientHeight) jrGrandir(t); });
 }
 function jrFermer() {
   vtFermerEcran(document.getElementById('jr-ecran'));   // v2.78
@@ -7252,7 +7260,7 @@ function jrRendreForm() {
     <div class="jr-champ"><div class="jr-lab">Mouche</div>
       <input class="jr-input" id="jr-mouche" aria-label="Mouche" maxlength="60" placeholder="ex. Green Highlander #6" value="${jrEsc(f.mouche)}" oninput="jrForm.mouche=this.value"></div>
     <div class="jr-champ"><div class="jr-lab">Remarque</div>
-      <textarea class="jr-input" id="jr-rem" aria-label="Remarque" rows="2" maxlength="300" placeholder="Facultatif" oninput="jrForm.rem=this.value">${jrEsc(f.rem)}</textarea></div>
+      <textarea class="jr-input" id="jr-rem" aria-label="Remarque" rows="2" maxlength="300" placeholder="Facultatif" oninput="jrForm.rem=this.value;jrGrandir(this)">${jrEsc(f.rem)}</textarea></div>
   </div>
   ${cond ? `<div class="mont-bloc">${cond}</div>` : ''}
   <div class="jr-msg err" id="jr-err"></div>
@@ -7315,7 +7323,7 @@ function jrPartImage(p, photo) {
   if (rem) {
     const mots = ('« ' + rem + ' »').split(' ');
     let l = '';
-    mots.forEach(m => {
+    mots.flatMap(m => { const R = []; while (m.length > 1 && x.measureText(m).width > 312) { let k = m.length; while (k > 1 && x.measureText(m.slice(0, k)).width > 312) k--; R.push(m.slice(0, k)); m = m.slice(k); } return [...R, m]; }).forEach(m => {   // v3.24
       const essai = l ? l + ' ' + m : m;
       if (x.measureText(essai).width <= 312 || !l) l = essai; else { lignes.push(l); l = m; }
     });
@@ -7924,7 +7932,7 @@ function rsRendreForm() {
         <input class="jr-input" type="date" id="rs-au" min="${f.du || todayStr}" value="${f.au}" onchange="jrForm.au=this.value" aria-label="Dernier jour"></div>
       <div class="jr-aide">Du… au… (même date pour un seul jour). La réservation s'efface toute seule le lendemain du dernier jour.</div></div>
     <div class="jr-champ"><div class="jr-lab">Note <i>facultatif</i></div>
-      <textarea class="jr-input" id="rs-note" aria-label="Note" rows="2" maxlength="200" placeholder="ex. ZEC, numéro de confirmation" oninput="jrForm.note=this.value">${jrEsc(f.note)}</textarea></div>
+      <textarea class="jr-input" id="rs-note" aria-label="Note" rows="2" maxlength="200" placeholder="ex. ZEC, numéro de confirmation" oninput="jrForm.note=this.value;jrGrandir(this)">${jrEsc(f.note)}</textarea></div>
   </div>
   <div class="jr-msg err" id="jr-err"></div>
   <div style="margin:0 16px">
@@ -8055,8 +8063,8 @@ function jrOuvrirJournal(msg) {
       <button type="button" class="jr-btn" onclick="document.getElementById('jr-fichier').click()">Importer</button></div>
     <input type="file" id="jr-fichier" accept=".csv,text/csv,text/plain" style="display:none" onchange="jrImporter(this)">
     <div class="jr-msg" id="jr-msg2"></div>
-    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur cet iPhone. « Exporter » crée un fichier (prises, échappés, réservations, notes et observations de la run) à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
-  jrMontrer(`Mon <b>journal</b><span>${jrFiltre ? 'Prises de ' + jrEsc(jrFiltre) : 'Prises notées sur cet iPhone'}</span>`, html);
+    <div class="jr-note">${tout.length ? 'Toucher une prise pour la modifier ou la supprimer.<br>' : ''}Le journal reste sur ce téléphone. « Exporter » crée un fichier (prises, échappés, réservations, notes et observations de la run) à garder dans Fichiers ou iCloud, lisible dans Numbers.</div>`;
+  jrMontrer(`Mon <b>journal</b><span>${jrFiltre ? 'Prises de ' + jrEsc(jrFiltre) : 'Prises notées sur ce téléphone'}</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
 // ─── Bilan de saison (v1.89) ────────────────────────────────────────────────
@@ -8163,7 +8171,7 @@ function jrBilan(an) {
     + section('MOUCHES', z.mouches.length ? top(z.mouches, e => e.tailles.size ? (e.tailles.size > 1 ? 'tailles ' : 'taille ')
         + jrEsc([...e.tailles].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1))).join(', ')) : '', 'mouche') : '')
     + `<div style="margin:0 16px"><button type="button" class="jr-btn" onclick="jrOuvrirJournal()">Retour au journal</button></div>
-      <div class="jr-note">Calculé à partir des prises notées sur cet iPhone.</div>`;
+      <div class="jr-note">Calculé à partir des prises notées sur ce téléphone.</div>`;
   jrMontrer(`Bilan <b>${an}</b><span>${jrFiltre ? jrEsc(jrFiltre) : 'Saison de pêche'} · ${pl(z.P.length, 'prise')}</span>`, html);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
@@ -9064,7 +9072,7 @@ function apInvBloc() {
       ${apInvCopie === i.cle ? '<div class="ap-inv-s" style="color:var(--up)">Message copié : colle-le dans Messages.</div>' : ''}</div>`;
   } else if (apInvForm) {
     h += `<div class="ap-inv-carte"><div class="ap-inv-t">Qui veux-tu inviter ?</div>
-      <input id="ap-inv-nom" aria-label="Nom de la personne invitée" class="jr-input" maxlength="30" placeholder="Nom (ex. : Olivier Gendron)" autocomplete="off" onkeydown="if(event.key==='Enter')apInvCreer()">
+      <input id="ap-inv-nom" aria-label="Nom de la personne invitée" class="jr-input" maxlength="30" placeholder="ex. Olivier Gendron" autocomplete="off" onkeydown="if(event.key==='Enter')apInvCreer()">
       <div id="ap-inv-err" class="ap-inv-s" style="color:var(--down)"></div>
       <div class="ap-acts">${bt('Annuler', 'apInvFermer()')}${bt('Créer l\'invitation', 'apInvCreer()', 'or')}</div></div>`;
   } else {
