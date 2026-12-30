@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.28">
+<meta name="currentrun-version" content="3.29">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1698,7 +1698,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.28<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.29<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1947,8 +1947,8 @@ const GUIDE = [
 ];
 function guideOuvrir() {
   jrVue = 'guide'; jrForm = null;
-  jrMontrer('Guide <b>de l\'app</b><span>Touche un sujet pour l\'ouvrir</span>', GUIDE.map(([nom, L], i) =>
-    `<details class="mont-bloc jr-groupe"${i ? '' : ' open'}><summary><span class="jr-g-nom">${nom}</span><span class="jr-g-n">${L.length}</span><svg class="jr-g-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="jr-g-corps">${L.map(t => `<div class="gu-l">${qdnInsec(t)}</div>`).join('')}</div></details>`).join('') + '<div style="height:16px"></div>');
+  jrMontrer('Guide <b>de l\'app</b><span>Touche un sujet pour l\'ouvrir</span>', GUIDE.map(([nom, L]) =>
+    `<details class="mont-bloc jr-groupe"><summary><span class="jr-g-nom">${nom}</span><span class="jr-g-n">${L.length}</span><svg class="jr-g-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="jr-g-corps">${L.map(t => `<div class="gu-l">${qdnInsec(t)}</div>`).join('')}</div></details>`).join('') + '<div style="height:16px"></div>');
   document.getElementById('jr-ecran').scrollTop = 0;
 }
 
@@ -7735,15 +7735,14 @@ function rsDates(r) {
 const rsJours = d => Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(todayStr + 'T12:00:00Z')) / 86400000);
 // ─── v2.79 : groupes repliables du journal ───────────────────────────────────
 // Réservations par mois de départ ; prises de la saison par rivière. Décisions de JP
-// (21 déc. 2026) : seul le mois du prochain voyage est ouvert ; les rivières sont
-// fermées (ouvertes s'il n'y en a qu'une) ; ordre des rivières : la dernière prise
+// (21 déc. 2026). v3.29 : tout est fermé à l'ouverture, même le prochain voyage et une rivière seule (30 déc. 2026) ; ordre des rivières : la dernière prise
 // d'abord. Les groupes ouverts ou fermés restent tels quels pendant que le journal
 // est ouvert (modifier une prise et revenir) ; ils repartent à zéro à sa fermeture.
 const JR_MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-let jrGroupes = null;   // Map clé → ouvert (true/false) ; null = valeurs de départ
-function jrGroupeOuvert(cle, defaut) {
+let jrGroupes = null;   // Map clé → ouvert (true/false) ; null = tout fermé
+function jrGroupeOuvert(cle) {
   if (!jrGroupes) jrGroupes = new Map();
-  if (!jrGroupes.has(cle)) jrGroupes.set(cle, !!defaut);
+  if (!jrGroupes.has(cle)) jrGroupes.set(cle, false);
   return jrGroupes.get(cle);
 }
 // Après « Prise enregistrée » ou « Réservation enregistrée » : son groupe s'ouvre, pour qu'on la voie.
@@ -7765,7 +7764,7 @@ function rsSection() {
   const mois = [];   // v2.79 : par mois de départ, dans l'ordre des voyages
   L.forEach(r => { const m = r.du.slice(0, 7); if (!mois.length || mois[mois.length - 1].m !== m) mois.push({ m, L: [] }); mois[mois.length - 1].L.push(r); });
   return `<div class="jr-annee">RÉSERVATIONS</div>`
-    + (mois.length ? `<div style="margin-top:6px">` + mois.map((g, i) => jrGroupeHtml('r:' + g.m, jrGroupeOuvert('r:' + g.m, i === 0),
+    + (mois.length ? `<div style="margin-top:6px">` + mois.map(g => jrGroupeHtml('r:' + g.m, jrGroupeOuvert('r:' + g.m),
         JR_MOIS_LONG[+g.m.slice(5) - 1].replace(/^./, c => c.toUpperCase()) + ' ' + g.m.slice(0, 4),
         g.L.length + (g.L.length > 1 ? ' voyages' : ' voyage'), g.L.map(entree).join(''))).join('') + '</div>' : '')
     + `<div style="margin:${L.length ? '0' : '6px'} 16px 14px"><button type="button" class="jr-btn" onclick="rsNouvelle()">+ Ajouter une réservation</button>
@@ -8071,7 +8070,7 @@ function jrParRiviere(z, entree) {
   const riv = [];
   z.prises.forEach(p => { let g = riv.find(x => x.st === p.st); if (!g) riv.push(g = { st: p.st, L: [] }); g.L.push(p); });
   return riv.map(g => { const cle = 'p:' + z.a + ':' + g.st;
-    return jrGroupeHtml(cle, jrGroupeOuvert(cle, riv.length === 1), jrEsc(STATION_MAP[g.st].name), ((n, e) => !e ? jrS(n, 'prise') : n ? jrS(n, 'prise') + '<span class=jr-sep> · </span>' + e + ' éch.' : jrS(e, 'échappé'))(g.L.filter(p => !p.res).length, g.L.filter(p => p.res).length), g.L.map(entree).join('')); }).join('');
+    return jrGroupeHtml(cle, jrGroupeOuvert(cle), jrEsc(STATION_MAP[g.st].name), ((n, e) => !e ? jrS(n, 'prise') : n ? jrS(n, 'prise') + '<span class=jr-sep> · </span>' + e + ' éch.' : jrS(e, 'échappé'))(g.L.filter(p => !p.res).length, g.L.filter(p => p.res).length), g.L.map(entree).join('')); }).join('');
 }
 function jrChoisirSaison(sel) { jrSaison = sel.value; jrOuvrirJournal(); }
 // ─── v2.36 : rappel de sauvegarde du journal (piste 2) ──────────────────────
@@ -8558,6 +8557,7 @@ const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
   '3.17': [
+    '<b>Guide et journal</b> : tout est fermé quand tu les ouvres. Touche une section pour la voir.',
     '<b>Patapédia</b> : ouvre sa carte. Juste au-dessus de la température de l\'eau, le débit de la Restigouche à Kedgwick, la rivière voisine, avec sa flèche. Ce n\'est pas le débit de la Patapédia, mais ça donne une idée si l\'eau monte dans le coin.',
     '<b>Débit prévu</b> : touche la petite courbe à côté du débit. Une page montre le débit actuel, la pointe qui s\'en vient, son heure, et les 6 prochains jours.',
     '<b>La montaison</b> : sur la Matane et la Mitis, touche la section « Montaisons » de la carte dépliée pour voir la saison jour par jour.',
