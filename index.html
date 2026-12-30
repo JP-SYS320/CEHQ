@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.24">
+<meta name="currentrun-version" content="3.25">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1680,7 +1680,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.24<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.25<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1885,12 +1885,13 @@ const GUIDE = [
   ['Les rivières', [
     '<b>Trois régions</b> : touche Gaspésie, Bas-St-Laurent ou Autres.',
     '<b>Débit</b> : en m³/s. Flèche verte vers le haut : la rivière monte. Flèche rouge vers le bas : elle descend. L\'eau montre les 24 dernières heures, avec les heures écrites dessous ; le point est la dernière mesure. Presque plate : le débit bouge à peine. Grosse bosse : il a changé d\'au moins 30 %. Un bout pâle avec un pointillé : il manque des mesures à ces heures-là.',
-    '<b>Débit prévu</b> : touche la petite courbe pour ouvrir la page : la pointe et son heure, la fourchette du CEHQ, et le débit de chaque jour. Plus la petite courbe est haute, plus ça va changer.',
+    '<b>Débit prévu</b> : touche la petite courbe pour ouvrir la page : la pointe et son heure, la fourchette du CEHQ, et le débit de chaque jour. C\'est une estimation. La page reste lisible 2 jours sans réseau. Plus la petite courbe est haute, plus ça va changer.',
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
     '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue. D\'où il vient et sa force la plus élevée, pour les 3 prochains jours, vers le bas de la rivière. SO : sud-ouest. En jaune à partir de 20 km/h.',
     '<b>Radar</b> : touche « Radar météo », sous les rivières. La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive, et si c\'est en haut, au milieu ou en bas. Sur la carte, le bout de rivière touché s\'allume en blanc. Une carte pour la Gaspésie, une pour le Saguenay. Il faut du réseau.',
-    '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
+    '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend. Touche une rivière pour ouvrir sa carte.',
+    '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
     '<b>La montaison</b> : sur la Matane et la Mitis, touche la section « Montaisons » de la carte dépliée. Tu vois la saison jour par jour, la comparaison avec l\'an passé et les saisons d\'avant.',
     '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
   ]],
@@ -1928,7 +1929,7 @@ const GUIDE = [
 function guideOuvrir() {
   jrVue = 'guide'; jrForm = null;
   jrMontrer('Guide <b>de l\'app</b><span>Touche un sujet pour l\'ouvrir</span>', GUIDE.map(([nom, L], i) =>
-    `<details class="mont-bloc jr-groupe"${i ? '' : ' open'}><summary><span class="jr-g-nom">${nom}</span><span class="jr-g-n">${L.length}</span><svg class="jr-g-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="jr-g-corps">${L.map(t => `<div class="gu-l">${t}</div>`).join('')}</div></details>`).join('') + '<div style="height:16px"></div>');
+    `<details class="mont-bloc jr-groupe"${i ? '' : ' open'}><summary><span class="jr-g-nom">${nom}</span><span class="jr-g-n">${L.length}</span><svg class="jr-g-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="jr-g-corps">${L.map(t => `<div class="gu-l">${qdnInsec(t)}</div>`).join('')}</div></details>`).join('') + '<div style="height:16px"></div>');
   document.getElementById('jr-ecran').scrollTop = 0;
 }
 
