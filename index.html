@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.33">
+<meta name="currentrun-version" content="3.34">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1708,7 +1708,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.33<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.34<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1943,7 +1943,7 @@ const GUIDE = [
     '<b>Bilan</b> : touche le résumé de la saison.',
     '<b>Partager une prise</b> : ouvre la prise, puis envoie l\'image par texto, avec ta photo si tu veux.',
     '<b>Réservations</b> : note tes voyages à venir. Touches-en une pour sa fiche : chaque jour en courbe, avec la marée, le lever, le coucher et la lune, même sans réseau. Barre jaune : la run traverse le secteur. Elles s\'effacent une fois passées.',
-    '<b>Ta pêche ici</b> : dans la fiche d\'un voyage, tes saumons de la rivière, au débit du moment, avec la grosseur de la mouche. Carré plein : pris. Carré vide : échappé. À partir de 4 jours avant, tes saumons les plus proches du débit du moment. Dessous, tes notes sur la rivière.',
+    '<b>Ta pêche ici</b> : dans la fiche d\'un voyage, sous les jours, tes saumons de la rivière, au débit du moment, avec la grosseur de la mouche. Carré plein : pris. Carré vide : échappé. À partir de 4 jours avant, tes saumons les plus proches du débit du moment. Dessous, tes notes sur la rivière.',
     '<b>Mon été</b> : dans le journal, un calendrier de la saison avec tes réservations et les lunes. Touche un voyage pour ouvrir sa fiche.',
     '<b>Exporter</b> : le journal est seulement sur ton téléphone, comme tes observations de la run. Garde ce fichier dans Fichiers ou envoie-le-toi par courriel. Le journal te le rappelle quand des prises, des observations ou des notes n\'ont pas encore de copie.',
     '<b>Importer</b> : remet dans le journal les prises, les échappés, les réservations, les notes et les observations du fichier exporté, sans rien ajouter en double.'
@@ -8030,8 +8030,8 @@ function rsFiche(id, garder) {
   jrVue = 'fiche:' + id; jrForm = null;
   jrMontrer(`Fiche <b>de voyage</b><span>${jrEsc(s.name)}${r.sec ? ' · ' + jrEsc(r.sec) : ''}</span>`,
     `<div class="mont-bloc fv-tete"><div class="jr-taille" style="width:62px">${cours ? '<b style="font-size:0.8rem">EN</b><span>COURS</span>' : `<b>${reste}</b><span>${reste > 1 ? 'JOURS' : 'JOUR'}</span>`}</div><div style="min-width:0"><div class="t">${rsDates(r)}</div>${r.note ? `<div class="fv-note">${jrEsc(r.note)}</div>` : ''}${etat ? `<div class="fv-note">${etat}</div>` : ''}</div></div>`
-    + fpBloc(r) + jours + (riv && hm && hm.length ? `<div class="jr-aide" style="margin:10px 18px 0">${nC ? 'En jaune : la run traverse le secteur, estimée d\'après la marée. Heures à la première et à la dernière fosse' : 'Passage de la run estimé d\'après la marée, à la première et à la dernière fosse du secteur'}. ☾ hors des heures de pêche, ◐ à cheval.</div>` : '')
-    + `<div style="margin:14px 16px"><button type="button" class="jr-btn" onclick="rsModifier('${jrEsc(id)}')">Modifier la réservation</button><button type="button" class="jr-btn" onclick="eteOuvrir()">Mon été ${eteAn()}</button><button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button></div>`);
+    + jours + (riv && hm && hm.length ? `<div class="jr-aide" style="margin:10px 18px 0">${nC ? 'En jaune : la run traverse le secteur, estimée d\'après la marée. Heures à la première et à la dernière fosse' : 'Passage de la run estimé d\'après la marée, à la première et à la dernière fosse du secteur'}. ☾ hors des heures de pêche, ◐ à cheval.</div>` : '')
+    + fpBloc(r) + `<div style="margin:14px 16px"><button type="button" class="jr-btn" onclick="rsModifier('${jrEsc(id)}')">Modifier la réservation</button><button type="button" class="jr-btn" onclick="eteOuvrir()">Mon été ${eteAn()}</button><button type="button" class="jr-btn" onclick="jrOuvrirJournal()">${JR_LIVRE}Voir le journal</button></div>`);
   e.scrollTop = y;
   if (!garder && aM && !ext) rsMareesCompleter(true);
 }
@@ -8666,6 +8666,9 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // RÈGLE (v3.31, signalé par JP) : une nouvelle note va TOUJOURS sous le numéro de la version publiée. Ajoutée sous un numéro
   // déjà vu, elle ne s'affiche jamais (arrivé de la 3.19 à la 3.30 : ces six notes sont montrées ici).
+  '3.34': [
+    '<b>Fiche de voyage</b> : les jours, avec les marées et la run, sont maintenant en haut. « Ta pêche ici » et « Mes notes » suivent.'
+  ],
   '3.33': [
     '<b>Décompte des saumons</b> : toutes les rivières l\'ont maintenant, sauf l\'Escoumins, qui n\'a pas de chiffre depuis 2013.',
     '<b>Sainte-Anne</b> : les décomptes sont corrigés. Ils comprenaient aussi les saumons gardés par les pêcheurs ; ils montrent maintenant ceux qui restaient en fin de saison.'
@@ -8680,7 +8683,7 @@ const NOUVEAUTES = {
     '<b>Eau des 24 dernières heures</b> : elle remplace les barres, avec les heures écrites dessous. Plus la bosse est haute, plus le débit a changé.'
   ],
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
-  // 5 dernières versions des amis encore en 2.40.
+  // 6 dernières versions des amis encore en 2.40.
   '3.17': [
     '<b>Flèche du débit</b> : une flèche qui bouge remplace « Montante » et « Descendante ». Verte vers le haut : la rivière monte. Rouge vers le bas : elle descend. La courbe des 4 prochains jours est plus large.',
     '<b>Passage de la run</b> : le saumon remonte maintenant le vrai tracé de la rivière, à l\'échelle. Les distances sont mesurées le long de la rivière. À la Petite Cascapédia, les heures changent et la zone possible est plus étroite.',
@@ -9639,7 +9642,7 @@ function qdnAfficher() {
   // pourrait pas retenir le OK, la fenêtre reviendrait à chaque ouverture.
   if (!safeSetItem(QDN_VUE, vue || '0')) return;
   const vers = Object.keys(NOUVEAUTES).filter(v => majCmp(v, APP_VERSION) <= 0 && (!vue || majCmp(v, vue) > 0))
-    .sort(majCmp).slice(-5).reverse();   // v3.32 : 5, pour que la 2.73 reste pour un ami encore en 2.40 (vu dans la liste des appareils le 31 déc. 2026)
+    .sort(majCmp).slice(-6).reverse();   // v3.34 : 6, pour que la 2.73 reste pour un ami encore en 2.40 (vu dans la liste des appareils le 31 déc. 2026)
   if (!vers.length) { if (vue !== APP_VERSION) safeSetItem(QDN_VUE, APP_VERSION); return; }
   const li = vers.map(v => (vers.length > 1 ? `<li class="ver">V${v}</li>` : '') + NOUVEAUTES[v].map(t => `<li>${qdnInsec(t)}</li>`).join('')).join('');
   document.body.insertAdjacentHTML('beforeend', `<div id="qdn-fond"><div id="qdn" role="dialog" aria-label="Quoi de neuf">
