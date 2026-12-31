@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.34">
+<meta name="currentrun-version" content="3.35">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1708,7 +1708,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.34<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.35<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -4256,6 +4256,8 @@ async function fetchPatapedia() {
       const hk = 'jauge_pata_hist';
       let hist = {};
       try { hist = JSON.parse(localStorage.getItem(hk) || '{}'); } catch(e) {}
+      // v3.35 : « 31 août » est écrit sans année. Au printemps, la jauge se comparait au dernier relevé de l'été d'avant.
+      Object.keys(hist).forEach(d => { if (!(hist[d] && Date.now() - hist[d]._t < 60 * 86400000)) delete hist[d]; });
 
       // Relevé le plus récent AUTRE que celui d'aujourd'hui = « précédent ».
       // On trie par horodatage d'enregistrement, pas par le libellé de date
@@ -4893,8 +4895,8 @@ function prevJours(prevision) {
 // Bilan 2025 (PDF envoyé par JP), sommes et moyennes 2020-2024 vérifiées. Escoumins : rien depuis 2013, donc pas de ligne.
 // Bonaventure : zecbonaventure.com/statistiques, « Historiques des décomptes par secteur » (fin juillet ; 0 = pas de décompte
 // cette année-là) et les feuilles de 2026. Somme des secteurs = total publié, vérifiée pour les 22 années comptées.
-// York, Dartmouth, Petite Cascapédia : « reproducteurs » du Bilan 2024 du ministère (1984 à 2024 ; égaux aux décomptes de fin de saison publiés :
-// Dartmouth 2024 296+13, Petite 2017 251+51, York 2022 1312 grands) ; 2025 : relevé de la Fédération du saumon atlantique (York 670 ; CHNC dit 676) ;
+// York, Dartmouth, Petite Cascapédia : « reproducteurs » du Bilan 2025 du ministère (1984 à 2025 ; égaux aux décomptes de fin de saison publiés :
+// Dartmouth 2024 296+13, Petite 2017 251+51, York 2022 1312 grands) ;
 // 2026 : saumongaspe.com, septembre 2026. Matapédia, Cascapédia, Nouvelle, Patapédia : Bilan 2025 du ministère (captures de JP,
 // 31 déc. 2026), sommes et moyennes 2020-2024 vérifiées ; M null = total seulement ; 0 = fin de saison à venir ; Nouvelle 2026 : Zec, citée par la
 // Fédération le 22 oct. 2026. Matapédia, mi = 30 juillet 2026, CGRMP citée par la Fédération, 13 août 2026.
@@ -4920,10 +4922,10 @@ const DC = {
   'PATAPEDIA': { nom: 'Patapédia', de: 1984, quand: 'Fin de saison', sous: 'Saumons comptés en rivière', note: 'Ministère de la Faune. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. 2005, 2012 et 2021 sont estimés.',
     G: [290,395,1040,756,1004,1122,997,748,643,540,670,907,777,448,454,529,469,567,584,627,597,569,559,675,469,459,655,985,650,645,234,452,216,391,341,303,289,330,506,312,335,232],
     M: [null,null,null,null,null,null,null,null,null,null,282,150,338,150,218,246,247,157,202,176,215,199,256,137,196,149,257,438,200,157,90,157,11,48,87,50,100,72,193,0,40,116] },
-  '020404': { nom: 'York', de: 1984, quand: 'Fin de saison', note: 'Ministère de la Faune jusqu\'en 2024, puis Saumon Gaspé. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. 1999, 2004, 2010, 2021 et 2023 sont estimés.',
+  '020404': { nom: 'York', de: 1984, quand: 'Fin de saison', note: 'Ministère de la Faune jusqu\'en 2025, puis Saumon Gaspé. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. 1999, 2004, 2010, 2021 et 2023 sont estimés.',
     G: [827,522,565,1131,1256,1039,861,887,904,699,801,1027,692,731,548,1173,550,908,829,1490,944,1088,1042,846,1086,1141,1485,1033,863,1110,466,1076,894,1170,708,818,1572,1317,1312,1258,699,267,846],
     M: [96,75,105,404,308,159,227,174,237,104,183,153,217,227,100,219,367,202,282,191,395,244,179,155,357,171,198,141,87,149,180,474,82,160,187,84,389,557,333,108,86,403,291] },
-  '020602': { nom: 'Dartmouth', de: 1984, quand: 'Fin de saison', note: 'Ministère de la Faune jusqu\'en 2024, puis Saumon Gaspé. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. Plusieurs années sont estimées, dont 2019, 2021 et 2023.',
+  '020602': { nom: 'Dartmouth', de: 1984, quand: 'Fin de saison', note: 'Ministère de la Faune jusqu\'en 2025, puis Saumon Gaspé. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. Plusieurs années sont estimées, dont 2019, 2021 et 2023.',
     G: [469,288,462,823,944,891,592,882,892,595,480,682,446,575,275,552,285,572,432,955,587,634,511,472,326,613,522,1136,635,913,395,608,603,870,538,678,821,525,668,728,296,132,656],
     M: [31,25,78,483,236,154,335,239,270,105,129,150,188,178,165,139,304,158,277,149,245,176,308,133,303,117,134,206,225,148,143,330,157,100,159,143,81,267,237,106,13,341,237] },
   '010902': { nom: 'Petite Cascapédia', de: 1984, quand: 'Fin de saison', sous: 'Saumons comptés en rivière', note: 'Ministère de la Faune jusqu\'en 2020, puis la Zec de la Petite Cascapédia. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. 1999, 2000 et 2005 sont estimés.',
@@ -7097,6 +7099,7 @@ async function jrDebit(s, p, t) {
     });
   } else if (r.status === 404) {
     // Pas de fichier JSON pour cette station : le tableau (6,8 jours) seulement.
+    // v3.35 : arrêt à la date de la ligne suivante (« 2026 » était pris pour le débit), et astérisque d'hiver toléré, comme les cartes.
     const tb = await jrFetch(viaProxy(
       `https://www.cehq.gouv.qc.ca/suivihydro/tableau.asp?NoStation=${s.id}%20%20%20%20`), {}, 20000);
     if (!tb.ok) return undefined;
@@ -7104,7 +7107,7 @@ async function jrDebit(s, p, t) {
     const re = /(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}):\d{2}/g;
     let m;
     while ((m = re.exec(txt))) {
-      const nb = (txt.slice(re.lastIndex, re.lastIndex + 80).match(/^[\s\d.,]*/)[0].match(/\d+(?:[.,]\d+)?/g) || []);
+      const nb = (txt.slice(re.lastIndex, re.lastIndex + 80).split(/\d{4}-\d{2}-\d{2}/)[0].match(/^[\s\d.,*]*/)[0].match(/\d+(?:[.,]\d+)?/g) || []);
       const v = nb.length ? parseFloat(nb[nb.length - 1].replace(',', '.')) : NaN;
       if (jrDebitOk(v)) serie.push({ t: jrHne(m[1], m[2]), v });
     }
@@ -8751,6 +8754,12 @@ const NOUVEAUTES = {
     '<b>Plusieurs pêcheurs</b> : note les prises de ta famille et filtre le journal par pêcheur.'
   ]
 };
+// v3.35 : à la toute première ouverture (nouvel invité), à la place des nouveautés.
+const QDN_BIENVENUE = [
+  '<b>Les rivières</b> : touche une rivière pour ouvrir sa carte : débit, marées, météo, fosses.',
+  '<b>Mon journal</b> : touche le livre, en haut à droite des régions, pour noter tes prises et tes réservations. Tout reste sur ton téléphone.',
+  '<b>Guide de l\'app</b> : tout le reste y est expliqué. Il est sous les rivières.'
+];
 const majCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
 let majDernierCheck = 0, majEnCours = false, majSecoursVu = false, majPremierCheck = true;
@@ -9644,9 +9653,11 @@ function qdnAfficher() {
   const vers = Object.keys(NOUVEAUTES).filter(v => majCmp(v, APP_VERSION) <= 0 && (!vue || majCmp(v, vue) > 0))
     .sort(majCmp).slice(-6).reverse();   // v3.34 : 6, pour que la 2.73 reste pour un ami encore en 2.40 (vu dans la liste des appareils le 31 déc. 2026)
   if (!vers.length) { if (vue !== APP_VERSION) safeSetItem(QDN_VUE, APP_VERSION); return; }
+  const neuf = !vue || vue === '0';   // v3.35 : première ouverture : rien n'est « neuf » pour lui (39 notes, 6 écrans de haut)
   const li = vers.map(v => (vers.length > 1 ? `<li class="ver">V${v}</li>` : '') + NOUVEAUTES[v].map(t => `<li>${qdnInsec(t)}</li>`).join('')).join('');
-  document.body.insertAdjacentHTML('beforeend', `<div id="qdn-fond"><div id="qdn" role="dialog" aria-label="Quoi de neuf">
-    <div class="t">Quoi de <b>neuf</b></div><div class="v">CURRENTRUN V${APP_VERSION}</div><ul>${li}</ul>
+  const corps = neuf ? QDN_BIENVENUE.map(t => `<li>${qdnInsec(t)}</li>`).join('') : li;
+  document.body.insertAdjacentHTML('beforeend', `<div id="qdn-fond"><div id="qdn" role="dialog" aria-label="${neuf ? 'Bienvenue' : 'Quoi de neuf'}">
+    <div class="t">${neuf ? '<b>Bienvenue</b>' : 'Quoi de <b>neuf</b>'}</div><div class="v">CURRENTRUN V${APP_VERSION}</div><ul>${corps}</ul>
     <button type="button" onclick="qdnFermer()">OK</button></div></div>`);
 }
 
