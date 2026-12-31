@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.32">
+<meta name="currentrun-version" content="3.33">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1708,7 +1708,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.32<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.33<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1922,7 +1922,7 @@ const GUIDE = [
     '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend. Touche une rivière pour ouvrir sa carte.',
     '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
     '<b>La montaison</b> : sur la Matane et la Mitis, touche la section « Montaisons » de la carte dépliée. Tu vois la saison jour par jour, la comparaison avec l\'an passé et les saisons d\'avant.',
-    '<b>Décompte des saumons</b> : sur les neuf rivières de la Gaspésie, touche « Décompte » dans la carte dépliée. Combien de saumons ont été comptés, année par année, et par secteur sur la Bonaventure, avec les secteurs de tes réservations en évidence.',
+    '<b>Décompte des saumons</b> : sur toutes les rivières sauf l\'Escoumins, touche « Décompte » dans la carte dépliée. Combien de saumons il y avait, année par année, et par secteur sur la Bonaventure, avec les secteurs de tes réservations en évidence.',
     '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
   ]],
   ['Marées et lunes', [
@@ -4888,7 +4888,9 @@ function prevJours(prevision) {
 // ─── LE DÉCOMPTE DES SAUMONS (v3.30, idée retenue par JP le 30 déc. 2026) ───────
 // Saumons comptés en apnée par des plongeurs. Chiffres publiés, écrits ici : AUCUNE requête, lisible sans réseau.
 // À METTRE À JOUR À LA MAIN : Bonaventure début août et mi-septembre, les autres à l'automne.
-// Sainte-Anne : destinationchicchocs.com/peche/statistiques (année, grands, madeleineaux ; 1984 à 2026).
+// Sainte-Anne : « reproducteurs » du Bilan 2025 (v3.33 ; de la 3.30 à la 3.32, c'était la MONTAISON, saumons gardés compris) ; 2026 :
+// destinationchicchocs.com/peche/statistiques, qui publie la montaison. Matane, Mitis, Rimouski, À Mars, Petit Saguenay, Sainte-Marguerite Nord-Est :
+// Bilan 2025 (PDF envoyé par JP), sommes et moyennes 2020-2024 vérifiées. Escoumins : rien depuis 2013, donc pas de ligne.
 // Bonaventure : zecbonaventure.com/statistiques, « Historiques des décomptes par secteur » (fin juillet ; 0 = pas de décompte
 // cette année-là) et les feuilles de 2026. Somme des secteurs = total publié, vérifiée pour les 22 années comptées.
 // York, Dartmouth, Petite Cascapédia : « reproducteurs » du Bilan 2024 du ministère (1984 à 2024 ; égaux aux décomptes de fin de saison publiés :
@@ -4898,9 +4900,9 @@ function prevJours(prevision) {
 // Fédération le 22 oct. 2026. Matapédia, mi = 30 juillet 2026, CGRMP citée par la Fédération, 13 août 2026.
 // Petite Cascapédia 2021 à 2026 : tableau de la Zec (Facebook, 13 oct. 2026, capture de JP).
 const DC = {
-  '021407': { nom: 'Sainte-Anne', src: 'Destination Chic-Chocs', de: 1984,
-    G: [687,556,693,612,946,928,640,1260,598,469,754,653,594,349,276,259,337,296,162,525,543,400,384,433,542,632,683,831,571,753,519,603,797,769,396,612,780,779,812,332,231,105,535],
-    M: [46,44,302,451,305,223,744,252,211,251,229,160,202,131,151,186,112,156,300,324,332,159,350,176,422,283,257,360,336,198,212,357,333,220,251,300,355,989,288,54,60,280,222] },
+  '021407': { nom: 'Sainte-Anne', de: 1984, quand: 'Fin de saison', note: 'Ministère de la Faune jusqu\'en 2025, puis Destination Chic-Chocs. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. En 2026, ceux que les pêcheurs auraient gardés sont encore comptés. 2019 et 2021 sont estimés, 2023 est un minimum.',
+    G: [546,338,379,370,595,587,391,761,387,322,380,469,384,255,209,237,306,285,148,497,489,381,353,373,504,613,638,796,542,752,519,603,759,727,396,612,760,779,809,331,231,105,535],
+    M: [38,28,172,295,195,144,470,152,131,152,84,114,145,77,114,167,85,95,199,242,220,110,242,74,250,202,138,178,179,130,137,146,147,132,156,219,227,837,227,32,56,280,222] },
   '010802': { nom: 'Bonaventure', src: 'la Zec de la rivière Bonaventure', de: 2000, quand: 'Fin juillet',
     G: [1474,1286,1659,1550,2034,1429,996,0,0,1356,0,0,1219,1131,819,0,678,1536,1317,1195,1535,1611,1815,1985,901,714,1331],
     der: [926, 405], apres: ['Mi-septembre', 1413],
@@ -4926,7 +4928,25 @@ const DC = {
     M: [31,25,78,483,236,154,335,239,270,105,129,150,188,178,165,139,304,158,277,149,245,176,308,133,303,117,134,206,225,148,143,330,157,100,159,143,81,267,237,106,13,341,237] },
   '010902': { nom: 'Petite Cascapédia', de: 1984, quand: 'Fin de saison', sous: 'Saumons comptés en rivière', note: 'Ministère de la Faune jusqu\'en 2020, puis la Zec de la Petite Cascapédia. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. 1999, 2000 et 2005 sont estimés.',
     G: [291,108,202,291,198,145,225,150,308,273,175,203,204,174,200,360,385,299,265,359,309,491,336,248,202,214,295,302,108,337,215,339,206,251,212,277,298,214,367,408,391,193,307],
-    M: [22,15,54,88,19,136,82,182,159,111,95,103,82,77,81,159,110,84,51,25,62,12,107,54,83,31,43,82,22,71,70,86,41,51,75,46,81,79,168,75,53,35,113] }
+    M: [22,15,54,88,19,136,82,182,159,111,95,103,82,77,81,159,110,84,51,25,62,12,107,54,83,31,43,82,22,71,70,86,41,51,75,46,81,79,168,75,53,35,113] },
+  '021601': { nom: 'Matane', de: 1984, quand: 'Fin de saison', sous: 'Saumons en fin de saison', mot: 'saumons en rivière', note: 'Ministère de la Faune. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. Pour ceux qui montent jour par jour, touche « Montaisons » dans la carte.',
+    G: [1393,1475,3003,2668,2402,1974,1970,2104,906,736,860,609,867,693,716,861,676,851,663,895,946,1058,720,935,812,954,970,1041,731,1229,659,897,1154,1048,1030,1046,1473,879,1095,692,274,238],
+    M: [null,null,null,null,null,null,null,null,1362,1103,680,897,1027,1222,1021,775,1290,597,1160,1075,1321,693,975,852,1165,601,528,1062,631,306,463,804,1165,411,642,435,662,927,693,381,143,1187] },
+  'MITIS': { nom: 'Mitis', de: 1984, quand: 'Fin de saison', sous: 'Saumons en fin de saison', mot: 'saumons en rivière', note: 'Ministère de la Faune. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. Pour ceux qui montent jour par jour, touche « Montaisons » dans la carte.',
+    G: [434,453,846,700,653,569,662,533,869,669,303,163,332,348,197,316,192,322,195,190,527,370,194,277,381,534,382,411,435,513,285,556,637,593,328,473,797,706,983,648,296,197],
+    M: [null,null,null,null,null,null,null,null,null,null,167,304,483,214,378,307,318,284,231,408,435,282,275,242,593,223,216,443,205,222,167,548,690,330,493,325,584,690,292,71,106,720] },
+  '022003': { nom: 'Rimouski', de: 1998, quand: 'Fin de saison', sous: 'Saumons en fin de saison', mot: 'saumons en rivière', note: 'Ministère de la Faune. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. Avant 1998, la passe migratoire n\'était pas la même : ces années-là ne se comparent pas.',
+    G: [68,109,79,251,26,109,62,119,79,84,145,113,201,245,191,371,236,188,345,248,336,356,568,331,496,262,108,85],
+    M: [40,136,192,117,180,233,216,289,290,271,232,239,306,342,176,223,154,647,377,219,215,325,206,464,231,42,34,303] },
+  '060704': { nom: 'À Mars', de: 1986, quand: 'Fin de saison', sous: 'Saumons en fin de saison', mot: 'saumons en rivière', note: 'Ministère de la Faune. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. 1996 : pas de chiffre fiable, à cause de l\'inondation.',
+    G: [30,66,52,131,301,476,203,152,40,275,0,180,196,69,46,101,80,114,253,81,57,80,100,144,80,335,271,234,99,177,295,59,141,212,220,143,176,217,41,29],
+    M: [null,null,null,null,null,null,347,147,239,87,0,137,65,188,169,109,120,183,48,65,35,50,122,34,158,168,70,36,77,194,60,99,95,71,76,102,84,9,32,87] },
+  '060102': { nom: 'Petit Saguenay', de: 1993, quand: 'Fin de saison', sous: 'Saumons en fin de saison', mot: 'saumons en rivière', note: 'Ministère de la Faune. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. Plusieurs années n\'ont pas de décompte ; 2002 à 2004 et 2006 sont estimés.',
+    G: [44,0,142,0,0,0,0,0,117,44,20,20,42,48,92,0,0,103,0,0,0,0,0,0,71,80,56,0,28,0,32,10,17],
+    M: [94,0,126,0,0,0,0,0,64,39,51,18,57,17,85,0,0,40,0,0,0,0,0,0,38,47,25,0,31,0,2,12,37] },
+  '062803': { nom: 'Sainte-Marguerite', de: 1984, quand: 'Fin de saison', sous: 'Saumons en fin de saison', mot: 'saumons en rivière', note: 'Ministère de la Faune. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. Bras Nord-Est seulement. 2015 est estimé ; en 2005, 2006, 2016, 2018 et 2020, le bas de la rivière n\'est pas compté.',
+    G: [128,299,173,238,180,342,739,642,251,287,125,593,273,234,232,349,269,262,135,175,311,106,105,166,275,163,221,522,325,235,95,181,211,230,107,156,162,135,185,160,31,19],
+    M: [122,51,182,420,322,770,637,137,339,152,335,300,278,189,317,331,148,79,139,190,88,97,80,76,160,189,180,287,66,57,77,176,82,57,36,12,25,115,63,1,7,20] }
 };
 const dcAns = R => R.G.map((g, i) => ({ a: R.de + i, g, m: R.M ? R.M[i] : 0, t: g + (R.M ? R.M[i] : 0) }));
 // Secteurs des réservations à venir : seulement si tout ce qui est écrit est un secteur (« B4 », « Secteur B », « B et C »).
@@ -4950,16 +4970,16 @@ function dcOuvrir(id) {
       : `<circle cx="${r1((i + 0.5) * l)}" cy="${H - 3}" r="1.3" fill="var(--muted)"/>`;
     if (der || (i % saut === 0 && k - i >= saut * 0.7)) s += `<text x="${r1(Math.max(12, (i + 0.5) * l))}" y="${H + 14}" text-anchor="middle"${der ? ' class="n"' : ''}>${y.a}</text>`; });
   const graph = `<svg class="ms-s" viewBox="0 -8 ${W} ${H + 26}" role="img" aria-label="Saumons comptés de ${A[0].a} à ${x.a}. Le plus haut : ${rec.t} en ${rec.a}. En ${x.a} : ${x.t}.">${s}</svg>`
-    + (R.M ? '<div class="ms-d"><span><i class="k"></i>Grands</span><span><i class="k m"></i>Madeleineaux</span>' + (A.some(y => y.m === null) ? '<span><i class="k" style="background:var(--muted)"></i>Total seulement</span>' : '') + (R.mi ? '<span>Point : à venir</span>' : '') + '</div>' : A.some(y => !y.t) ? '<div class="ms-d"><span>Point : pas de décompte</span></div>' : '');
+    + (R.M ? '<div class="ms-d"><span><i class="k"></i>Grands</span><span><i class="k m"></i>Madeleineaux</span>' + (A.some(y => y.m === null) ? '<span><i class="k" style="background:var(--muted)"></i>Total seulement</span>' : '') + (R.mi ? '<span>Point : à venir</span>' : A.some(y => !y.t) ? '<span>Point : pas de décompte</span>' : '') + '</div>' : A.some(y => !y.t) ? '<div class="ms-d"><span>Point : pas de décompte</span></div>' : '');
   let sect = '';
   if (R.sect) { const mi = dcMiens(id), mx = Math.max(...R.sect.flatMap(q => q.slice(1)));
     sect = bloc(`Où ils étaient en ${x.a}`, `<div class="dc-s dc-t" aria-hidden="true"><b></b><div></div><span>juillet</span><span>sept.</span></div>` + R.sect.map(([q, a, b]) => `<div class="dc-s${mi.has(q) ? ' moi' : ''}" role="group" aria-label="Secteur ${q} : ${a} fin juillet, ${b} à la mi-septembre"><b>${q}</b><div><i style="width:${r1(a / mx * 100)}%"></i><i style="width:${r1(b / mx * 100)}%"></i></div><b>${a}</b><span>${b}</span></div>`).join('')
       + (mi.size ? `<div class="ms-l"><i>En évidence : ${mi.size > 1 ? 'les secteurs' : 'le secteur'} de tes réservations.</i></div>` : '')); }
-  jrMontrer(`Décompte <b>${R.nom}</b><span>${R.sous || 'Saumons comptés en apnée'}</span>`,
+  jrMontrer(`Décompte <b style="white-space:nowrap">${R.nom}</b><span>${R.sous || 'Saumons comptés en apnée'}</span>`,
     (R.mi ? bloc(`${R.mi[0]} ${A[A.length - 1].a}`, `<div class="pv-n dc-n"><b>${R.mi[1]}</b><span>grands saumons<br>comptés</span></div><div class="ms-l">${R.mi[2]}<br>Fin de saison ${x.a} : <b>${x.t}</b><br>Moyenne ${P[0].a}-${P[P.length - 1].a} : <b>${moy}</b><br>Le plus haut : <b>${rec.t}</b>, en ${rec.a}</div>`) :
-    bloc(R.quand ? `${R.quand} ${x.a}` : `En ${x.a}`, `<div class="pv-n dc-n"><b>${x.t}</b><span>saumons comptés${m === null ? '<br>petits et grands' : `<br>${jrS(g, 'grand')}<br>${mad(m)}`}</span></div><div class="ms-l">En ${av.a} : <b>${av.t}</b><br>Moyenne ${P[0].a}-${P[P.length - 1].a} : <b>${moy}</b><br>Le plus haut : <b>${rec.t}</b>, en ${rec.a}${R.apres ? `<br>${R.apres[0]} ${x.a} : <b>${R.apres[1]}</b>` : ''}</div>`))
+    bloc(R.quand ? `${R.quand} ${x.a}` : `En ${x.a}`, `<div class="pv-n dc-n"><b>${x.t}</b><span>${R.mot || 'saumons comptés'}${m === null ? '<br>petits et grands' : `<br>${jrS(g, 'grand')}<br>${mad(m)}`}</span></div><div class="ms-l">En ${av.a} : <b>${av.t}</b><br>Moyenne ${P[0].a}-${P[P.length - 1].a} : <b>${moy}</b><br>Le plus haut : <b>${rec.t}</b>, en ${rec.a}${R.apres ? `<br>${R.apres[0]} ${x.a} : <b>${R.apres[1]}</b>` : ''}</div>`))
     + sect + bloc(`${R.quand ? R.quand + ', d' : 'D'}epuis ${A[0].a}`, graph)
-    + (R.M ? bloc('Les dernières années', A.slice(-6).reverse().map(y => `<div class="pv-j" style="grid-template-columns:44px 52px 1fr"><span>${y.a}</span><b>${y.t || '–'}</b><i>${y.t ? detail(y) : 'à venir'}</i></div>`).join('')) : '')
+    + (R.M ? bloc('Les dernières années', A.slice(-6).reverse().map(y => `<div class="pv-j" style="grid-template-columns:44px 52px 1fr"><span>${y.a}</span><b>${y.t || '–'}</b><i>${y.t ? detail(y) : y.a > x.a ? 'à venir' : 'pas de décompte'}</i></div>`).join('')) : '')
     + `<div class="jr-note" style="margin:12px 16px 0">${R.note || `Publié par ${R.src}. C'est le nombre de saumons vus par les plongeurs ces jours-là, pas une prévision.`}</div><div style="height:16px"></div>`);
   document.getElementById('jr-ecran').scrollTop = 0;
 }
@@ -5825,7 +5845,7 @@ function renderCard(stationId) {
     // l'année civile, c'est-à-dire la saison qui s'en vient ou qui a commencé.
     // Le titre et la mention utilisent la MÊME année, jamais deux différentes.
     const annee = hasData ? (anneeDans(m.date) || anneeSaison()) : partiesQc(Date.now()).a;   // v1.72
-    const montTitre = card.querySelector('.dv-mont-titre');
+    const montTitre = card.querySelector('.dv-montaisons .dv-mont-titre');
     if (montTitre) montTitre.textContent = `Montaisons saison ${annee}`;
     card.querySelector('.dv-mont-date').textContent    = hasData
       ? (m.date ? `au ${String(m.date).replace(new RegExp(' ' + (montTitre.textContent.match(/\d{4}$/) || ['x'])[0] + '$'), '')}` : 'Cumulatif saison')
@@ -8646,10 +8666,12 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // RÈGLE (v3.31, signalé par JP) : une nouvelle note va TOUJOURS sous le numéro de la version publiée. Ajoutée sous un numéro
   // déjà vu, elle ne s'affiche jamais (arrivé de la 3.19 à la 3.30 : ces six notes sont montrées ici).
-  '3.32': [
-    '<b>Décompte des saumons</b> : la Cascapédia, la Nouvelle et la Patapédia l\'ont maintenant aussi. Pour la Matapédia, la fin de saison 2025 est ajoutée.'
+  '3.33': [
+    '<b>Décompte des saumons</b> : toutes les rivières l\'ont maintenant, sauf l\'Escoumins, qui n\'a pas de chiffre depuis 2013.',
+    '<b>Sainte-Anne</b> : les décomptes sont corrigés. Ils comprenaient aussi les saumons gardés par les pêcheurs ; ils montrent maintenant ceux qui restaient en fin de saison.'
   ],
   '3.31': [
+    '<b>Décompte des saumons</b> : la Cascapédia, la Nouvelle et la Patapédia l\'ont maintenant aussi. Pour la Matapédia, la fin de saison 2025 est ajoutée.',
     '<b>Décompte des saumons</b> : ouvre la carte de la Matapédia, de la Sainte-Anne, de la Bonaventure, de la Petite Cascapédia, de la York ou de la Dartmouth et touche « Décompte ». Les saumons comptés, année par année, et par secteur sur la Bonaventure.',
     '<b>Guide et journal</b> : tout est fermé quand tu les ouvres. Touche une section pour la voir.',
     '<b>Patapédia</b> : ouvre sa carte. Juste au-dessus de la température de l\'eau, le débit de la Restigouche à Kedgwick, la rivière voisine, avec sa flèche. Ce n\'est pas le débit de la Patapédia, mais ça donne une idée si l\'eau monte dans le coin.',
