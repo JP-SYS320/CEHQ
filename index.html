@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.30">
+<meta name="currentrun-version" content="3.31">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1708,7 +1708,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.30<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.31<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -8633,15 +8633,19 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 // sans texte (petite correction) n'affiche rien. Textes fixes écrits ici
 // (pas de données externes) : insérés tels quels.
 const NOUVEAUTES = {
-  // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
-  // 3 dernières versions des amis encore en 2.40.
-  '3.17': [
+  // RÈGLE (v3.31, signalé par JP) : une nouvelle note va TOUJOURS sous le numéro de la version publiée. Ajoutée sous un numéro
+  // déjà vu, elle ne s'affiche jamais (arrivé de la 3.19 à la 3.30 : ces six notes sont montrées ici).
+  '3.31': [
     '<b>Décompte des saumons</b> : ouvre la carte de la Matapédia, de la Sainte-Anne, de la Bonaventure, de la Petite Cascapédia, de la York ou de la Dartmouth et touche « Décompte ». Les saumons comptés, année par année, et par secteur sur la Bonaventure.',
     '<b>Guide et journal</b> : tout est fermé quand tu les ouvres. Touche une section pour la voir.',
     '<b>Patapédia</b> : ouvre sa carte. Juste au-dessus de la température de l\'eau, le débit de la Restigouche à Kedgwick, la rivière voisine, avec sa flèche. Ce n\'est pas le débit de la Patapédia, mais ça donne une idée si l\'eau monte dans le coin.',
     '<b>Débit prévu</b> : touche la petite courbe à côté du débit. Une page montre le débit actuel, la pointe qui s\'en vient, son heure, et les 6 prochains jours.',
     '<b>La montaison</b> : sur la Matane et la Mitis, touche la section « Montaisons » de la carte dépliée pour voir la saison jour par jour.',
-    '<b>Eau des 24 dernières heures</b> : elle remplace les barres, avec les heures écrites dessous. Plus la bosse est haute, plus le débit a changé.',
+    '<b>Eau des 24 dernières heures</b> : elle remplace les barres, avec les heures écrites dessous. Plus la bosse est haute, plus le débit a changé.'
+  ],
+  // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
+  // 4 dernières versions des amis encore en 2.40.
+  '3.17': [
     '<b>Flèche du débit</b> : une flèche qui bouge remplace « Montante » et « Descendante ». Verte vers le haut : la rivière monte. Rouge vers le bas : elle descend. La courbe des 4 prochains jours est plus large.',
     '<b>Passage de la run</b> : le saumon remonte maintenant le vrai tracé de la rivière, à l\'échelle. Les distances sont mesurées le long de la rivière. À la Petite Cascapédia, les heures changent et la zone possible est plus étroite.',
     '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend, avec le courant qui avance. Touche une rivière pour ouvrir sa carte.',
@@ -9599,7 +9603,7 @@ function qdnAfficher() {
   // pourrait pas retenir le OK, la fenêtre reviendrait à chaque ouverture.
   if (!safeSetItem(QDN_VUE, vue || '0')) return;
   const vers = Object.keys(NOUVEAUTES).filter(v => majCmp(v, APP_VERSION) <= 0 && (!vue || majCmp(v, vue) > 0))
-    .sort(majCmp).slice(-3).reverse();
+    .sort(majCmp).slice(-4).reverse();   // v3.31 : 4 (la 3.31 s'ajoute ; la 2.73 reste pour les amis encore en 2.40)
   if (!vers.length) { if (vue !== APP_VERSION) safeSetItem(QDN_VUE, APP_VERSION); return; }
   const li = vers.map(v => (vers.length > 1 ? `<li class="ver">V${v}</li>` : '') + NOUVEAUTES[v].map(t => `<li>${qdnInsec(t)}</li>`).join('')).join('');
   document.body.insertAdjacentHTML('beforeend', `<div id="qdn-fond"><div id="qdn" role="dialog" aria-label="Quoi de neuf">
