@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.29">
+<meta name="currentrun-version" content="3.30">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -392,6 +392,15 @@
     text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
   .ms-fl { position: absolute; right: 0; bottom: 12px; width: 13px; height: 13px; fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   @media (max-width: 300px) { .ms-fl { display: none; } }
+  /* v3.30 : décompte des saumons, une ligne dans la carte ouverte ; la toucher ouvre la page */
+  .dc-l { cursor: pointer; } .dc-l .resti-v b { color: var(--accent); }
+  .dc-l .ms-fl { position: static; flex: none; }
+  .pv-n.dc-n b { color: var(--accent); }
+  .dc-s { display: grid; grid-template-columns: 30px 1fr 40px 40px; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(var(--acc-rgb),0.14); font-size: 0.8rem; }
+  .dc-s:last-of-type { border: 0; } .dc-s > :nth-child(n+3) { text-align: right; } .dc-s span { color: var(--muted); }
+  .dc-t { padding: 0; border: 0; font-size: 0.6rem; color: var(--muted); }
+  .dc-s i { display: block; height: 6px; border-radius: 3px; background: var(--debit-color); } .dc-s i + i { margin-top: 3px; opacity: 0.4; }
+  .dc-s.moi b:first-child { color: var(--accent); } .dc-s.moi i { background: var(--accent); }
   .ms-f { margin: 14px 16px 0; }
   .ms-t { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
   .ms-g { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
@@ -1695,10 +1704,11 @@ if (CR_CLE && crEnAttente) {
       <dt>Patapédia</dt><dd>Hauteur d'eau : CGRMP</dd>
       <dt>Restigouche</dt><dd>Environnement Canada</dd>
       <dt>Temp. de l'eau</dt><dd>GINU / RivTemp</dd>
+      <dt>Décomptes</dt><dd>Destination Chic-Chocs, zecs Bonaventure et Petite Cascapédia, Saumon Gaspé, CGRMP, ministère de la Faune, Fédération du saumon atlantique</dd>
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.29<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.30<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1912,6 +1922,7 @@ const GUIDE = [
     '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend. Touche une rivière pour ouvrir sa carte.',
     '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
     '<b>La montaison</b> : sur la Matane et la Mitis, touche la section « Montaisons » de la carte dépliée. Tu vois la saison jour par jour, la comparaison avec l\'an passé et les saisons d\'avant.',
+    '<b>Décompte des saumons</b> : sur la Matapédia, la Sainte-Anne, la Bonaventure, la Petite Cascapédia, la York et la Dartmouth, touche « Décompte » dans la carte dépliée. Combien de saumons ont été comptés, année par année, et par secteur sur la Bonaventure, avec les secteurs de tes réservations en évidence.',
     '<b>La run monte</b> : sur la Matane et la Mitis, un saumon saute quand la montaison d\'une journée a au moins doublé. L\'app doit avoir été ouverte 5 jours de suite.'
   ]],
   ['Marées et lunes', [
@@ -4874,6 +4885,73 @@ function prevJours(prevision) {
     .filter(p => Number.isFinite(p.off) && p.off >= 1 && p.off <= 4 && Number.isFinite(p.value) && !vus.has(p.off) && vus.add(p.off))
     .sort((a, b) => a.off - b.off);
 }
+// ─── LE DÉCOMPTE DES SAUMONS (v3.30, idée retenue par JP le 30 déc. 2026) ───────
+// Saumons comptés en apnée par des plongeurs. Chiffres publiés, écrits ici : AUCUNE requête, lisible sans réseau.
+// À METTRE À JOUR À LA MAIN : Bonaventure début août et mi-septembre, Sainte-Anne, York, Dartmouth et Petite Cascapédia à l'automne.
+// Sainte-Anne : destinationchicchocs.com/peche/statistiques (année, grands, madeleineaux ; 1984 à 2026).
+// Bonaventure : zecbonaventure.com/statistiques, « Historiques des décomptes par secteur » (fin juillet ; 0 = pas de décompte
+// cette année-là) et les feuilles de 2026. Somme des secteurs = total publié, vérifiée pour les 22 années comptées.
+// York, Dartmouth, Petite Cascapédia : « reproducteurs » du Bilan 2024 du ministère (1984 à 2024 ; égaux aux décomptes de fin de saison publiés :
+// Dartmouth 2024 296+13, Petite 2017 251+51, York 2022 1312 grands) ; 2025 : relevé de la Fédération du saumon atlantique (York 670 ; CHNC dit 676) ;
+// 2026 : saumongaspe.com, septembre 2026. Matapédia : même bilan, 1994 à 2024 (0 = fin de saison à venir) ; mi = 30 juillet 2026, CGRMP citée par la Fédération, 13 août 2026.
+// Petite Cascapédia 2021 à 2026 : tableau de la Zec (Facebook, 13 oct. 2026, capture de JP).
+const DC = {
+  '021407': { nom: 'Sainte-Anne', src: 'Destination Chic-Chocs', de: 1984,
+    G: [687,556,693,612,946,928,640,1260,598,469,754,653,594,349,276,259,337,296,162,525,543,400,384,433,542,632,683,831,571,753,519,603,797,769,396,612,780,779,812,332,231,105,535],
+    M: [46,44,302,451,305,223,744,252,211,251,229,160,202,131,151,186,112,156,300,324,332,159,350,176,422,283,257,360,336,198,212,357,333,220,251,300,355,989,288,54,60,280,222] },
+  '010802': { nom: 'Bonaventure', src: 'la Zec de la rivière Bonaventure', de: 2000, quand: 'Fin juillet',
+    G: [1474,1286,1659,1550,2034,1429,996,0,0,1356,0,0,1219,1131,819,0,678,1536,1317,1195,1535,1611,1815,1985,901,714,1331],
+    der: [926, 405], apres: ['Mi-septembre', 1413],
+    sect: [['A', 42, 29], ['B', 131, 122], ['B1', 178, 162], ['B3', 152, 240], ['B4', 126, 111], ['C', 178, 119], ['D', 276, 351], ['E', 248, 279]] },
+  '011509': { nom: 'Matapédia', de: 1994, quand: 'Fin de saison', sous: 'Saumons comptés en rivière', mi: ['30 juillet', 1751, '62 % de plus qu\'en juillet 2025'],
+    note: 'Le 30 juillet : CGRMP, grands saumons seulement. Fin de saison : ministère de la Faune, sans la Causapscal ; toute la rivière n\'est pas couverte. 2005, 2012 et 2016 à 2021 viennent du décompte de juillet, 2023 est partiel.',
+    G: [955,1902,2238,1651,1356,1388,1475,2269,1386,2216,1877,1759,1476,1228,1406,1667,1219,2049,1519,1111,1031,677,1317,1581,1616,1395,2913,1725,1285,914,982,0,0],
+    M: [363,611,1182,691,754,843,693,852,1141,443,1124,770,951,338,960,506,325,721,260,252,155,230,176,74,273,57,230,210,110,13,96,0,0] },
+  '020404': { nom: 'York', de: 1984, quand: 'Fin de saison', note: 'Ministère de la Faune jusqu\'en 2024, puis Saumon Gaspé. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. 1999, 2004, 2010, 2021 et 2023 sont estimés.',
+    G: [827,522,565,1131,1256,1039,861,887,904,699,801,1027,692,731,548,1173,550,908,829,1490,944,1088,1042,846,1086,1141,1485,1033,863,1110,466,1076,894,1170,708,818,1572,1317,1312,1258,699,267,846],
+    M: [96,75,105,404,308,159,227,174,237,104,183,153,217,227,100,219,367,202,282,191,395,244,179,155,357,171,198,141,87,149,180,474,82,160,187,84,389,557,333,108,86,403,291] },
+  '020602': { nom: 'Dartmouth', de: 1984, quand: 'Fin de saison', note: 'Ministère de la Faune jusqu\'en 2024, puis Saumon Gaspé. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. Plusieurs années sont estimées, dont 2019, 2021 et 2023.',
+    G: [469,288,462,823,944,891,592,882,892,595,480,682,446,575,275,552,285,572,432,955,587,634,511,472,326,613,522,1136,635,913,395,608,603,870,538,678,821,525,668,728,296,132,656],
+    M: [31,25,78,483,236,154,335,239,270,105,129,150,188,178,165,139,304,158,277,149,245,176,308,133,303,117,134,206,225,148,143,330,157,100,159,143,81,267,237,106,13,341,237] },
+  '010902': { nom: 'Petite Cascapédia', de: 1984, quand: 'Fin de saison', sous: 'Saumons comptés en rivière', note: 'Ministère de la Faune jusqu\'en 2020, puis la Zec de la Petite Cascapédia. C\'est ce qu\'il restait de saumons dans la rivière en fin de saison, pas tous ceux qui sont montés. 1999, 2000 et 2005 sont estimés.',
+    G: [291,108,202,291,198,145,225,150,308,273,175,203,204,174,200,360,385,299,265,359,309,491,336,248,202,214,295,302,108,337,215,339,206,251,212,277,298,214,367,408,391,193,307],
+    M: [22,15,54,88,19,136,82,182,159,111,95,103,82,77,81,159,110,84,51,25,62,12,107,54,83,31,43,82,22,71,70,86,41,51,75,46,81,79,168,75,53,35,113] }
+};
+const dcAns = R => R.G.map((g, i) => ({ a: R.de + i, g, m: R.M ? R.M[i] : 0, t: g + (R.M ? R.M[i] : 0) }));
+// Secteurs des réservations à venir : seulement si tout ce qui est écrit est un secteur (« B4 », « Secteur B », « B et C »).
+function dcMiens(id) {
+  const ok = new Set(DC[id].sect.map(x => x[0])), M = new Set();
+  rsLire().filter(r => r.st === id && r.au >= todayStr).forEach(r => {
+    const T = String(r.sec || '').toUpperCase().replace(/SECTEURS?|SECT?\./g, ' ').replace(/\bB\s+(\d)\b/g, 'B$1').split(/[\s,;/+&-]+/).filter(x => x && x !== 'ET');
+    if (T.length && T.every(x => ok.has(x))) T.forEach(x => M.add(x)); });
+  return M;
+}
+function dcOuvrir(id) {
+  const R = DC[id]; if (!R) return; jrVue = 'dec:' + id; jrForm = null;
+  const A = dcAns(R), k = A.length - 1 - [...A].reverse().findIndex(y => y.t), x = A[k], av = A[k - 1], P = A.slice(k - 10, k).filter(y => y.t), moy = Math.round(P.reduce((s, y) => s + y.t, 0) / P.length), rec = A.reduce((m, y) => y.t > m.t ? y : m);
+  const [g, m] = R.der || [x.g, x.m], mad = n => `${n}\u00a0${n > 1 ? 'madeleineaux' : 'madeleineau'}`, bloc = (t, c) => `<div class="mont-bloc"><div class="ms-t">${t}</div>${c}</div>`;
+  const W = Math.min(largPage(), 620) - 66, L = W - 32, H = 130, r1 = v => +v.toFixed(1), l = L / A.length, z = rec.t * 1.04, h = v => v / z * H, lb = r1(l * 0.76);
+  let s = ''; const pas = z > 2500 ? 1000 : z > 1200 ? 500 : 200;
+  for (let v = pas; v < z; v += pas) s += `<line x1="0" x2="${r1(L)}" y1="${r1(H - h(v))}" y2="${r1(H - h(v))}" stroke="var(--muted)" stroke-opacity="0.18"/><text x="${r1(W)}" y="${r1(H - h(v) + 3.5)}" text-anchor="end">${v}</text>`;
+  const n = A.length, saut = n > 30 ? 10 : 6;
+  A.forEach((y, i) => { const px = r1(i * l + l * 0.12), der = i === k, o = der ? 1 : 0.5;
+    s += y.t ? `<rect x="${px}" y="${r1(H - h(y.g))}" width="${lb}" height="${r1(h(y.g))}" fill="var(--accent)" opacity="${o}"/>` + (y.m ? `<rect x="${px}" y="${r1(H - h(y.t))}" width="${lb}" height="${r1(h(y.m))}" fill="var(--debit-color)" opacity="${o}"/>` : '')
+      : `<circle cx="${r1((i + 0.5) * l)}" cy="${H - 3}" r="1.3" fill="var(--muted)"/>`;
+    if (der || (i % saut === 0 && k - i >= saut * 0.7)) s += `<text x="${r1(Math.max(12, (i + 0.5) * l))}" y="${H + 14}" text-anchor="middle"${der ? ' class="n"' : ''}>${y.a}</text>`; });
+  const graph = `<svg class="ms-s" viewBox="0 -8 ${W} ${H + 26}" role="img" aria-label="Saumons comptés de ${A[0].a} à ${x.a}. Le plus haut : ${rec.t} en ${rec.a}. En ${x.a} : ${x.t}.">${s}</svg>`
+    + (R.M ? '<div class="ms-d"><span><i class="k"></i>Grands</span><span><i class="k m"></i>Madeleineaux</span>' + (R.mi ? '<span>Point : à venir</span>' : '') + '</div>' : A.some(y => !y.t) ? '<div class="ms-d"><span>Point : pas de décompte</span></div>' : '');
+  let sect = '';
+  if (R.sect) { const mi = dcMiens(id), mx = Math.max(...R.sect.flatMap(q => q.slice(1)));
+    sect = bloc(`Où ils étaient en ${x.a}`, `<div class="dc-s dc-t" aria-hidden="true"><b></b><div></div><span>juillet</span><span>sept.</span></div>` + R.sect.map(([q, a, b]) => `<div class="dc-s${mi.has(q) ? ' moi' : ''}" role="group" aria-label="Secteur ${q} : ${a} fin juillet, ${b} à la mi-septembre"><b>${q}</b><div><i style="width:${r1(a / mx * 100)}%"></i><i style="width:${r1(b / mx * 100)}%"></i></div><b>${a}</b><span>${b}</span></div>`).join('')
+      + (mi.size ? `<div class="ms-l"><i>En évidence : ${mi.size > 1 ? 'les secteurs' : 'le secteur'} de tes réservations.</i></div>` : '')); }
+  jrMontrer(`Décompte <b>${R.nom}</b><span>${R.sous || 'Saumons comptés en apnée'}</span>`,
+    (R.mi ? bloc(`${R.mi[0]} ${A[A.length - 1].a}`, `<div class="pv-n dc-n"><b>${R.mi[1]}</b><span>grands saumons<br>comptés</span></div><div class="ms-l">${R.mi[2]}<br>Fin de saison ${x.a} : <b>${x.t}</b><br>Moyenne ${P[0].a}-${P[P.length - 1].a} : <b>${moy}</b><br>Le plus haut : <b>${rec.t}</b>, en ${rec.a}</div>`) :
+    bloc(R.quand ? `${R.quand} ${x.a}` : `En ${x.a}`, `<div class="pv-n dc-n"><b>${x.t}</b><span>saumons comptés<br>${jrS(g, 'grand')}<br>${mad(m)}</span></div><div class="ms-l">En ${av.a} : <b>${av.t}</b><br>Moyenne ${P[0].a}-${P[P.length - 1].a} : <b>${moy}</b><br>Le plus haut : <b>${rec.t}</b>, en ${rec.a}${R.apres ? `<br>${R.apres[0]} ${x.a} : <b>${R.apres[1]}</b>` : ''}</div>`))
+    + sect + bloc(`${R.quand ? R.quand + ', d' : 'D'}epuis ${A[0].a}`, graph)
+    + (R.M ? bloc('Les dernières années', A.slice(-6).reverse().map(y => `<div class="pv-j" style="grid-template-columns:44px 52px 1fr"><span>${y.a}</span><b>${y.t || '–'}</b><i>${y.t ? `${jrS(y.g, 'grand')}, ${mad(y.m)}` : 'à venir'}</i></div>`).join('')) : '')
+    + `<div class="jr-note" style="margin:12px 16px 0">${R.note || `Publié par ${R.src}. C'est le nombre de saumons vus par les plongeurs ces jours-là, pas une prévision.`}</div><div style="height:16px"></div>`);
+  document.getElementById('jr-ecran').scrollTop = 0;
+}
 // ─── LA PAGE « DÉBIT PRÉVU » (v3.23) ─────────────────────────────────────────
 // Le fichier du CEHQ (déjà lu) donne un débit prévu aux 3 heures sur près de 7 jours, avec une fourchette (q25MCS, q75MCS).
 // La petite courbe n'en garde que 4 ; la page montre tout. Points gardés 2 jours pour le bord de l'eau (der_pv54_{station}) :
@@ -6615,6 +6693,7 @@ function buildCards() {
           <div class="pp-row"><div class="pp-lab">Pluie prévue</div><div class="pp-j dv-pluie-prevue"><span>—</span></div><div class="pp-lab pp-unite">mm</div></div>
           <div class="pp-row vp-row"><div class="pp-lab">Vent prévu</div><div class="pp-j dv-vent-prevu"><span>—</span></div><div class="pp-lab pp-unite">km/h</div></div>
         </div>
+        ${DC[s.id] ? `<div class="detail-item resti-l dc-l" onclick="event.stopPropagation(); dcOuvrir('${s.id}')"><div class="d-icon">${ICO.poisson}</div><button type="button" class="d-section-title dv-mont-titre">Décompte ${DC[s.id].de + DC[s.id].G.length - 1}</button><div class="resti-v"><span>${DC[s.id].mi ? `<b>${DC[s.id].mi[1]}</b> grands` : `<b>${dcAns(DC[s.id]).pop().t}</b> saumons`}</span><svg class="ms-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div></div>` : ''}
         ${s.iwls || s.iwlsCode ? `
         <div class="detail-item" style="margin-top:4px">
           <div class="d-section-head">
@@ -8557,6 +8636,7 @@ const NOUVEAUTES = {
   // v3.00 : réunie avec les 2.99, 2.98, 2.96 et 2.93 (la journée en courbe), pour que la note 2.47 (dans la 2.73) reste dans les
   // 3 dernières versions des amis encore en 2.40.
   '3.17': [
+    '<b>Décompte des saumons</b> : ouvre la carte de la Matapédia, de la Sainte-Anne, de la Bonaventure, de la Petite Cascapédia, de la York ou de la Dartmouth et touche « Décompte ». Les saumons comptés, année par année, et par secteur sur la Bonaventure.',
     '<b>Guide et journal</b> : tout est fermé quand tu les ouvres. Touche une section pour la voir.',
     '<b>Patapédia</b> : ouvre sa carte. Juste au-dessus de la température de l\'eau, le débit de la Restigouche à Kedgwick, la rivière voisine, avec sa flèche. Ce n\'est pas le débit de la Patapédia, mais ça donne une idée si l\'eau monte dans le coin.',
     '<b>Débit prévu</b> : touche la petite courbe à côté du débit. Une page montre le débit actuel, la pointe qui s\'en vient, son heure, et les 6 prochains jours.',
