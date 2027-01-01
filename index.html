@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.37">
+<meta name="currentrun-version" content="3.38">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -393,7 +393,7 @@
   .ms-fl { position: absolute; right: 0; bottom: 12px; width: 13px; height: 13px; fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   @media (max-width: 300px) { .ms-fl { display: none; } }
   /* v3.30 : décompte des saumons, une ligne dans la carte ouverte ; la toucher ouvre la page */
-  .dc-l { cursor: pointer; } .dc-l .resti-v b { color: var(--accent); }
+  .dc-l { cursor: pointer; } .dc-l .resti-v b { color: var(--accent); } .dc-l .d-icon { width: 18px; flex: none; }
   .dc-l .ms-fl { position: static; flex: none; }
   .pv-n.dc-n b { color: var(--accent); }
   .dc-s { display: grid; grid-template-columns: 30px 1fr 40px 40px; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(var(--acc-rgb),0.14); font-size: 0.8rem; }
@@ -1712,7 +1712,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.37<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.38<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -6637,6 +6637,9 @@ function tendFleche(tb, sens) {
   const c = 'trend-badge trend-' + sens; if (tb.className === c && tb.querySelector('.fl')) return;
   tb.className = c; tb.innerHTML = `<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="${sens === 'up' ? 'M12 20V4.5M5 11l7-7 7 7' : 'M12 4v15.5M5 13l7 7 7-7'}"/></svg><span class="fl-mot">${sens === 'up' ? 'Montante' : 'Descendante'}</span>`;
 }
+// v3.38 : ligne du décompte. Matane, Mitis, Patapédia : juste au-dessus du bloc des saumons (montaisons ou captures), qui porte déjà l'icône.
+const DC_BAS = new Set(['021601', 'MITIS', 'PATAPEDIA']);
+const dcLigne = s => `<div class="detail-item resti-l dc-l" onclick="event.stopPropagation(); dcOuvrir('${s.id}')"><div class="d-icon">${DC_BAS.has(s.id) ? '' : ICO.poisson}</div><button type="button" class="d-section-title dv-mont-titre">Décompte ${DC[s.id].de + DC[s.id].G.length - 1}</button><div class="resti-v"><span>${DC[s.id].mi ? `<b>${DC[s.id].mi[1]}</b> grands` : `<b>${dcAns(DC[s.id]).pop().t}</b> saumons`}</span><svg class="ms-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div></div>`;
 function buildCards() {
   const grid = document.getElementById('stationGrid');
   grid.innerHTML = '';
@@ -6736,7 +6739,7 @@ function buildCards() {
           <div class="pp-row"><div class="pp-lab">Pluie prévue</div><div class="pp-j dv-pluie-prevue"><span>—</span></div><div class="pp-lab pp-unite">mm</div></div>
           <div class="pp-row vp-row"><div class="pp-lab">Vent prévu</div><div class="pp-j dv-vent-prevu"><span>—</span></div><div class="pp-lab pp-unite">km/h</div></div>
         </div>
-        ${DC[s.id] ? `<div class="detail-item resti-l dc-l" onclick="event.stopPropagation(); dcOuvrir('${s.id}')"><div class="d-icon">${ICO.poisson}</div><button type="button" class="d-section-title dv-mont-titre">Décompte ${DC[s.id].de + DC[s.id].G.length - 1}</button><div class="resti-v"><span>${DC[s.id].mi ? `<b>${DC[s.id].mi[1]}</b> grands` : `<b>${dcAns(DC[s.id]).pop().t}</b> saumons`}</span><svg class="ms-fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></div></div>` : ''}
+        ${DC[s.id] && !DC_BAS.has(s.id) ? dcLigne(s) : ''}
         ${s.iwls || s.iwlsCode ? `
         <div class="detail-item" style="margin-top:4px">
           <div class="d-section-head">
@@ -6787,6 +6790,7 @@ function buildCards() {
             </div>
           </div>
         </div>
+        ${dcLigne(s)}
         <div class="detail-item" style="margin-top:4px">
           <div class="d-section-head">
             <div class="d-icon">${ICO.poisson}</div>
@@ -6830,7 +6834,7 @@ function buildCards() {
           </div>
           <div class="d-sublabel" style="margin-top:4px">${MONT_RIVIERES[s.id].secteur}</div>
         </div>` : ''}
-        ${s.id === '021601' || s.id === 'MITIS' ? `
+        ${s.id === '021601' || s.id === 'MITIS' ? `${dcLigne(s)}
         <div class="detail-item dv-montaisons" style="margin-top:4px" onclick="event.stopPropagation(); msOuvrir('${s.id}')">
           <div class="d-section-head">
             <div class="d-icon">${ICO.poisson}</div>
