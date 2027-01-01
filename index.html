@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.36">
+<meta name="currentrun-version" content="3.37">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -752,6 +752,9 @@
   .d-divider-v { width: 1px; background: rgba(var(--acc-rgb),0.25); margin: 2px 0; }
   .d-section-head { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
   .d-section-head { flex-wrap: wrap; row-gap: 2px; } .d-section-head .d-section-title { max-width: calc(100% - 24px); }   /* v3.05 : la date à droite du titre, ou dessous si c'est trop serré */
+  /* v3.37 : 44 px à toucher sans allonger la carte */
+  .cam-l { margin: -13px -6px -13px auto; padding: 13px 6px 13px 14px; display: inline-flex; align-items: center; gap: 5px; color: var(--accent); text-decoration: none; font-size: 0.7rem; line-height: 18px; -webkit-tap-highlight-color: transparent; }
+  .cam-l svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; } .cam-l .ch { width: 13px; height: 13px; stroke-width: 3; }
   .d-row { display: flex; align-items: stretch; text-align: center; }
   .d-col { flex: 1; padding: 2px 0; }
   .d-row.duo .d-col { display: flex; align-items: baseline; justify-content: center; gap: 9px; padding: 0; } .d-row.duo .d-value { margin-top: 0 !important; }   /* v3.07 : « Aujourd'hui 23 » sur une ligne */
@@ -1700,6 +1703,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Marées</dt><dd>Pêches et Océans Canada (IWLS / MPO)</dd>
       <dt>Météo</dt><dd>Open-Meteo et Environnement Canada (GEM)</dd>
       <dt>Radar</dt><dd>Environnement et Changement climatique Canada ; tracé des rivières © OpenStreetMap</dd>
+      <dt>Caméras</dt><dd>Tourisme Gaspésie, Skaping</dd>
       <dt>Pêcheurs</dt><dd>Manisoft, zecs participantes, CGRMP</dd>
       <dt>Patapédia</dt><dd>Hauteur d'eau : CGRMP</dd>
       <dt>Restigouche</dt><dd>Environnement Canada</dd>
@@ -1708,7 +1712,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.36<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.37<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1792,7 +1796,11 @@ const MOIS = ['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','
 const HORS_SERVICE_H = 24;
 // v1.76 : icônes au trait (SVG), dorées par le CSS. Remplacent les émojis de la
 // carte dépliée, qui changeaient de style d'un iPhone à l'autre.
+// v3.37 : caméras de montagne de Tourisme Gaspésie (Skaping), celle du coin de la rivière. Un lien seulement : aucune requête de l'app.
+const CAMERAS = { '021407': ['parc-national-mont-albert', 'Mont-Albert'], '010902': ['pin-rouge', 'Pin Rouge, New Richmond'], '011003': ['pin-rouge', 'Pin Rouge, New Richmond'],
+  '020404': ['murdochville/Chic-Chac', 'Murdochville'], '011509': ['val-irene', 'Val-d\'Irène'], '011204': ['mont-saint-joseph', 'Mont-Saint-Joseph, Carleton'] };
 const ICO = {
+  camera:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.6-2.5h6.8L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg>',
   lever:   '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 3v5M9 6l3-3 3 3"/></svg>',
   // v2.00 : météo, vague, poisson et thermo sont animés en CSS (.an-*) ; le
   // pêcheur en SMIL (forme du tracé), voir son getter plus bas.
@@ -1918,6 +1926,7 @@ const GUIDE = [
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
     '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue. D\'où il vient et sa force la plus élevée, pour les 3 prochains jours, vers le bas de la rivière. SO : sud-ouest. En jaune à partir de 20 km/h.',
+    '<b>Caméra</b> : dans la carte ouverte, à droite de « Météo du jour », sur la Sainte-Anne, la Petite Cascapédia, la Cascapédia, la York, la Matapédia et la Nouvelle. Le ciel en direct, vu d\'une montagne de la région, pas la rivière. Les flèches reculent dans le temps. Il faut du réseau.',
     '<b>Radar</b> : touche « Radar météo », sous les rivières. La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive, et si c\'est en haut, au milieu ou en bas. Sur la carte, le bout de rivière touché s\'allume en blanc. Une carte pour la Gaspésie, une pour le Saguenay. Il faut du réseau.',
     '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend. Touche une rivière pour ouvrir sa carte.',
     '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
@@ -6701,6 +6710,7 @@ function buildCards() {
           <div class="d-section-head">
             <div class="d-icon">${ICO.meteo}</div>
             <div class="d-section-title">Météo du jour</div>
+            ${CAMERAS[s.id] ? `<a class="cam-l" href="https://www.skaping.com/tourisme-gaspesie/${CAMERAS[s.id][0]}" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="Caméra en direct : ${CAMERAS[s.id][1]}">${ICO.camera}<span>Caméra</span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>` : ''}
           </div>
           <div class="d-row">
             <div class="d-col">
@@ -8669,8 +8679,8 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // RÈGLE (v3.31, signalé par JP) : une nouvelle note va TOUJOURS sous le numéro de la version publiée. Ajoutée sous un numéro
   // déjà vu, elle ne s'affiche jamais (arrivé de la 3.19 à la 3.30 : ces six notes sont montrées ici).
-  '3.36': [
-    '<b>Quoi de neuf</b> : cette fenêtre s\'ouvre maintenant dès l\'ouverture de l\'app. Avant, tu pouvais la manquer si tu défilais ou ouvrais une page tout de suite.'
+  '3.37': [
+    '<b>Caméra</b> : ouvre la carte de la Sainte-Anne, de la Petite Cascapédia, de la Cascapédia, de la York, de la Matapédia ou de la Nouvelle et touche « Caméra », à droite de « Météo du jour ». Tu vois le ciel en direct, à une montagne de la région.'
   ],
   '3.34': [
     '<b>Fiche de voyage</b> : les jours, avec les marées et la run, sont maintenant en haut. « Ta pêche ici » et « Mes notes » suivent.'
