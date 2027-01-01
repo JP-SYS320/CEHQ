@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.35">
+<meta name="currentrun-version" content="3.36">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1708,7 +1708,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.35<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.36<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -6449,7 +6449,7 @@ function fermerMontaison() {
   clearInterval(montTic); montTic = null;   // v2.87
   vtFermerEcran(document.getElementById('mont-ecran'));   // v2.78
   document.body.style.overflow = '';
-  if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); }   // v2.81
+  if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); } else qdnPageFermee();   // v2.81
 }
 
 // Liste complète (distances, élévations) de la marée choisie en haut de la carte.
@@ -7319,7 +7319,7 @@ function jrFermer() {
   jrGroupes = null;  // v2.79 : les groupes repartent à leurs valeurs de départ
   // v1.87 : une nouvelle version est arrivée pendant que le journal était
   // ouvert ; on l'applique maintenant que rien n'est en cours de saisie.
-  if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); }
+  if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); } else qdnPageFermee();
 }
 let majEnAttente = false;   // v1.87 : rechargement reporté (voir APP_UPDATED)
 let jrRafr = { t: 0, tm: 0 };   // v2.99 : tout de suite, puis au plus une fois par seconde (un gros import complète des dizaines de prises)
@@ -8669,6 +8669,9 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // RÈGLE (v3.31, signalé par JP) : une nouvelle note va TOUJOURS sous le numéro de la version publiée. Ajoutée sous un numéro
   // déjà vu, elle ne s'affiche jamais (arrivé de la 3.19 à la 3.30 : ces six notes sont montrées ici).
+  '3.36': [
+    '<b>Quoi de neuf</b> : cette fenêtre s\'ouvre maintenant dès l\'ouverture de l\'app. Avant, tu pouvais la manquer si tu défilais ou ouvrais une page tout de suite.'
+  ],
   '3.34': [
     '<b>Fiche de voyage</b> : les jours, avec les marées et la run, sont maintenant en haut. « Ta pêche ici » et « Mes notes » suivent.'
   ],
@@ -9111,7 +9114,7 @@ async function verifierVersion() {
       }
     } catch (e) {}
     const jr = document.getElementById('jr-ecran');
-    if ((jr && jr.classList.contains('on')) || document.getElementById('mont-ecran').classList.contains('on')) { majEnAttente = true; return; }   // v2.81 : aussi Passage de la run ;   // rechargé à la fermeture du journal
+    if ((jr && jr.classList.contains('on')) || document.getElementById('mont-ecran').classList.contains('on') || document.getElementById('qdn-fond')) { majEnAttente = true; return; }   // v2.81 : aussi Passage de la run ;   // rechargé à la fermeture du journal
     majBandeau(`<span class="roue"></span><span>Mise à jour vers la <b>v${v}</b>…</span>`);
     setTimeout(() => majRecharger(v), 2000);
   } catch (e) { majEnCours = false; fin(); }
@@ -9640,18 +9643,22 @@ async function diagOuvrir() {
 { const a = lireStockage('cr_admin'); crPied(a != null, +a || 0); }   // v2.92 : comme la dernière fois ; crVu corrige dès que le worker répond
 // v2.66 : espaces insécables devant « : » et « » », et après « « » : plus de « » » seul en début de ligne.
 const qdnInsec = t => t.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+let qdnApres = false, qdnGlisse = 0, qdnTm = null;
+window.addEventListener('scroll', () => { qdnGlisse = Date.now(); }, { passive: true });
+function qdnPageFermee() { if (qdnApres) { qdnApres = false; setTimeout(qdnAfficher, 450); } }   // après la descente de la page
 function qdnAfficher() {
   if (!APP_VERSION || document.getElementById('qdn-fond')) return;
   const pw = document.getElementById('pw-screen');
   if (pw && pw.style.display !== 'none') return;   // après le mot de passe (checkPassword rappelle)
-  const jr = document.getElementById('jr-ecran');
-  if (jr && jr.classList.contains('on')) return;   // v1.94 : jamais par-dessus le journal (prochaine ouverture)
+  // v1.94 : jamais par-dessus le journal ; v3.36 : ni une autre page, et elle s'ouvre à la fermeture (avant : à la prochaine ouverture)
+  if (document.querySelector('#jr-ecran.on, #mont-ecran.on')) { qdnApres = true; return; }
+  if (Date.now() - qdnGlisse < 250) { clearTimeout(qdnTm); qdnTm = setTimeout(qdnAfficher, 300); return; }   // v3.36 : la page bouge encore
   const vue = lireStockage(QDN_VUE);
   // Stockage bloqué (Safari « Bloquer tous les cookies ») : l'iPhone ne
   // pourrait pas retenir le OK, la fenêtre reviendrait à chaque ouverture.
   if (!safeSetItem(QDN_VUE, vue || '0')) return;
   const vers = Object.keys(NOUVEAUTES).filter(v => majCmp(v, APP_VERSION) <= 0 && (!vue || majCmp(v, vue) > 0))
-    .sort(majCmp).slice(-6).reverse();   // v3.34 : 6, pour que la 2.73 reste pour un ami encore en 2.40 (vu dans la liste des appareils le 31 déc. 2026)
+    .sort(majCmp).slice(-7).reverse();   // v3.36 : 7, pour que la 2.73 reste pour un ami encore en 2.40 (vu dans la liste des appareils le 31 déc. 2026)
   if (!vers.length) { if (vue !== APP_VERSION) safeSetItem(QDN_VUE, APP_VERSION); return; }
   const neuf = !vue || vue === '0';   // v3.35 : première ouverture : rien n'est « neuf » pour lui (39 notes, 6 écrans de haut)
   const li = vers.map(v => (vers.length > 1 ? `<li class="ver">V${v}</li>` : '') + NOUVEAUTES[v].map(t => `<li>${qdnInsec(t)}</li>`).join('')).join('');
@@ -9718,9 +9725,11 @@ function instPlusTard() {
 function qdnFermer() {
   safeSetItem(QDN_VUE, APP_VERSION);
   const f = document.getElementById('qdn-fond'); if (f) f.remove();
+  if (majEnAttente) { majEnAttente = false; setTimeout(() => location.reload(), 300); return; }   // v3.36
   setTimeout(instAfficher, 600);   // v2.36
 }
 setTimeout(instAfficher, 4500);   // v2.36 : après le mot de passe et le « Quoi de neuf »
+setTimeout(qdnAfficher, 0);   // v3.36 : tout de suite (attendait la vérification de version : 3 s, le temps de défiler ou d'ouvrir une page)
 setTimeout(verifierVersion, 3000);
 setInterval(() => { if (document.visibilityState === 'visible') verifierVersion(); }, 5 * 60 * 1000);
 window.addEventListener('pageshow', e => { if (e.persisted) verifierVersion(); });
