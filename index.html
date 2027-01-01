@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.38">
+<meta name="currentrun-version" content="3.39">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -969,6 +969,11 @@
   @keyframes rvNage{0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(4deg)}}
   @media (prefers-reduced-motion: reduce){ .rv-poisson svg{animation:none} }
   #mont-det .jr-g-corps{padding:0 0 4px}
+  /* v3.39 : pente de la rivière */
+  .pt-a{font-size:11px; fill:var(--muted)} .pt-n{font-size:11.5px; fill:var(--text)} .pt-t{fill:none; stroke:var(--muted); opacity:.55}
+  .pt-m, .pt-d{fill:var(--debit-color); background:var(--debit-color)} .pt-d{opacity:.45} .pt-f{fill:var(--accent); background:var(--accent)}
+  .pt-l{display:flex; gap:4px 14px; flex-wrap:wrap; font-size:0.72rem; color:var(--muted); margin-top:8px}
+  .pt-l i{display:inline-block; width:18px; height:4px; border-radius:2px; vertical-align:middle; margin-right:6px}
   #mont-det .mont-partie{padding-top:12px}
   .mont-note{font-size:0.55rem; color:var(--muted); line-height:1.7; letter-spacing:0.02em}
   .mont-note b{color:var(--text); font-weight:400}
@@ -1702,6 +1707,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Débits</dt><dd>Centre d'expertise hydrique du Québec (CEHQ), via Vigilance, ministère de la Sécurité intérieure (CC BY 4.0)</dd>
       <dt>Marées</dt><dd>Pêches et Océans Canada (IWLS / MPO)</dd>
       <dt>Météo</dt><dd>Open-Meteo et Environnement Canada (GEM)</dd>
+      <dt>Pente, altitude</dt><dd>Relevés laser : Ressources naturelles Canada (Licence du gouvernement ouvert – Canada) et gouvernement du Québec (CC BY 4.0)</dd>
       <dt>Radar</dt><dd>Environnement et Changement climatique Canada ; tracé des rivières © OpenStreetMap</dd>
       <dt>Caméras</dt><dd>Tourisme Gaspésie, Skaping</dd>
       <dt>Pêcheurs</dt><dd>Manisoft, zecs participantes, CGRMP</dd>
@@ -1712,7 +1718,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.38<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.39<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1936,7 +1942,7 @@ const GUIDE = [
   ]],
   ['Marées et lunes', [
     '<b>Marées</b> : dans la carte ouverte. HM = pleine mer, BM = basse mer. La prochaine est surlignée.',
-    '<b>Passage de la run</b> : sur la Sainte-Anne et la Petite Cascapédia, un saumon montre où serait la run en ce moment, sur le vrai tracé de la rivière, et à quelle heure elle arriverait à chaque fosse. C\'est une estimation d\'après la marée. Touche une autre pleine mer, même celle de demain, pour voir ses heures. « Détails par fosse » donne les distances. Tu peux aussi y noter tes observations ; « Exporter », dans le journal, les garde.',
+    '<b>Passage de la run</b> : sur la Sainte-Anne et la Petite Cascapédia, un saumon montre où serait la run en ce moment, sur le vrai tracé de la rivière, et à quelle heure elle arriverait à chaque fosse. C\'est une estimation d\'après la marée. Touche une autre pleine mer, même celle de demain, pour voir ses heures. « Détails par fosse » donne les distances. « Pente de la rivière » montre où elle descend le plus fort. Tu peux aussi y noter tes observations ; « Exporter », dans le journal, les garde.',
     '<b>Lunes</b> : touche la barre NL et PL en haut pour les dates de juin à septembre.'
   ]],
   ['Fosses et droits', [
@@ -6231,6 +6237,9 @@ function filterStations(filter, btn, anime) {
 // v3.13 : distances (km) mesurées LE LONG DU TRACÉ de la rivière (OpenStreetMap), depuis la mer. « cours » : ce tracé,
 // en cent-millièmes de degré (premier point, puis écarts), pour la carte. « pos » : place du nom autour de la fosse,
 // en pixels ([x, y], 1 = aligné à droite). Les points « trace: true » (fosses non pêchées) servent aux observations.
+// v3.39 : altitude de l'eau (el) et pentes relevées au laser (LiDAR 1 m de Ressources naturelles Canada : Gaspésie 2018-2020, Petite
+// Cascapédia 2023 et 2019 raccordés, +0,75 m). Les anciennes valeurs étaient jusqu'à 10 m trop hautes. « pentes » : m par km, tronçons égaux
+// de la première à la dernière fosse.
 const MONT_RIVIERES = {
   // ── SAINTE-ANNE — secteur aval ──────────────────────────────────────────
   // Deux observations : la fosse aux Fers à PM+1h (JP, grandes marées) et la
@@ -6242,25 +6251,26 @@ const MONT_RIVIERES = {
   // Le plafond de 2,4 km/h vient de ce qui est observé, non de la capacité
   // physiologique (~4 km/h) que les saumons n'utilisent pas en montaison.
   '021407': {
+    pentes: [3.9,4.1,2,4.2,2.6,5.2,4.4,4.7,4.3,4.6,4.8,5.3,4.9,4.1,6.4,4.8,6.8,4.8],
     nom: 'Sainte-Anne', secteur: 'Secteur aval',
     mareeNom: 'Ste-Anne-des-Monts',
     ancrageKm: 13.87, ancrageH: 1, vRapide: 1.16, vLente: 1.05,
     cours: '4903284,-6647349 -67,-127 -294,-215 -50,-11 -130,87 -171,145 -99,29 -303,-5 -189,-91 -213,-74 -54,3 -39,41 -12,169 -154,242 -51,423 -143,233 -52,147 -17,244 -30,67 -77,49 -66,-13 -103,-102 -49,0 -132,178 -66,165 -45,36 -94,28 -25,0 -202,-114 -54,-12 -88,64 -77,117 -55,178 -322,604 -74,68 -404,144 -231,-24 -41,26 -33,150 -5,569 -12,69 -22,35 -380,241 -139,70 -64,164 -8,87 8,58 17,60 80,134 16,64 -2,60 -125,228 -113,148 -17,83 21,480 126,518 -3,63 -26,64 -157,174 -9,60 17,217',
     fosses: [
-      {num:'24', nom:'Fosse aux Fers', lat:49.029769, lng:-66.476689, el:31, ancre:true, km:13.87, pos:[15,4]},
-      {num:'25', nom:'Bouleaux',       lat:49.022138, lng:-66.473829, el:32, km:14.77, pos:[14,-9]},
-      {num:'28', nom:'Pierre blanche', lat:49.015433, lng:-66.471760, el:34, km:15.72, pos:[7,-18]},
-      {num:'29', nom:'Patate',         lat:49.014763, lng:-66.468213, el:35, km:16.01, pos:[-44,46]},
-      {num:'31', nom:'Castor',         lat:49.011682, lng:-66.459676, el:38, km:16.74, pos:[15,2]},
-      {num:'33', nom:'Low',            lat:49.006420, lng:-66.456998, el:42, km:17.46, pos:[16,6]},
-      {num:'35', nom:'Beaumont',       lat:48.997853, lng:-66.449102, el:52, km:18.75, pos:[15,1]},
-      {num:'37', nom:'La Roche',       lat:48.990699, lng:-66.446718, el:57, km:19.59, pos:[-13,3,1]},
-      {num:'38', nom:'Petit Islet',    lat:48.989644, lng:-66.438669, el:61, km:20.24, pos:[13,-14]},
-      {num:'39', nom:'Jean',           lat:48.985163, lng:-66.435659, el:62, km:20.79, pos:[-13,7,1]},
-      {num:'40', nom:'Cran Rapide',    lat:48.983428, lng:-66.432768, el:65, km:21.10, pos:[-13,26,1]},
-      {num:'41', nom:'Rets',           lat:48.984751, lng:-66.429393, el:68, km:21.38, pos:[5,-17]},
-      {num:'44', nom:'Pins',           lat:48.983517, lng:-66.414712, el:76, km:22.59, pos:[-67,26]},
-      {num:'45', nom:'Wilson',         lat:48.982076, lng:-66.411654, el:77, km:22.90, pos:[14,46,1]},
+      {num:'24', nom:'Fosse aux Fers', lat:49.029769, lng:-66.476689, el:26, ancre:true, km:13.87, pos:[15,4]},
+      {num:'25', nom:'Bouleaux',       lat:49.022138, lng:-66.473829, el:30, km:14.77, pos:[14,-9]},
+      {num:'28', nom:'Pierre blanche', lat:49.015433, lng:-66.471760, el:33, km:15.72, pos:[7,-18]},
+      {num:'29', nom:'Patate',         lat:49.014763, lng:-66.468213, el:34, km:16.01, pos:[-44,46]},
+      {num:'31', nom:'Castor',         lat:49.011682, lng:-66.459676, el:36, km:16.74, pos:[15,2]},
+      {num:'33', nom:'Low',            lat:49.006420, lng:-66.456998, el:40, km:17.46, pos:[16,6]},
+      {num:'35', nom:'Beaumont',       lat:48.997853, lng:-66.449102, el:46, km:18.75, pos:[15,1]},
+      {num:'37', nom:'La Roche',       lat:48.990699, lng:-66.446718, el:50, km:19.59, pos:[-13,3,1]},
+      {num:'38', nom:'Petit Islet',    lat:48.989644, lng:-66.438669, el:54, km:20.24, pos:[13,-14]},
+      {num:'39', nom:'Jean',           lat:48.985163, lng:-66.435659, el:56, km:20.79, pos:[-13,7,1]},
+      {num:'40', nom:'Cran Rapide',    lat:48.983428, lng:-66.432768, el:57, km:21.10, pos:[-13,26,1]},
+      {num:'41', nom:'Rets',           lat:48.984751, lng:-66.429393, el:59, km:21.38, pos:[5,-17]},
+      {num:'44', nom:'Pins',           lat:48.983517, lng:-66.414712, el:66, km:22.59, pos:[-67,26]},
+      {num:'45', nom:'Wilson',         lat:48.982076, lng:-66.411654, el:68, km:22.90, pos:[14,46,1]},
     ],
     note: 'Ancrage : la run atteint la <b>fosse aux Fers à PM+1h</b>, observé sur '
         + 'les grandes marées. Au-dessus, elle progresse à <b>1,05 à 1,16 km/h</b> — '
@@ -6282,24 +6292,25 @@ const MONT_RIVIERES = {
   // v3.13 : 14,29 km par la rivière depuis la pointe Taylor. Les 9,95 km d'avant étaient en
   // ligne droite ; à 1,70 km/h, la run serait partie AVANT la basse mer.
   '010902': {
+    pentes: [2.1,1.8,1.5,2.1,2.5,2.3,2.3,1.8,1.3,2.4,1.9,2.1,2.6,2.2,2.1,2.3,3,2.8,.9,2.4],
     nom: 'Petite Cascapédia', secteur: 'Secteur B',
     mareeNom: 'Carleton',
     ancrageKm: 14.29, ancrageH: 1, vRapide: 2.40, vLente: 1.98, px: 32,
     cours: '4821833,-6576143 390,-309 103,-9 88,43 58,178 -108,832 6,307 108,304 40,334 145,352 166,250 364,512 138,16 80,101 173,450 53,78 117,95 308,468 126,98 67,-2 48,-155 99,-148 113,-49 155,70 36,65 -37,235 40,208 125,215 228,184 59,-13 301,-300 193,-29 215,89 234,164 106,290 157,117 386,150 260,5 451,-164 74,-101 134,-305 141,-138 145,-80 201,-30 205,-430 195,-93 326,-20 63,23 207,195 347,97 215,-85 153,-110 -14,-199 27,-69 246,15 109,-51 18,-92 131,-147 86,-139 24,-106 -50,-224 -96,-103 -2,-138 24,-93 73,-41 204,83 60,78 64,25 582,-102 206,-49 142,-131 178,-246 92,-21 225,324 125,64 210,10 239,-47 67,-242 -18,-159 -129,-39 -31,-52 18,-117 93,-83 157,60 123,225 98,92 301,129 158,34 359,-83 62,-74 144,-458 300,-608 134,235',
     fosses: [
-      {num:'B12', nom:'Mélançon',   lat:48.221508, lng:-65.764032, el:19, km:14.13, pos:[14,9]},
-      {num:'B13', nom:'Home',       lat:48.222861, lng:-65.764666, el:20, ancre:true, km:14.29, pos:[-8,-27]},
-      {num:'B18', nom:'Gagné',      lat:48.236204, lng:-65.727420, el:27, km:17.78, pos:[14,11]},
-      {num:'B19', nom:'Mill Brook', lat:48.240406, lng:-65.721736, el:30, km:18.42, pos:[-27,5,1]},
-      {num:'B20', nom:'Dan',        lat:48.242584, lng:-65.720508, el:30, km:18.69, pos:[14,-3]},
-      {num:'B22', nom:'Edgar Cyr',  lat:48.246839, lng:-65.722928, el:32, km:19.30, pos:[-13,-12,1]},
-      {num:'B23', nom:'Salmon',     lat:48.249832, lng:-65.714885, el:36, km:20.08, pos:[14,-12]},
+      {num:'B12', nom:'Mélançon',   lat:48.221508, lng:-65.764032, el:17, km:14.13, pos:[14,9]},
+      {num:'B13', nom:'Home',       lat:48.222861, lng:-65.764666, el:18, ancre:true, km:14.29, pos:[-8,-27]},
+      {num:'B18', nom:'Gagné',      lat:48.236204, lng:-65.727420, el:24, km:17.78, pos:[14,11]},
+      {num:'B19', nom:'Mill Brook', lat:48.240406, lng:-65.721736, el:26, km:18.42, pos:[-27,5,1]},
+      {num:'B20', nom:'Dan',        lat:48.242584, lng:-65.720508, el:26, km:18.69, pos:[14,-3]},
+      {num:'B22', nom:'Edgar Cyr',  lat:48.246839, lng:-65.722928, el:28, km:19.30, pos:[-13,-12,1]},
+      {num:'B23', nom:'Salmon',     lat:48.249832, lng:-65.714885, el:30, km:20.08, pos:[14,-12]},
       // Points de tracé (secteur F) — invisibles, servent à suivre le cours
       // d'eau entre Salmon et Big Eddy, séparées par 15 fosses non pêchées.
-      {num:'F29', lat:48.291866, lng:-65.720787, el:47, trace:true, km:25.46},
-      {num:'F31', lat:48.303361, lng:-65.732780, el:50, trace:true, km:27.58},
-      {num:'F34', lat:48.322889, lng:-65.735637, el:56, trace:true, km:30.22},
-      {num:'B39', nom:'Big Eddy',   lat:48.343908, lng:-65.748921, el:60, km:33.84, pos:[25,-6]},
+      {num:'F29', lat:48.291866, lng:-65.720787, el:40, trace:true, km:25.46},
+      {num:'F31', lat:48.303361, lng:-65.732780, el:46, trace:true, km:27.58},
+      {num:'F34', lat:48.322889, lng:-65.735637, el:51, trace:true, km:30.22},
+      {num:'B39', nom:'Big Eddy',   lat:48.343908, lng:-65.748921, el:59, km:33.84, pos:[25,-6]},
     ],
     note: '<b>Ce qui est observé :</b> la run atteint la fosse <b>Home à PM+1h</b>, sur les grandes marées. '
         + 'La fosse aux Fers, à la Sainte-Anne, est à la même distance de la mer (14 km) et la run y arrive aussi à PM+1h.<br><br>'
@@ -6399,7 +6410,7 @@ function montVue(maint = Date.now()) {
 const montMs = t => { const q = partiesQc(Math.round(t / 60000) * 60000); return pad2(q.h) + ':' + pad2(q.mi); };
 let montSel = null;   // v2.88 : marée choisie (ms) ; null = celle en cours ou la prochaine
 function montChoisir(p) { montSel = p; montVueRendre(); }
-let montTic = null, montDet = false;   // mise à jour aux 30 s ; « Détails » ouvert ou non
+let montTic = null, montDet = false, montPt = false;   // mise à jour aux 30 s ; « Détails » ouvert ou non
 // Carte et liste seulement : une observation en cours de saisie n'est pas touchée.
 function montVueRendre() {
   const e = document.getElementById('mont-vue'), l = document.getElementById('mont-liste'); if (!e || !montStation) return;
@@ -6450,7 +6461,7 @@ function ouvrirMontaison(id) {
   document.getElementById('mont-ecran').classList.add('on');
   document.body.style.overflow = 'hidden';
   runObsForm = false; runObsConf = null;   // v2.54
-  montSel = null; montDet = false; clearInterval(montTic); montTic = setInterval(montVueRendre, 30000);   // v2.87
+  montSel = null; montDet = montPt = false; clearInterval(montTic); montTic = setInterval(montVueRendre, 30000);   // v2.87
   rendreMontaison();
   runObsCompleter();
 }
@@ -6495,17 +6506,37 @@ function montListe() {
   return html;
 }
 
+// v3.39 : pente de la rivière par tronçon, sous la carte. Fermée au départ ; rien à télécharger.
+function montPente(riv, W) {
+  const F = riv.fosses.filter(f => !f.trace), N = riv.pentes, k0 = F[0].km, k1 = F[F.length - 1].km, pas = (k1 - k0) / N.length, moy = N.reduce((a, v) => a + v, 0) / N.length;
+  const G = 20, D = 9, HN = Math.round(Math.max(...F.map(f => f.nom.length)) * 7) + 12, HB = 112, B = HN + 12 + HB, HT = B + 34, X = k => G + (k - k0) / (k1 - k0) * (W - G - D), Y = v => B - v / 7 * HB, n1 = v => v.toFixed(1).replace('.', ',');
+  let xs = F.map(f => X(f.km)), s = '';
+  // Noms trop serrés : on les écarte de 12,5 px, un trait les ramène à leur fosse.
+  for (let t = 0; t < 300; t++) { for (let i = 1; i < xs.length; i++) { const e = 12.5 - (xs[i] - xs[i - 1]); if (e > 0) { xs[i] += e / 2; xs[i - 1] -= e / 2; } } xs = xs.map(v => Math.max(G + 5, Math.min(W - 9, v))); }
+  for (const v of [0, 2, 4, 6]) s += `<line x1="${G}" x2="${W - D}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/><text x="${G - 6}" y="${Y(v) + 4}" text-anchor="end" class="pt-a">${v}</text>`;
+  F.forEach((f, i) => { s += `<path d="M${xs[i].toFixed(1)} ${HN - 2}v4L${X(f.km).toFixed(1)} ${HN + 14}V${B}" class="pt-t"/><text transform="translate(${(xs[i] + 4).toFixed(1)} ${HN - 6}) rotate(-90)" class="pt-n">${f.nom}</text>`; });
+  N.forEach((v, i) => { const x = X(k0 + i * pas) + .8, r = v / moy; s += `<rect x="${x.toFixed(1)}" y="${Y(v).toFixed(1)}" width="${(pas / (k1 - k0) * (W - G - D) - 1.6).toFixed(1)}" height="${(B - Y(v)).toFixed(1)}" rx="2" class="pt-${r > 1.28 ? 'f' : r < .72 ? 'd' : 'm'}"/>`; });
+  F.forEach(f => { s += `<circle cx="${X(f.km).toFixed(1)}" cy="${B}" r="3.6" fill="var(--surface)" stroke="var(--text)" stroke-width="1.6"/>`; });
+  const pk = k1 - k0 > 12 ? 5 : 2; for (let k = Math.ceil(k0 / pk) * pk; k <= k1; k += pk) s += `<text x="${X(k).toFixed(1)}" y="${B + 18}" text-anchor="middle" class="pt-a">${k}</text>`;
+  s += `<text x="${W - D}" y="${HT - 1}" text-anchor="end" class="pt-a">km de la mer</text>`;
+  const fort = N.indexOf(Math.max(...N)), fk = Math.round(k0 + (fort + .5) * pas);
+  return `<div class="rv-dessin"><svg viewBox="0 0 ${W} ${HT}" role="img" aria-label="Pente de la rivière par tronçon, en mètres par km : ${n1(moy)} en moyenne, ${n1(N[fort])} au plus fort, vers le km ${fk}.">${s}</svg></div>
+    <div class="pt-l"><span><i class="pt-d"></i>Douce</span><span><i class="pt-m"></i>Moyenne</span><span><i class="pt-f"></i>Forte</span></div>
+    <div class="jr-aide" style="margin-top:8px">Mètres de descente par km, ${pas < .75 ? 'aux 500 m' : 'à chaque km'}. En tout\u00a0: ${Math.round(moy * (k1 - k0))}\u00a0m sur ${n1(k1 - k0)}\u00a0km. Forte ou douce\u00a0: par rapport au reste du secteur. La pente ne dit pas la vitesse du courant.</div>`;
+}
+
 function rendreMontaison() {
   const riv = MONT_RIVIERES[montStation], liste = montListe();
   // v2.87 : la rivière d'abord ; la liste (distances, élévations) dans « Détails »
   let html = `<div class="mont-bloc" id="mont-vue">${montVue()}</div>`
+    + `<details class="mont-bloc jr-groupe" id="mont-pente"${montPt ? ' open' : ''} ontoggle="montPt=this.open"><summary><span class="jr-g-nom">Pente de la rivière</span><svg class="jr-g-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="jr-g-corps">${montPente(riv, Math.max(228, Math.min(420, Math.min(innerWidth, 484) - 64)))}</div></details>`
     + `<details class="mont-bloc jr-groupe" id="mont-det"${montDet ? ' open' : ''}${liste ? '' : ' hidden'} ontoggle="montDet=this.open"><summary><span class="jr-g-nom">Détails par fosse</span><svg class="jr-g-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div class="jr-g-corps" id="mont-liste">${liste}</div></details>`;
 
   html += runObsBloc(riv);   // v2.54
   html += `<div class="mont-bloc"><div class="detail-label" style="margin-top:0">Comment c'est calculé</div>
     <div class="mont-note" style="margin-top:6px">${riv.note}<br><br>
       Distances le long du tracé de la rivière (© OpenStreetMap), depuis la mer. Chaque fosse est à 50 m ou moins du tracé.
-      Élévations au modèle de terrain (±3 m).
+      Altitude de l'eau et pente : mesurées au laser depuis un avion (Ressources naturelles Canada), à environ 1 m près.
       Le symbole ± signale une fenêtre de plus de 3 h, trop large pour être fiable.<br><br>
       <b>Calibré sur les marées de vive-eau.</b> Note tes passages observés dans « Mes
       observations » : leurs écarts serviront à recalibrer le calcul.
@@ -8683,13 +8714,14 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // RÈGLE (v3.31, signalé par JP) : une nouvelle note va TOUJOURS sous le numéro de la version publiée. Ajoutée sous un numéro
   // déjà vu, elle ne s'affiche jamais (arrivé de la 3.19 à la 3.30 : ces six notes sont montrées ici).
+  '3.39': [
+    '<b>Pente de la rivière</b> : dans Passage de la run (Sainte-Anne et Petite Cascapédia), une nouvelle section sous la carte montre où la rivière descend le plus fort, d\'une fosse à l\'autre. L\'altitude des fosses est corrigée : elle était jusqu\'à 10 m trop haute. Les heures de la run ne changent pas.'
+  ],
   '3.37': [
     '<b>Caméra</b> : ouvre la carte de la Sainte-Anne, de la Petite Cascapédia, de la Cascapédia, de la York, de la Matapédia ou de la Nouvelle et touche « Caméra », à droite de « Météo du jour ». Tu vois le ciel en direct, à une montagne de la région.'
   ],
-  '3.34': [
-    '<b>Fiche de voyage</b> : les jours, avec les marées et la run, sont maintenant en haut. « Ta pêche ici » et « Mes notes » suivent.'
-  ],
-  '3.33': [
+  '3.34': [   // v3.39 : réunie avec la 3.33
+    '<b>Fiche de voyage</b> : les jours, avec les marées et la run, sont maintenant en haut. « Ta pêche ici » et « Mes notes » suivent.',
     '<b>Décompte des saumons</b> : toutes les rivières l\'ont maintenant, sauf l\'Escoumins, qui n\'a pas de chiffre depuis 2013.',
     '<b>Sainte-Anne</b> : les décomptes sont corrigés. Ils comprenaient aussi les saumons gardés par les pêcheurs ; ils montrent maintenant ceux qui restaient en fin de saison.'
   ],
