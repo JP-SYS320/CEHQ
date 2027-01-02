@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.41">
+<meta name="currentrun-version" content="3.42">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1712,7 +1712,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Météo</dt><dd>Open-Meteo et Environnement Canada (GEM)</dd>
       <dt>Pente, altitude</dt><dd>Relevés laser : Ressources naturelles Canada (Licence du gouvernement ouvert – Canada) et gouvernement du Québec (CC BY 4.0)</dd>
       <dt>Radar</dt><dd>Environnement et Changement climatique Canada ; tracé des rivières © OpenStreetMap</dd>
-      <dt>Caméras</dt><dd>Tourisme Gaspésie, Skaping</dd>
+      <dt>Caméras</dt><dd>Tourisme Gaspésie (Skaping), Québec 511 (ministère des Transports), Ville de Saguenay</dd>
       <dt>Pêcheurs</dt><dd>Manisoft, zecs participantes, CGRMP</dd>
       <dt>Patapédia</dt><dd>Hauteur d'eau : CGRMP</dd>
       <dt>Restigouche</dt><dd>Environnement Canada</dd>
@@ -1721,7 +1721,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026<span id="pd-an"></span> Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.41<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.42<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1805,9 +1805,14 @@ const MOIS = ['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','
 const HORS_SERVICE_H = 24;
 // v1.76 : icônes au trait (SVG), dorées par le CSS. Remplacent les émojis de la
 // carte dépliée, qui changeaient de style d'un iPhone à l'autre.
-// v3.37 : caméras de montagne de Tourisme Gaspésie (Skaping), celle du coin de la rivière. Un lien seulement : aucune requête de l'app.
-const CAMERAS = { '021407': ['parc-national-mont-albert', 'Mont-Albert'], '010902': ['pin-rouge', 'Pin Rouge, New Richmond'], '011003': ['pin-rouge', 'Pin Rouge, New Richmond'],
-  '020404': ['murdochville/Chic-Chac', 'Murdochville'], '011509': ['val-irene', 'Val-d\'Irène'], '011204': ['mont-saint-joseph', 'Mont-Saint-Joseph, Carleton'] };
+// v3.37 : caméras du coin de la rivière. Un lien seulement : aucune requête de l'app.
+// v3.42 : montagnes de Tourisme Gaspésie (Skaping), routes de Québec 511 et port de La Baie (Ville de Saguenay). Pour le 511, le clip lui-même
+// (5 s, 352 x 240) : sa page n'est pas faite pour un téléphone, l'image y est minuscule dans un coin.
+const camMont = (x, lieu) => ['https://www.skaping.com/tourisme-gaspesie/' + x, lieu], cam511 = (n, lieu) => [`https://www.quebec511.info/Carte/Fenetres/camera.ashx?id=${n}&format=mp4`, lieu];
+const CAMERAS = { '021407': camMont('parc-national-mont-albert', 'Mont-Albert'), '010902': camMont('pin-rouge', 'Pin Rouge, New Richmond'), '011003': camMont('pin-rouge', 'Pin Rouge, New Richmond'),
+  '020404': camMont('murdochville/Chic-Chac', 'Murdochville'), '011509': camMont('val-irene', 'Val-d\'Irène'), '011204': camMont('mont-saint-joseph', 'Mont-Saint-Joseph, Carleton'),
+  '021601': cam511(3907, 'la rivière à Saint-René-de-Matane'), '020602': cam511(3859, 'Fontenelle, Gaspé'), '010802': cam511(3837, 'route 132, Bonaventure'), 'MITIS': cam511(3905, 'route 132, Sainte-Angèle-de-Mérici'),
+  '022003': cam511(3886, 'route 232, La Trinité-des-Monts'), '060704': ['https://www.youtube.com/@saguenayca/live', 'port de La Baie'] };
 const ICO = {
   camera:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.6-2.5h6.8L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></svg>',
   lever:   '<svg viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 3v5M9 6l3-3 3 3"/></svg>',
@@ -1935,7 +1940,7 @@ const GUIDE = [
     '<b>Pas de mesure récente</b> : « Sans réseau », c\'est ton téléphone. « Hors service », c\'est la station qui n\'envoie plus rien depuis plus de 24 heures.',
     '<b>Ouvrir une rivière</b> : touche sa carte. Tu vois la variation du débit, la météo et, selon la rivière, les marées, les pêcheurs, la température de l\'eau et les montaisons.',
     '<b>Vent prévu</b> : dans la carte ouverte, sous la pluie prévue. D\'où il vient et sa force la plus élevée, pour les 3 prochains jours, vers le bas de la rivière. SO : sud-ouest. En jaune à partir de 20 km/h.',
-    '<b>Caméra</b> : dans la carte ouverte, à droite de « Météo du jour », sur la Sainte-Anne, la Petite Cascapédia, la Cascapédia, la York, la Matapédia et la Nouvelle. Le ciel en direct, vu d\'une montagne de la région, pas la rivière. Les flèches reculent dans le temps. Il faut du réseau.',
+    '<b>Caméra</b> : dans la carte ouverte, à droite de « Météo du jour », sur douze rivières. Sur la Matane, on voit la rivière elle-même, à Saint-René ; sur la Dartmouth, l\'eau près de l\'embouchure ; sur l\'À Mars, la baie. Sur les autres, c\'est le ciel du moment, vu d\'une montagne ou d\'une route de la région, pas la rivière. Pour les montagnes, les flèches reculent dans le temps. Il faut du réseau.',
     '<b>Radar</b> : touche « Radar météo », sous les rivières. La pluie et la neige des 3 dernières heures et de l\'heure qui vient, avec les rivières où elle arrive, et si c\'est en haut, au milieu ou en bas. Sur la carte, le bout de rivière touché s\'allume en blanc. Une carte pour la Gaspésie, une pour le Saguenay. Il faut du réseau.',
     '<b>Carte des rivières</b> : touche la petite carte, en haut. Toutes les rivières d\'un coup d\'œil : vert si ça monte, rouge si ça descend. Touche une rivière pour ouvrir sa carte.',
     '<b>Épingler</b> : dans la carte ouverte, touche la petite épingle. La rivière passe en premier dans son onglet.',
@@ -6747,7 +6752,7 @@ function buildCards() {
           <div class="d-section-head">
             <div class="d-icon">${ICO.meteo}</div>
             <div class="d-section-title">Météo du jour</div>
-            ${CAMERAS[s.id] ? `<a class="cam-l" href="https://www.skaping.com/tourisme-gaspesie/${CAMERAS[s.id][0]}" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="Caméra en direct : ${CAMERAS[s.id][1]}">${ICO.camera}<span>Caméra</span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>` : ''}
+            ${CAMERAS[s.id] ? `<a class="cam-l" href="${CAMERAS[s.id][0].replace('&', '&amp;')}" target="_blank" rel="noopener" onclick="event.stopPropagation()" aria-label="Caméra en direct : ${CAMERAS[s.id][1]}">${ICO.camera}<span>Caméra</span><svg class="ch" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>` : ''}
           </div>
           <div class="d-row">
             <div class="d-col">
@@ -8723,12 +8728,12 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // RÈGLE (v3.31, signalé par JP) : une nouvelle note va TOUJOURS sous le numéro de la version publiée. Ajoutée sous un numéro
   // déjà vu, elle ne s'affiche jamais (arrivé de la 3.19 à la 3.30 : ces six notes sont montrées ici).
-  '3.41': [
-    '<b>Saumon à l\'échelle</b> : dans Mon journal, chaque prise montre maintenant un saumon dessiné selon sa longueur. Doré : grand saumon. Bleu : madeleineau. Pointillé : échappé.'
+  '3.42': [
+    '<b>Caméra</b> : douze rivières l\'ont maintenant. Les nouvelles : la Matane, la Dartmouth, la Bonaventure, la Mitis, la Rimouski et l\'À Mars. Ouvre la carte et touche « Caméra », à droite de « Météo du jour ». Sur la Matane, tu vois la rivière elle-même, à Saint-René.'
   ],
-  '3.39': [   // v3.41 : réunie avec la 3.37
-    '<b>Pente de la rivière</b> : dans Passage de la run (Sainte-Anne et Petite Cascapédia), une nouvelle section sous la carte montre où la rivière descend le plus fort, d\'une fosse à l\'autre. L\'altitude des fosses est corrigée : elle était jusqu\'à 10 m trop haute. Les heures de la run ne changent pas.',
-    '<b>Caméra</b> : ouvre la carte de la Sainte-Anne, de la Petite Cascapédia, de la Cascapédia, de la York, de la Matapédia ou de la Nouvelle et touche « Caméra », à droite de « Météo du jour ». Tu vois le ciel en direct, à une montagne de la région.'
+  '3.41': [   // v3.42 : réunie avec la 3.39
+    '<b>Saumon à l\'échelle</b> : dans Mon journal, chaque prise montre maintenant un saumon dessiné selon sa longueur. Doré : grand saumon. Bleu : madeleineau. Pointillé : échappé.',
+    '<b>Pente de la rivière</b> : dans Passage de la run (Sainte-Anne et Petite Cascapédia), une nouvelle section sous la carte montre où la rivière descend le plus fort, d\'une fosse à l\'autre. L\'altitude des fosses est corrigée : elle était jusqu\'à 10 m trop haute. Les heures de la run ne changent pas.'
   ],
   '3.34': [   // v3.39 : réunie avec la 3.33
     '<b>Fiche de voyage</b> : les jours, avec les marées et la run, sont maintenant en haut. « Ta pêche ici » et « Mes notes » suivent.',
