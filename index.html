@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.42">
+<meta name="currentrun-version" content="3.43">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1721,7 +1721,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026<span id="pd-an"></span> Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.42<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.43<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -8857,7 +8857,7 @@ const RA_RIV = {
 };
 let raZ = 'g';   // carte affichée : g = Gaspésie et Bas-Saint-Laurent, s = Saguenay et Côte-Nord
 const raZone = s => s && s.region === 'autres' ? 's' : 'g';
-let radar = null, raTour = 0, raRiv = '', raT = null, raTm = 0;
+let radar = null, raTour = 0, raRiv = '', raT = null, raTm = 0, raFd = 0;
 // Position d'une rivière dans l'image (le point météo : vers la tête de la rivière).
 const raXY = s => { const b = RA.bb, y = Math.log(Math.tan((90 + s.lat) * Math.PI / 360)) * 6378137;
   return [(s.lng * 111319.4908 - b[0]) / (b[2] - b[0]) * RA.l, (b[3] - y) / (b[3] - b[1]) * RA.h]; };
@@ -8990,11 +8990,26 @@ function raMaj() {
   if (radar.pret) { if (!radar.riv) raEtats(); raPoints(); raListe(); }
   else { const e = document.getElementById('ra-liste'); if (!e.innerHTML) e.innerHTML = '<div class="mont-bloc"><div class="ra-n">Chargement de la prévision…</div></div>'; }
 }
-function raAller(i) {
+// Dessine l'image f ; pendant l'animation, mêlée à la précédente (p de 0 à 1). Les deux images sont vraies : rien n'est déplacé ni inventé entre les deux.
+function raPeindre(f, de, p) {
+  const m = document.getElementById('ra-img'); if (!m) return; const g = m.getContext('2d'), met = (im, o) => { g.globalAlpha = o; g.drawImage(im, ...RA_Z[raZ].b, 0, 0, m.width, m.height); };
+  g.clearRect(0, 0, m.width, m.height); g.imageSmoothingEnabled = false;   // les carrés du radar (1 km) restent nets
+  g.globalCompositeOperation = 'lighter'; if (de) met(de.im, 1 - p); met(f.im, de ? p : 1);
+  g.globalCompositeOperation = 'destination-over'; if (radar.pan) met(radar.pan, 0.45);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+}
+// v3.43 : fondu de 240 ms entre deux images, pendant l'animation seulement. Le curseur, lui, montre tout de suite l'image exacte.
+function raFondu(de, f) {
+  const t0 = performance.now(); let mi = false;
+  const pas = () => { if (!radar || !radar.F.includes(f) || !document.getElementById('ra-img')) { raFd = 0; return; } const p = Math.min(1, Math.max(0, (performance.now() - t0) / 240));
+    if (p < 1) raPeindre(f, de, p); else raPeindre(f); if (!mi && p >= 0.5) { mi = true; raMouille(f); } raFd = p < 1 ? requestAnimationFrame(pas) : 0; };
+  pas();
+}
+function raAller(i, fondu) {
   const f = radar && radar.F[i], c = document.getElementById('ra-temps'); if (!f || !c) return;
-  raT = f.t; c.value = i;
-  const m = document.getElementById('ra-img'), g = m.getContext('2d'), met = im => g.drawImage(im, ...RA_Z[raZ].b, 0, 0, m.width, m.height); g.clearRect(0, 0, m.width, m.height); g.imageSmoothingEnabled = false;   // les carrés du radar (1 km) restent nets
-  if (radar.pan) { g.globalAlpha = 0.45; met(radar.pan); g.globalAlpha = 1; } met(f.im); raMouille(f);
+  const de = fondu && vtMouvement() && radar.F.find(x => x.t === raT);
+  raT = f.t; c.value = i; cancelAnimationFrame(raFd); raFd = 0;
+  if (de && de !== f) raFondu(de, f); else { raPeindre(f); raMouille(f); }
   const h = raHeure(f.t), age = Date.now() - f.t, q = f.pr ? 'prévu' : f.t === radar.fin && age < 25 * 60000 ? 'dernière image' : 'il y a ' + raDuree(age);
   document.getElementById('ra-heure').textContent = h; const e = document.getElementById('ra-quand'); e.textContent = q; e.className = f.pr ? 'pr' : '';
   c.setAttribute('aria-valuetext', h + ', ' + q);
@@ -9004,7 +9019,7 @@ function raJouer() {
   if (raTm) { raArreter(); return; }
   const b = document.getElementById('ra-jouer'); b.innerHTML = RA_PAUSE; b.setAttribute('aria-label', 'Arrêter');
   const pas = () => { if (jrVue !== 'radar' || !radar || document.hidden) { raArreter(); return; }
-    const n = radar.F.length, i = radar.F.findIndex(f => f.t === raT), k = i + 1 >= n ? 0 : i + 1; raAller(k); raTm = setTimeout(pas, k === n - 1 ? 1200 : 280); };
+    const n = radar.F.length, i = radar.F.findIndex(f => f.t === raT), k = i + 1 >= n ? 0 : i + 1; raAller(k, true); raTm = setTimeout(pas, k === n - 1 ? 1200 : 280); };
   pas();
 }
 function raEtats() {
