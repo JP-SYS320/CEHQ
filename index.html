@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.40">
+<meta name="currentrun-version" content="3.41">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1072,6 +1072,9 @@
   .jr-taille.ech{border-style:dashed} .jr-taille.ech span{letter-spacing:0} .jr-resume.q{grid-template-columns:repeat(4,1fr)}
   .jr-taille b{display:block; font-size:1.05rem; color:var(--text)}
   .jr-taille span{font-size:0.5rem; color:var(--muted); letter-spacing:0.1em}
+  /* v3.41 : saumon à l'échelle */
+  .jr-taille.sal{width:52px; margin-right:-2px; padding:4px 0 5px; align-self:flex-start} .jr-taille.sal b{display:inline; font-size:0.92rem} .jr-taille.sal span{letter-spacing:0} .jr-taille.sal b + span{margin-left:2px}
+  .jr-taille.sal svg{display:block; margin:3px auto 0; overflow:visible; fill:none; stroke:var(--accent); stroke-linejoin:round} .jr-taille.sal svg.m{stroke:var(--debit-color)} .jr-taille.sal svg.e{stroke:var(--muted)}
   .jr-annee{font-size:0.55rem; color:var(--accent); letter-spacing:0.15em; margin:14px 16px 0}
   /* v2.10 : menu des saisons. 16 px minimum : sinon l'iPhone zoome au toucher. */
   .jr-saison{display:flex; align-items:center; gap:10px; margin:14px 16px 0}
@@ -1718,7 +1721,7 @@ if (CR_CLE && crEnAttente) {
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
     <div class="pd-c"><b>© 2026<span id="pd-an"></span> Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.40<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-v">v3.41<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -1953,7 +1956,7 @@ const GUIDE = [
   ['Journal de pêche', [
     '<b>Noter une prise</b> : dans la carte ouverte, ou en haut du journal. Débit, marée, pluie et température s\'ajoutent tout seuls.',
     '<b>Noter un échappé</b> : touche « Noter une prise », puis « Échappé » en haut. Pour un saumon manqué, décroché ou cassé. Il a son propre compte et ne change pas ton bilan.',
-    '<b>Voir le journal</b> : touche le petit livre, à côté des régions. Tu peux filtrer par pêcheur et par saison.',
+    '<b>Voir le journal</b> : touche le petit livre, à côté des régions. Le saumon dessiné suit la longueur de la prise : doré pour un grand, bleu pour un madeleineau, pointillé pour un échappé. Tu peux filtrer par pêcheur et par saison.',
     '<b>Corriger une prise</b> : touche-la dans le journal. « Supprimer cette prise » est tout en bas.',
     '<b>Bilan</b> : touche le résumé de la saison.',
     '<b>Partager une prise</b> : ouvre la prise, puis envoie l\'image par texto, avec ta photo si tu veux.',
@@ -8223,6 +8226,11 @@ function jrFiltrer(btn) { jrFiltre = btn.dataset.nom || null; jrOuvrirJournal();
 // déroulant (roulette de l'iPhone) ; la plus récente par défaut.
 // v2.79 : prises d'une saison groupées par rivière (ordre : la dernière prise d'abord ;
 // z.prises est déjà trié de la plus récente à la plus ancienne).
+// v3.41 : le saumon du journal, 1 px par pouce (48 po au plus, pour tenir dans la case). Échappé : jamais mesuré, donc pointillé et de taille fixe.
+function jrSaumon(p) {
+  const mad = p.type === 'mad', w = p.res ? (mad ? 24 : 36) : Math.min(48, p.po), k = 194 / w;
+  return `<svg viewBox="4 1 194 74" width="${w}" height="${(74 / k).toFixed(1)}" aria-hidden="true" class="${p.res ? 'e' : mad ? 'm' : 'g'}" stroke-width="${(1.25 * k).toFixed(1)}"${p.res ? ` stroke-dasharray="${(2.4 * k).toFixed(1)} ${(2 * k).toFixed(1)}"` : ''}><path d="${JR_SAL.corps}${p.res || mad ? '' : JR_SAL.traits.join('')}"/></svg>`;
+}
 const jrEchTxt = p => p.type === '?' ? 'Échappé, pas vu' : p.type === 'mad' ? 'Madeleineau échappé' : 'Grand saumon échappé';   // v2.98
 function jrParRiviere(z, entree) {
   const riv = [];
@@ -8270,7 +8278,7 @@ function jrOuvrirJournal(msg) {
   const entree = p => {
     const lb = jrLivres(p.po), fos = fpFosse(p.fosse), titre = fos || STATION_MAP[p.st].name;   // v2.99 : la fosse en titre ; la rivière est déjà celle du groupe
     const det = jrEsc(p.mouche || '');
-    return `<div class="jr-entree" role="button" tabindex="0" onclick="jrModifier('${jrEsc(p.id)}')"><div class="jr-taille${p.res ? ' ech' : ''}">${p.res ? '<b aria-hidden="true">~</b><span>ÉCHAPPÉ</span>' : `<b>${jrPo(p.po)}</b><span>PO</span>`}</div><div style="flex:1;min-width:0">
+    return `<div class="jr-entree" role="button" tabindex="0" onclick="jrModifier('${jrEsc(p.id)}')"><div class="jr-taille sal${p.res ? ' ech' : ''}">${p.res ? '<span>ÉCHAPPÉ</span>' : `<b>${jrPo(p.po)}</b><span>po</span>`}${jrSaumon(p)}</div><div style="flex:1;min-width:0">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px"><div style="font-size:0.9rem;color:var(--text);font-weight:700;min-width:0;overflow-wrap:anywhere">${jrEsc(titre)}</div><div style="font-size:0.55rem;color:var(--muted);white-space:nowrap">${jrQuandTxt(p)}</div></div>
       <div style="font-size:0.62rem;color:var(--accent);margin-top:1px">${famille && jrPecheur(p) ? `<b>${jrEsc(jrPecheur(p))}</b> · ` : ''}${p.res ? jrEchTxt(p) : `${p.type === 'mad' ? 'Madeleineau' : 'Grand saumon'}${lb != null ? ` · ≈ ${jrNb(lb, 1)} lb` : ''} · ${p.remis === false ? 'gardé' : 'remis'}`}</div>
       ${det ? `<div style="font-size:0.65rem;color:var(--text);margin-top:2px;overflow-wrap:anywhere">${det}</div>` : ''}
@@ -8715,10 +8723,11 @@ const MAJ_ESSAI = 'maj_essai', QDN_VUE = 'version_vue';
 const NOUVEAUTES = {
   // RÈGLE (v3.31, signalé par JP) : une nouvelle note va TOUJOURS sous le numéro de la version publiée. Ajoutée sous un numéro
   // déjà vu, elle ne s'affiche jamais (arrivé de la 3.19 à la 3.30 : ces six notes sont montrées ici).
-  '3.39': [
-    '<b>Pente de la rivière</b> : dans Passage de la run (Sainte-Anne et Petite Cascapédia), une nouvelle section sous la carte montre où la rivière descend le plus fort, d\'une fosse à l\'autre. L\'altitude des fosses est corrigée : elle était jusqu\'à 10 m trop haute. Les heures de la run ne changent pas.'
+  '3.41': [
+    '<b>Saumon à l\'échelle</b> : dans Mon journal, chaque prise montre maintenant un saumon dessiné selon sa longueur. Doré : grand saumon. Bleu : madeleineau. Pointillé : échappé.'
   ],
-  '3.37': [
+  '3.39': [   // v3.41 : réunie avec la 3.37
+    '<b>Pente de la rivière</b> : dans Passage de la run (Sainte-Anne et Petite Cascapédia), une nouvelle section sous la carte montre où la rivière descend le plus fort, d\'une fosse à l\'autre. L\'altitude des fosses est corrigée : elle était jusqu\'à 10 m trop haute. Les heures de la run ne changent pas.',
     '<b>Caméra</b> : ouvre la carte de la Sainte-Anne, de la Petite Cascapédia, de la Cascapédia, de la York, de la Matapédia ou de la Nouvelle et touche « Caméra », à droite de « Météo du jour ». Tu vois le ciel en direct, à une montagne de la région.'
   ],
   '3.34': [   // v3.39 : réunie avec la 3.33
