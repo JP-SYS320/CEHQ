@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="currentrun-version" content="3.39">
+<meta name="currentrun-version" content="3.40">
 <!-- v2.58 : règle de contenu (CSP). L'app ne peut parler qu'aux sites de cette liste :
      même si du texte venu d'ailleurs réussissait un jour à s'exécuter, il ne pourrait pas
      envoyer la clé de l'appareil vers un autre site. Les liens (a href) ne sont pas touchés.
@@ -1717,8 +1717,8 @@ if (CR_CLE && crEnAttente) {
       <dt>Décomptes</dt><dd>Destination Chic-Chocs, zecs Bonaventure, Nouvelle et Petite Cascapédia, Saumon Gaspé, CGRMP, ministère de la Faune, Fédération du saumon atlantique</dd>
       <dt>Statistiques</dt><dd>MFFP, gouvernement du Québec</dd>
     </dl></details>
-    <div class="pd-c"><b>© 2026 Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
-    <div class="pd-v">v3.39<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
+    <div class="pd-c"><b>© 2026<span id="pd-an"></span> Jean-Philippe Tremblay</b>Conçu et développé avec l'aide de Claude (Anthropic)<br>Les données demeurent la propriété de leurs fournisseurs</div>
+    <div class="pd-v">v3.40<span id="stockageEtat"></span><span id="appareilCourt"></span></div>
     <div id="crAdminZone"></div>
   </div>
 </footer>
@@ -6282,7 +6282,7 @@ const MONT_RIVIERES = {
   // UNE SEULE observation : la fosse Home à PM+1h. La vitesse s'en déduit
   // directement — si la run part à PM+dep, elle vaut 14,29/(1−dep) — et elle
   // est SUPPOSÉE se prolonger au-dessus (jamais observé) : la pente y est d'environ 2,0 m/km, comme
-  // le bas de la Sainte-Anne (2,2), pas comme le haut (5,1), où la run ralentit à ~1,1 km/h.
+  // le bas de la Sainte-Anne (2,0), pas comme le haut (4,4 ; au laser, v3.39), où la run ralentit à ~1,1 km/h.
   // v3.14 : pentes refaites avec les distances par la rivière (c'était écrit 3,2). Recoupement :
   // fosse aux Fers (13,87 km) et Home (14,29 km) sont à la même distance de la mer, toutes deux à PM+1h.
   // L'incertitude vient de l'heure de départ : au plus tôt à la basse mer (PM−6h12 ;
@@ -6318,7 +6318,7 @@ const MONT_RIVIERES = {
         + 'à la basse mer, parce que la run entre à la marée montante, et assez tôt pour ne pas dépasser les vitesses de montaison '
         + 'observées par télémétrie (Penobscot : 0,04 à 2,4 km/h, médiane 1,0).<br><br>'
         + '<b>Ce qui est supposé :</b> au-dessus de Home, la run garde cette vitesse. La pente y est d\'environ 2 m par km, '
-        + 'comme dans le bas de la Sainte-Anne ; dans le haut, à 5 m par km, elle ralentit. Personne ne l\'a vérifié ici : '
+        + 'comme dans le bas de la Sainte-Anne ; dans le haut, à 4,5 m par km, elle ralentit. Personne ne l\'a vérifié ici : '
         + 'plus on monte, moins l\'heure est sûre. Si la run ralentit, elle arrive plus tard à Salmon, et surtout à <b>Big Eddy</b>.<br><br>'
         + 'Marées de <b>Carleton</b>, à ~30 km à l\'ouest : la '
         + 'pleine mer y arrive une quinzaine de minutes après New Richmond. '
@@ -8529,6 +8529,7 @@ async function jrImporter(input) {
   let ajout = 0, echAjout = 0, deja = 0, rejet = 0, obsAjout = 0, rsAjout = 0, rsPasse = 0, ntAjout = 0;
   const notes = fpNotes();   // v2.96
   const num = x => { const v = parseFloat(String(x ?? '').replace(',', '.')); return Number.isFinite(v) ? v : undefined; };
+  const dOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && decalerJourQc(d, 0) === d, hOk = h => /^([01]\d|2[0-3]):[0-5]\d$/.test(h);   // v3.40 : une vraie date, une vraie heure
   L.slice(1).forEach(r => {
     const g = k => col(k) >= 0 ? String(r[col(k)] ?? '').trim() : '';
     const st = g('riviere_id'), date = g('date'), heure = g('heure').slice(0, 5), po = num(g('longueur_po'));
@@ -8538,7 +8539,7 @@ async function jrImporter(input) {
     }
     if (/^r[ée]servation/i.test(g('type'))) {   // v2.81
       const x = { id: g('id').replace(/[^a-z0-9]/gi, '').slice(0, 20) || 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st, du: date, au: g('date_fin') || date };
-      if (!rsValide(x)) { rejet++; return; }
+      if (!rsValide(x) || !dOk(x.du) || !dOk(x.au)) { rejet++; return; }
       if (x.au < todayStr) { rsPasse++; return; }
       if (rsIds.has(x.id)) { deja++; return; }
       if (g('fosse')) x.sec = g('fosse').slice(0, 40); if (g('remarque')) x.note = g('remarque').slice(0, 200);
@@ -8546,7 +8547,7 @@ async function jrImporter(input) {
     }
     if (/^observation/i.test(g('type'))) {   // v2.54 : observation de passage
       const m = g('fosse').match(/^(\d+(?:[.,]\d+)?)?\s*(.*)$/), oid = g('id').replace(/[^a-z0-9]/gi, '').slice(0, 20);
-      if (!MONT_RIVIERES[st] || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(heure) || !m || !m[2]) { rejet++; return; }
+      if (!MONT_RIVIERES[st] || !dOk(date) || !hOk(heure) || !m || !m[2]) { rejet++; return; }
       if (oid && obsIds.has(oid)) { deja++; return; }
       const o = { id: oid || 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), st, n: m[1] ? parseFloat(m[1].replace(',', '.')) : 0,
         nom: m[2].slice(0, 60), t: msQc(date, +heure.slice(0, 2), +heure.slice(3, 5)) };
@@ -8554,7 +8555,7 @@ async function jrImporter(input) {
       obsL.push(o); obsIds.add(o.id); obsAjout++; return;
     }
     const ech = /^[ée]chapp/i.test(g('type'));   // v2.98
-    if (!STATION_MAP[st] || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(heure)
+    if (!STATION_MAP[st] || !dOk(date) || !hOk(heure)
         || (!ech && (po == null || po < 10 || po > 60))) { rejet++; return; }
     let id = g('id').replace(/[^a-z0-9]/gi, '').slice(0, 20);
     if (id && ids.has(id)) { deja++; return; }
@@ -9109,6 +9110,7 @@ function basculerTheme() {
   STATIONS.forEach(s => renderCard(s.id));        // graphiques SVG et barres de la journée
 }
 majBoutonTheme();
+{ const a = new Date().getFullYear(); if (a > 2026) document.getElementById('pd-an').textContent = '–' + a; }   // v3.40
 function majBandeau(html, bouton) {
   let b = document.getElementById('maj-bandeau');
   if (!b) { b = document.createElement('div'); b.id = 'maj-bandeau'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
@@ -9159,10 +9161,11 @@ async function verifierVersion() {
           await c.put(k, new Response(txt, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
       }
     } catch (e) {}
-    const jr = document.getElementById('jr-ecran');
-    if ((jr && jr.classList.contains('on')) || document.getElementById('mont-ecran').classList.contains('on') || document.getElementById('qdn-fond')) { majEnAttente = true; return; }   // v2.81 : aussi Passage de la run ;   // rechargé à la fermeture du journal
+    const occupe = () => ['jr-ecran', 'mont-ecran'].some(x => document.getElementById(x).classList.contains('on')) || !!document.getElementById('qdn-fond');
+    if (occupe()) { majEnAttente = true; return; }   // v2.81 : aussi Passage de la run ;   // rechargé à la fermeture du journal
     majBandeau(`<span class="roue"></span><span>Mise à jour vers la <b>v${v}</b>…</span>`);
-    setTimeout(() => majRecharger(v), 2000);
+    // v3.40 : une page ouverte pendant ces 2 secondes se fermait, et ce qu'on y écrivait était perdu : on attend sa fermeture, comme au-dessus.
+    setTimeout(() => { if (!occupe()) return majRecharger(v); majEnAttente = true; const b = document.getElementById('maj-bandeau'); if (b) b.remove(); }, 2000);
   } catch (e) { majEnCours = false; fin(); }
   finally { clearTimeout(minut); }
 }
